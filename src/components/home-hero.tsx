@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 
+import daylightOverviewBanner from "@/assets/daylight/promotion/daylight-overview-banner.webp";
 import { useOptionalArticlePreview } from "@/components/article-preview-context";
 import { DisplayHeading } from "@/components/display-heading";
 import { siteName } from "@/config/site";
@@ -145,6 +146,7 @@ export function HomeHero({
   heroArticles,
   feedArticles,
   categoryLabels,
+  downloadMessages,
 }: Props) {
   const preview = useOptionalArticlePreview();
   const feedScrollRef = useRef<HTMLDivElement>(null);
@@ -193,8 +195,7 @@ export function HomeHero({
   return (
     <section className="relative pt-8 max-nav:pt-6">
       <div className={monoContainer}>
-        {/* hero title + compact download */}
-        <div className="home-hero-rise flex items-end justify-between gap-6 max-nav:flex-col max-nav:items-stretch max-nav:gap-0">
+        <div className="home-hero-rise flex items-end justify-between gap-6 max-nav:flex-col max-nav:items-stretch max-nav:gap-4">
           <DisplayHeading
             line1={line1}
             accent={accent}
@@ -202,21 +203,37 @@ export function HomeHero({
             as="h1"
             className="min-w-0 max-w-[52rem] flex-1 text-[clamp(2rem,5vw,3.75rem)]"
           />
-          <a
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e6dce0] bg-[#f6eff1] px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-[#f1e7ea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            href={`/${locale}/app`}
-          >
-            <Image
-              src="/daylight/promotion/daylight-photo-calendar-icon.jpg"
-              alt=""
-              aria-hidden="true"
-              width={160}
-              height={160}
-              sizes="24px"
-              className="size-6 shrink-0 rounded object-cover"
-            />
-            <span>Daylight ↗</span>
-          </a>
+          <div className="flex shrink-0 flex-col items-end gap-2.5 max-nav:self-end">
+            <a
+              href={`/${locale}/app`}
+              className="group/banner relative block aspect-[3/2] w-[clamp(11rem,16vw,14.5rem)] overflow-hidden rounded-[0.4rem] bg-[#d893a5] shadow-[0_6px_18px_rgba(24,26,46,0.12)] transition-shadow hover:shadow-[0_10px_24px_rgba(24,26,46,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink max-nav:w-[11rem]"
+              aria-label={downloadMessages["Daylight · 사진과 글로 꾸미는 포토 다이어리"]}
+            >
+              <Image
+                src={daylightOverviewBanner}
+                alt={downloadMessages["Daylight · 사진과 글로 꾸미는 포토 다이어리"]}
+                fill
+                placeholder="blur"
+                sizes="(max-width: 900px) 176px, 232px"
+                className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/banner:scale-[1.04]"
+              />
+            </a>
+            <a
+              className="inline-flex items-center gap-2 rounded-full border border-[#e6dce0] bg-[#f6eff1] px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-[#f1e7ea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              href={`/${locale}/app`}
+            >
+              <Image
+                src="/daylight/promotion/daylight-photo-calendar-icon.jpg"
+                alt=""
+                aria-hidden="true"
+                width={160}
+                height={160}
+                sizes="24px"
+                className="size-6 shrink-0 rounded object-cover"
+              />
+              <span>Daylight ↗</span>
+            </a>
+          </div>
         </div>
 
         {/* Oimachi `.hero_bottom`: height calc(100svh - 18rem), flex row, gap 0.4rem */}
