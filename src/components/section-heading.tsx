@@ -31,7 +31,7 @@ export function SectionHeading({
         <Link
           href={viewAllHref}
           className={cn(
-            "inline-flex shrink-0 items-center bg-indigo px-4 py-2 font-sans text-[0.8rem] font-semibold tracking-[0.02em] whitespace-nowrap text-white hover:bg-ink",
+            "button-pill inline-flex shrink-0 items-center px-4 py-2 font-sans text-[0.8rem] font-semibold tracking-[0.02em] whitespace-nowrap",
             "max-[640px]:text-[0.75rem]",
           )}
         >

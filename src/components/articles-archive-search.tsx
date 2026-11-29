@@ -49,7 +49,7 @@ export function ArticlesArchiveSearch({
         />
         <button
           type="submit"
-          className="cursor-pointer rounded-full bg-ink px-5 py-3 font-sans text-[0.85rem] font-semibold text-white transition-colors hover:bg-indigo"
+          className="button-pill cursor-pointer px-5 py-3 font-sans text-[0.85rem] font-semibold"
         >
           {t("검색")}
         </button>

@@ -40,7 +40,7 @@ type Props = {
 const VISIBLE_DESKTOP = 3;
 
 const navBtnClass =
-  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-ink/[0.05] p-0 font-sans text-[0.8rem] font-medium leading-none text-ink/55 transition-colors hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink/20";
+  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-ink/[0.05] p-0 font-sans text-[0.8rem] font-medium leading-none text-ink/55 transition-colors enabled:hover:bg-button-hover enabled:hover:text-ink disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink/20";
 
 function HomeWorkRow({
   section,
@@ -352,7 +352,7 @@ export function HomeWorkRows({
           />
           <Link
             href={viewAllHref}
-            className="inline-flex items-center gap-2 rounded-full bg-[#e3e2df] px-4 py-2 font-sans text-[0.78rem] font-semibold tracking-[0.02em] text-ink no-underline shadow-[0_3px_10px_rgba(24,26,46,0.14)] transition-all hover:bg-[#d7d6d2] hover:shadow-[0_4px_12px_rgba(24,26,46,0.2)]"
+            className="inline-flex items-center gap-2 button-pill px-4 py-2 font-sans text-[0.78rem] font-semibold tracking-[0.02em]"
           >
             <span className="size-1.5 rounded-full bg-brand" aria-hidden />
             {viewAllLabel}

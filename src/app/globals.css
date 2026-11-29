@@ -21,6 +21,8 @@
   --color-pink-pastel: #efb7c8;
   --color-beige: #e8e2d8;
   --color-tertiary-light: #b6d3ff;
+  --color-button-surface: #e3e2df;
+  --color-button-hover: #d7d6d2;
 
   --font-sans: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
   --font-serif:
@@ -73,6 +75,33 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+@utility button-pill {
+  border-radius: 9999px;
+  background-color: var(--color-button-surface);
+  color: var(--color-ink);
+  text-decoration: none;
+  box-shadow: 0 3px 10px rgb(24 26 46 / 0.14);
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-button-hover);
+      box-shadow: 0 4px 12px rgb(24 26 46 / 0.2);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+@utility button-selected {
+  background-color: #fae8ec;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px #c9879a;
 }
 
 /* ── POKIT app WebView: start from work section ── */

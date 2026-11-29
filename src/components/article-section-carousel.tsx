@@ -25,7 +25,7 @@ type Props = {
 };
 
 const carouselBtnClass =
-  "size-10 shrink-0 cursor-pointer rounded-full border border-ink/15 bg-white font-sans text-base font-semibold leading-none text-ink hover:bg-indigo hover:text-white disabled:cursor-not-allowed disabled:opacity-35";
+  "size-10 shrink-0 cursor-pointer rounded-full border border-ink/15 bg-white font-sans text-base font-semibold leading-none text-ink enabled:hover:bg-button-hover disabled:cursor-not-allowed disabled:opacity-35";
 
 export function ArticleSectionCarousel({
   articles,

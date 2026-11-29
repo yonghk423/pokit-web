@@ -28,13 +28,13 @@ export default async function SiteNotFound() {
       <div className="mt-10 flex flex-wrap items-center justify-center gap-4 font-sans text-[0.9rem]">
         <Link
           href={withLocale(locale, "/")}
-          className="bg-indigo px-5 py-2 font-semibold text-white hover:bg-ink"
+          className="button-pill px-5 py-2 font-semibold"
         >
           {t("홈으로")}
         </Link>
         <Link
           href={withLocale(locale, "/articles")}
-          className="border border-ink/15 bg-white px-5 py-2 font-semibold text-ink hover:bg-indigo hover:text-white"
+          className="rounded-full border border-ink/15 bg-white px-5 py-2 font-semibold text-ink transition-colors hover:bg-button-surface"
         >
           {t("모든 이야기")}
         </Link>

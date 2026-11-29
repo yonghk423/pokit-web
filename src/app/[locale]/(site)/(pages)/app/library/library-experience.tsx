@@ -1095,7 +1095,7 @@ export function LibraryExperience({
                   {loading && <span role="status" className="absolute bottom-full mb-1 rounded bg-white px-2 text-xs">{t.loading}</span>}
                   {Array.from({ length: Math.min(5, totalPages - firstPage + 1) }, (_, i) => firstPage + i).map(n => (
                     <button key={n} type="button" disabled={loading || n === shownPage} aria-current={n === shownPage ? "page" : undefined}
-                      className="size-8 shrink-0 rounded-md aria-[current=page]:bg-ink aria-[current=page]:text-white"
+                      className="size-8 shrink-0 rounded-md aria-[current=page]:button-selected"
                       onClick={() => runSearch(listing.query, n, listing.genreId)}>{n}</button>
                   ))}
                   <button
@@ -1288,7 +1288,7 @@ export function LibraryExperience({
                             </button>
                           ) : (
                             <button type="button" onClick={() => { setSubCategory(sub); requestAnimationFrame(() => document.getElementById("category-new-books")?.scrollIntoView({ block: "start" })); }} aria-pressed={subCategory?.id === sub.id}
-                              className="rounded-full border border-ink/10 px-3 py-1 text-xs aria-pressed:bg-ink aria-pressed:text-white">{sub.label}</button>
+                              className="rounded-full border border-ink/10 px-3 py-1 text-xs aria-pressed:button-selected">{sub.label}</button>
                           )}
                         </li>
                       ))}

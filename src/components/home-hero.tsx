@@ -34,7 +34,7 @@ type Props = {
 };
 
 const feedNavBtnClass =
-  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-ink/[0.05] p-0 font-sans text-[0.8rem] font-medium leading-none text-ink/55 transition-colors hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink/20";
+  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-ink/[0.05] p-0 font-sans text-[0.8rem] font-medium leading-none text-ink/55 transition-colors enabled:hover:bg-button-hover enabled:hover:text-ink disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink/20";
 
 function formatFeedDate(iso: string | null | undefined, locale: Locale) {
   if (!iso) return null;

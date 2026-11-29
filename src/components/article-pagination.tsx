@@ -75,7 +75,7 @@ export function ArticlePagination({
           <li key={pageNumber}>
             {pageNumber === page ? (
               <span
-                className="inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-ink px-2 font-sans text-[0.85rem] font-semibold text-white"
+                className="button-selected inline-flex h-10 min-w-10 items-center justify-center rounded-full px-2 font-sans text-[0.85rem] font-semibold"
                 aria-current="page"
               >
                 {pageNumber}

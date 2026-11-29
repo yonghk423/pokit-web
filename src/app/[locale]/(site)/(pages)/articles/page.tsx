@@ -283,7 +283,7 @@ export default async function ArticlesPage({ params, searchParams }: Props) {
         <p className="mt-14 mb-0 border-t border-ink/8 pt-8">
           <Link
             href={withLocale(locale, "/")}
-            className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 font-sans text-[0.8rem] font-semibold text-white no-underline transition-colors hover:bg-indigo"
+            className="button-pill inline-flex items-center gap-2 px-4 py-2 font-sans text-[0.8rem] font-semibold"
           >
             {t("← 홈으로")}
           </Link>

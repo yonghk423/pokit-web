@@ -188,7 +188,7 @@ export default async function ArticlePage({ params }: Props) {
       <main className={cn(monoContainer, "py-12 pb-20")}>
         <Link
           href={withLocale(locale, "/")}
-          className="mb-10 inline-block bg-ink px-4 py-2 label-caps text-white hover:bg-indigo transition-colors rounded-full"
+          className="button-pill label-caps mb-10 inline-flex items-center px-4 py-2"
         >
           {t("← Back to POKIT")}
         </Link>

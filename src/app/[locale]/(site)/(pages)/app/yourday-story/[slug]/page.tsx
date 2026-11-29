@@ -80,7 +80,7 @@ export default async function YourdayStoryArticlePage({ params }: Props) {
       <main className={cn(monoContainer, "py-12 pb-20")}>
         <Link
           href={withLocale(locale, "/app/yourday-story")}
-          className="mb-10 inline-block rounded-full bg-ink px-4 py-2 label-caps text-white transition-colors hover:bg-indigo"
+          className="button-pill label-caps mb-10 inline-flex items-center px-4 py-2"
         >
           ← {t("이야기 목록으로")}
         </Link>

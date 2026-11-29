@@ -76,7 +76,7 @@ export function AddToPokitCta({ article, locale, messages, className, recordingP
             <button
               type="button"
               onClick={handleAdd}
-              className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-ink px-3.5 font-sans text-[0.72rem] font-semibold tracking-[-0.01em] text-white transition-colors hover:bg-indigo"
+              className="button-pill inline-flex min-h-8 items-center justify-center gap-1.5 px-3.5 font-sans text-[0.72rem] font-semibold tracking-[-0.01em]"
             >
               <span className="size-1.5 rounded-full bg-brand" aria-hidden />
               {t("Daylight에 담기")}

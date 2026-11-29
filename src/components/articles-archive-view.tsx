@@ -108,7 +108,7 @@ export function ArticlesArchiveView({
               pillBase,
               "no-underline",
               sort === "newest"
-                ? "bg-ink text-white"
+                ? "button-selected"
                 : "bg-[#f6f5f2] text-ink/75 shadow-[0_1px_4px_rgba(24,26,46,0.12)] hover:bg-white hover:text-ink hover:shadow-[0_2px_6px_rgba(24,26,46,0.16)]",
             )}
             aria-current={sort === "newest" ? "page" : undefined}
@@ -122,7 +122,7 @@ export function ArticlesArchiveView({
               pillBase,
               "no-underline",
               sort === "oldest"
-                ? "bg-ink text-white"
+                ? "button-selected"
                 : "bg-[#f6f5f2] text-ink/75 shadow-[0_1px_4px_rgba(24,26,46,0.12)] hover:bg-white hover:text-ink hover:shadow-[0_2px_6px_rgba(24,26,46,0.16)]",
             )}
             aria-current={sort === "oldest" ? "page" : undefined}
@@ -141,7 +141,7 @@ export function ArticlesArchiveView({
             className={cn(
               pillBase,
               view === "grid"
-                ? "bg-ink text-white"
+                ? "button-selected"
                 : "bg-[#f6f5f2] text-ink/75 shadow-[0_1px_4px_rgba(24,26,46,0.12)] hover:bg-white hover:text-ink hover:shadow-[0_2px_6px_rgba(24,26,46,0.16)]",
             )}
             aria-pressed={view === "grid"}
@@ -155,7 +155,7 @@ export function ArticlesArchiveView({
             className={cn(
               pillBase,
               view === "list"
-                ? "bg-ink text-white"
+                ? "button-selected"
                 : "bg-[#f6f5f2] text-ink/75 shadow-[0_1px_4px_rgba(24,26,46,0.12)] hover:bg-white hover:text-ink hover:shadow-[0_2px_6px_rgba(24,26,46,0.16)]",
             )}
             aria-pressed={view === "list"}
