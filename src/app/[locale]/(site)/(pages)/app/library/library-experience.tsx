@@ -581,14 +581,14 @@ function BookPreviewModal({
         </div>
 
         <div className="scrollbar-hide grid min-h-0 flex-1 grid-cols-[minmax(5rem,28%)_minmax(0,1fr)] content-start gap-4 overflow-y-auto px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-1 nav:content-normal nav:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.25fr)] nav:gap-8 nav:overflow-hidden nav:px-6 nav:pb-6">
-          <div className="min-h-0 shrink-0 self-start nav:self-stretch">
+          <div className="min-w-0 self-start nav:min-h-0 nav:self-stretch">
             <div
-              className="relative isolate flex aspect-[3/4] items-start justify-center nav:aspect-auto nav:items-center overflow-visible nav:h-full nav:min-h-72 nav:p-8"
+              className="relative isolate flex items-start justify-center nav:h-full nav:min-h-72 nav:items-center nav:p-8"
             >
               <BookCoverImage
                 src={book.coverUrl}
                 alt={book.title}
-                className="shadow-sm"
+                className="shadow-sm max-nav:max-h-none"
               />
             </div>
           </div>
