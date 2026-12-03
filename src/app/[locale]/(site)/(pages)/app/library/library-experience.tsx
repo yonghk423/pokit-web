@@ -1036,7 +1036,8 @@ export function LibraryExperience({
               </div>
 
               {loading && !books.length ? (
-                <p className="m-0 rounded-[1rem] bg-[#f5f5f7] px-5 py-9 font-sans text-sm text-muted">
+                <p role="status" className="m-0 flex items-center gap-2.5 py-2 pl-1 font-sans text-[0.78rem] font-medium text-muted">
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-green ring-[3px] ring-brand/40 motion-safe:animate-pulse" />
                   {t.loading}
                 </p>
               ) : failed && !books.length ? (
