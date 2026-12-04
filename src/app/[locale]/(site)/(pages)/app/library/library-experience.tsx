@@ -912,9 +912,9 @@ export function LibraryExperience({
 
   return (
     <main className="min-h-screen bg-[#FEFEFF] pb-14">
-      <section className="relative pt-10 max-nav:pt-3 [html[data-pokit-app]_&]:border-b [html[data-pokit-app]_&]:border-ink/8 [html[data-pokit-app]_&]:bg-[#fdfbf8] [html[data-pokit-app]_&]:pt-4 [html[data-pokit-app]_&]:pb-5">
+      <section className="relative pt-10 max-nav:pt-3 [html[data-pokit-app]_&]:border-b [html[data-pokit-app]_&]:border-ink/8 [html[data-pokit-app]_&]:bg-white [html[data-pokit-app]_&]:pt-4 [html[data-pokit-app]_&]:pb-5">
         <div className={monoContainer}>
-          {locale === "ko" ? <h1 className="m-0 text-2xl font-bold tracking-tight text-ink [html[data-pokit-app]_&]:font-serif [html[data-pokit-app]_&]:text-3xl">오늘의 서재</h1> : (<DisplayHeading
+          {locale === "ko" ? <h1 className="m-0 text-2xl font-bold tracking-tight text-ink font-sans [html[data-pokit-app]_&]:text-3xl">오늘의 서재</h1> : (<DisplayHeading
             line1={t.heroLine1}
             accent={t.heroAccent}
             rest={t.heroRest}

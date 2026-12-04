@@ -78,7 +78,7 @@ export function SiteHeaderNav({
       className={cn(
         "sticky top-0 z-40",
         hideLibraryNav
-          ? "bg-[#fdfbf8]"
+          ? "bg-white"
           : "border-b border-ink/8 bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md",
       )}
     >

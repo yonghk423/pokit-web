@@ -80,7 +80,7 @@ export function LanguageSwitcher({ locale, labels, className, dropdown = false }
             <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <div id={menuId} popover="auto" aria-label={labels.label} className="fixed inset-auto top-[var(--site-header-height)] right-[clamp(1rem,1.8vw,1.5rem)] m-0 w-40 rounded-xl border border-ink/10 bg-[#fdfbf8] p-1.5 text-sm text-ink shadow-lg open:grid">
+        <div id={menuId} popover="auto" aria-label={labels.label} className="fixed inset-auto top-[var(--site-header-height)] right-[clamp(1rem,1.8vw,1.5rem)] m-0 w-40 rounded-xl border border-ink/10 bg-white p-1.5 text-sm text-ink shadow-lg open:grid">
           {links}
         </div>
       </div>
