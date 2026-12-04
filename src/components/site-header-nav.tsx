@@ -75,12 +75,20 @@ export function SiteHeaderNav({
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 border-b border-ink/8 bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md"
+      className={cn(
+        "sticky top-0 z-40",
+        hideLibraryNav
+          ? "bg-[#fdfbf8]"
+          : "border-b border-ink/8 bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md",
+      )}
     >
       <div className={cn(monoContainer, "flex flex-nowrap items-center justify-between gap-3 py-3 max-[760px]:gap-2 max-[760px]:py-2")}>
         <div className="flex min-w-0 items-center gap-2 max-[760px]:gap-1.5">
           {hideLibraryNav && (
-            <Image unoptimized loading="eager" src="/daylight/promotion/daylight-photo-calendar-icon.jpg" alt="Daylight" width={28} height={28} className="size-7 shrink-0 rounded-md" />
+            <>
+              <Image unoptimized loading="eager" src="/daylight/promotion/daylight-photo-calendar-icon.jpg" alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
+              <span className="text-base font-bold tracking-tight text-ink">Daylight</span>
+            </>
           )}
           {inApp ? null : (
             <Link
@@ -146,10 +154,12 @@ export function SiteHeaderNav({
               </Link>
             </>
           ) : null}
-          <SupportEmailLink className="hidden rounded-full px-3 py-1.5 font-sans text-[0.78rem] font-medium text-muted no-underline hover:text-ink md:inline-flex">
-            {contact}
-          </SupportEmailLink>
-          <LanguageSwitcher locale={locale} labels={languageLabels} />
+          {!hideLibraryNav && (
+            <SupportEmailLink className="hidden rounded-full px-3 py-1.5 font-sans text-[0.78rem] font-medium text-muted no-underline hover:text-ink md:inline-flex">
+              {contact}
+            </SupportEmailLink>
+          )}
+          <LanguageSwitcher locale={locale} labels={languageLabels} dropdown={hideLibraryNav} />
         </div>
       </div>
     </header>
