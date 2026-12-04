@@ -692,6 +692,19 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
   const [books, setBooks] = useState<(LibraryBook & { rank?: number })[] | null>(initialChart);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const chartMenu = useRef<HTMLDetailsElement>(null);
+  const chartTrigger = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (category || locale !== "ko") return;
+    function dismissMenu(event: PointerEvent) {
+      const menu = chartMenu.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", dismissMenu);
+    return () => document.removeEventListener("pointerdown", dismissMenu);
+  }, [category, locale]);
   useEffect(() => {
     if (initialChart && feed === defaultFeed) {
       setBooks(initialChart);
@@ -720,9 +733,37 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
   return <section id={category ? "category-new-books" : "library-charts"} className={cn(monoContainer, "mt-6 scroll-mt-16")}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className={locale === "ko" ? cn(yourdayFont.className, "text-2xl") : "text-lg font-bold"}>{heading}</h2>
-      {!category && <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className="max-w-full rounded-lg border border-ink/15 px-2 py-1 text-sm">
+      {!category && (locale === "ko" ? (
+        <details
+          ref={chartMenu}
+          className="relative max-w-full"
+          onKeyDown={event => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.open = false;
+            chartTrigger.current?.focus();
+          }}
+        >
+          <summary ref={chartTrigger} aria-label={`${heading}: ${chartLabels.ko[feed as keyof typeof chartLabels.ko]}`} className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-ink/15 bg-white px-3 text-base [&::-webkit-details-marker]:hidden">
+            {chartLabels.ko[feed as keyof typeof chartLabels.ko]}
+            <span aria-hidden="true">⌄</span>
+          </summary>
+          <div className="absolute right-0 z-20 mt-1 grid max-h-[50vh] w-max max-w-[85vw] overflow-y-auto rounded-lg border border-ink/15 bg-white p-1 shadow-lg">
+            {Object.entries(labels).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={feed === key} className="min-h-9 cursor-pointer rounded px-3 text-left text-base hover:bg-ink/5 focus-visible:bg-ink/5 aria-pressed:bg-ink/5" onClick={() => {
+                setFeed(key);
+                if (chartMenu.current) chartMenu.current.open = false;
+                chartTrigger.current?.focus();
+              }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </details>
+      ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className="max-w-full rounded-lg border border-ink/15 px-2 py-1 text-sm">
         {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select>}
+      </select>)}
     </div>
     {chartDate && <small>{feed === "bestsellerMonthly" ? chartDate.slice(0, 7) : chartDate}</small>}
     {failed ? <button onClick={() => setAttempt(n => n + 1)} className="py-2 text-sm underline">{copy[locale].error} ↻</button>
@@ -915,7 +956,13 @@ export function LibraryExperience({
   }
 
   return (
-    <main className="min-h-screen bg-[#FEFEFF] pb-14">
+    <main className={cn(
+      "min-h-screen bg-[#FEFEFF] pb-14",
+      locale === "ko" && [
+        yourdayFont.variable,
+        "font-sans [--font-sans:var(--font-yourday),system-ui,sans-serif] [--font-serif:var(--font-sans)]",
+      ],
+    )}>
       <section className="relative pt-10 max-nav:pt-3 [html[data-pokit-app]_&]:border-b [html[data-pokit-app]_&]:border-ink/8 [html[data-pokit-app]_&]:bg-white [html[data-pokit-app]_&]:pt-4 [html[data-pokit-app]_&]:pb-5">
         <div className={monoContainer}>
           {locale === "ko" ? <h1 className={cn(yourdayFont.className, "m-0 text-3xl tracking-tight text-ink")}>오늘의 서재</h1> : (<DisplayHeading
