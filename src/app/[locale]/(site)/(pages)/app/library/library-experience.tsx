@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { yourdayFont } from "@/lib/yourday-font";
 import { DisplayHeading } from "@/components/display-heading";
 import type { Locale } from "@/i18n/config";
 import { cn, monoContainer } from "@/lib/cn";
@@ -715,7 +716,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
   const heading = category ? category.label + " 주목할 신간" : { ko: "YES24 국내도서 순위", en: "Apple Books charts", ja: "Apple Books ランキング", "zh-TW": "Apple Books 圖書排行榜" }[locale];
   return <section id={category ? "category-new-books" : "library-charts"} className={cn(monoContainer, "mt-6 scroll-mt-16")}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg font-bold">{heading}</h2>
+      <h2 className={locale === "ko" ? cn(yourdayFont.className, "text-2xl") : "text-lg font-bold"}>{heading}</h2>
       {!category && <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className="max-w-full rounded-lg border border-ink/15 px-2 py-1 text-sm">
         {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>}
@@ -914,7 +915,7 @@ export function LibraryExperience({
     <main className="min-h-screen bg-[#FEFEFF] pb-14">
       <section className="relative pt-10 max-nav:pt-3 [html[data-pokit-app]_&]:border-b [html[data-pokit-app]_&]:border-ink/8 [html[data-pokit-app]_&]:bg-white [html[data-pokit-app]_&]:pt-4 [html[data-pokit-app]_&]:pb-5">
         <div className={monoContainer}>
-          {locale === "ko" ? <h1 className="m-0 text-2xl font-bold tracking-tight text-ink font-sans [html[data-pokit-app]_&]:text-3xl">오늘의 서재</h1> : (<DisplayHeading
+          {locale === "ko" ? <h1 className={cn(yourdayFont.className, "m-0 text-3xl tracking-tight text-ink")}>오늘의 서재</h1> : (<DisplayHeading
             line1={t.heroLine1}
             accent={t.heroAccent}
             rest={t.heroRest}
@@ -1125,7 +1126,7 @@ export function LibraryExperience({
         >
           <div className={monoContainer}>
             <div className="mb-7 flex flex-wrap items-end justify-between gap-4 max-nav:mb-5">
-              {locale === "ko" ? <h2 className="m-0 text-xl font-bold tracking-tight text-ink">주제별 책장</h2> : (<DisplayHeading
+              {locale === "ko" ? <h2 className={cn(yourdayFont.className, "m-0 text-2xl tracking-tight text-ink")}>주제별 책장</h2> : (<DisplayHeading
                 id="library-shelves-heading"
                 line1={t.shelvesLine1}
                 accent={t.shelvesAccent}
