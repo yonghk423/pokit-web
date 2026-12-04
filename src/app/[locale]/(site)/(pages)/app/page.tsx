@@ -31,7 +31,6 @@ const copy = {
       ["사진에 필름 느낌과 날짜를 넣을 수 있나요?", "네. 다양한 필름 색감을 고르고 사진에 문구나 날짜를 표시할 수 있어요."],
       ["달력도 꾸밀 수 있나요?", "네. 다양한 디자인의 달력을 골라 다이어리에서 사용할 수 있어요."],
     ],
-    nav: ["다이어리", "달력", "필름", "아이템", "기록 모아보기", "일러스트 달력"],
     intro: "마음에 남은 사진에 그날의 이야기를 적고, 읽은 책과 독서 기록은 나만의 서재에 모아보세요.",
     features: [
       ["01 / 다이어리", "글자색과 배경색을 고르고,\n작은 아이콘을 더해요.", "글자색과 종이 배경색을 각각 바꾸고, 어울리는 아이콘으로 오늘의 기록을 마무리해 보세요."],
@@ -57,7 +56,6 @@ const copy = {
       ["Can I add a film look and date to a photo?", "Yes. Choose from different film looks, then add a caption or the photo date."],
       ["Can I customize the calendar?", "Yes. Choose from a variety of calendar designs and use your favorite in the diary."],
     ],
-    nav: ["Diary", "Calendar", "Film", "Items", "Photo diary", "Illustrated calendars"],
     intro: "Add a few words to the photos you want to remember, and bring the books you've read and your reading notes together on your personal bookshelf.",
     features: [
       ["01 / DIARY", "Choose your colors.\nAdd a little icon.", "Set the text and paper colors separately, then finish today's entry with an icon that feels right."],
@@ -83,7 +81,6 @@ const copy = {
       ["写真にフィルムの雰囲気や日付を加えられますか？", "はい。さまざまなフィルムの色合いを選び、写真に文章や日付を表示できます。"],
       ["カレンダーをカスタマイズできますか？", "はい。いろいろなデザインから選び、日記で使えます。"],
     ],
-    nav: ["日記", "カレンダー", "フィルム", "アイテム", "写真日記", "イラストカレンダー"],
     intro: "心に残った写真にその日の言葉を添えて、読んだ本や読書記録は自分だけの本棚にまとめましょう。",
     features: [
       ["01 / 日記", "文字と背景に色を。\n小さなアイコンも。", "文字色と紙の背景色を別々に選び、アイコンを添えて今日の記録を仕上げましょう。"],
@@ -109,7 +106,6 @@ const copy = {
       ["可以為照片加上底片效果和日期嗎？", "可以。你可以挑選不同的底片色調，也能在照片上顯示文字或日期。"],
       ["月曆可以自訂樣式嗎？", "可以。挑選喜歡的月曆設計，就能在手帳中使用。"],
     ],
-    nav: ["手帳", "月曆", "底片", "小物", "照片日記", "插畫月曆"],
     intro: "為想留下的照片寫幾句當天的故事，再把讀過的書和閱讀筆記收進自己的書櫃。",
     features: [
       ["01 / 手帳", "挑選文字與背景色，\n再加上一個小圖示。", "分別選擇文字顏色和紙張背景色，再用合適的圖示為今天的日記收尾。"],
@@ -187,9 +183,6 @@ export default async function AppIntroPage({ params }: Props) {
           />
           <div className={styles.heroDownload}><AppStoreBadge locale={locale} label={text.get} /></div>
         </div>
-        <nav className={styles.featureNav} aria-label={text.nav.join(" / ")}>
-          {text.nav.map((label, index) => <a key={label} href={"#daylight-" + (index === 4 ? 4 : index === 5 ? 5 : index)}><span>{String(index + 1).padStart(2, "0")}</span>{label}</a>)}
-        </nav>
       </section>
       <section className={styles.intro} data-reveal="text">
         <p className={styles.eyebrow}>DAYLIGHT <span aria-hidden="true">/</span> PHOTO DIARY</p>
