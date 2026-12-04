@@ -632,7 +632,10 @@ function BookPreviewModal({
               )}
               <div className={cn("mt-6 flex flex-wrap items-center gap-3", picker && "justify-end")}>
                 {picker ? (
-                  <button type="button" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#e3e2df] px-5 font-sans text-[0.82rem] font-semibold text-[#111322] no-underline shadow-[0_3px_10px_rgba(24,26,46,0.12)] transition-all hover:bg-[#d7d6d2]"
+                  <button type="button" className={cn(
+                    "inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#e3e2df] px-5 text-[#111322] no-underline shadow-[0_3px_10px_rgba(24,26,46,0.12)] transition-all hover:bg-[#d7d6d2]",
+                    locale === "ko" ? cn(yourdayFont.className, "text-base") : "font-sans text-[0.82rem] font-semibold",
+                  )}
                     onClick={() => window.ReactNativeWebView?.postMessage(JSON.stringify({
                       type: "daylight.selectBook.v1", source: provider,
                       book: { itemId: book.itemId, title: book.title, author: book.author,
