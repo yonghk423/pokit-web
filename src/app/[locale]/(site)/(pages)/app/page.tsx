@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { AppScrollMotion } from "@/components/app-scroll-motion";
 import { AppStoreBadge } from "@/components/app-store-badge";
 import { JsonLd } from "@/components/json-ld";
-import { site } from "@/config/site";
+import { site, siteName } from "@/config/site";
 import { appJsonLd } from "@/lib/json-ld";
 import { DaylightFilmSequence } from "@/components/daylight-film-sequence";
 import { DaylightCalendarSequence } from "@/components/daylight-calendar-sequence";
 import blur from "@/content/daylight-blur.json";
 import { isLocale, locales } from "@/i18n/config";
-import { localeAlternates, withLocale } from "@/lib/locale-path";
+import { localeAlternates, localeOpenGraph, withLocale } from "@/lib/locale-path";
 import diaryColors from "@/assets/daylight/screens/diary-colors.png";
 import diaryIcons from "@/assets/daylight/screens/diary-icons.png";
 import calendarList from "@/assets/daylight/calendar-list.png";
@@ -138,10 +138,19 @@ export async function generateMetadata({ params }: Props) {
   const text = copy[locale];
   const description = text.description;
   const headerImage = headers[locale].image;
+  const alternates = localeAlternates(locale, "/app");
   return {
-    title: { absolute: text.seoTitle }, description, alternates: localeAlternates(locale, "/app"),
-    openGraph: { title: text.seoTitle, description, images: [headerImage] },
-    twitter: { card: "summary_large_image" as const, title: text.seoTitle, description },
+    title: { absolute: text.seoTitle }, description, alternates,
+    openGraph: {
+      title: text.seoTitle,
+      description,
+      url: alternates.canonical,
+      locale: localeOpenGraph(locale),
+      siteName: siteName(),
+      type: "website",
+      images: [headerImage],
+    },
+    twitter: { card: "summary_large_image" as const, title: text.seoTitle, description, images: [headerImage] },
   };
 }
 

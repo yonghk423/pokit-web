@@ -31,6 +31,7 @@ function yes24CategoryHref(id: string): string {
 
 const copy = {
   ko: {
+    introduction: "산문·소설부터 산책·휴식·계절을 주제로 한 책까지, 지금 읽고 싶은 책을 찾아보세요. YES24 도서 정보로 제목과 저자를 검색하고, 주제별 책장에서 다음 한 권을 고를 수 있어요.",
     heroLine1: "오늘의 문장을",
     heroAccent: "서재에",
     heroRest: "남겨 봅니다.",
@@ -65,6 +66,7 @@ const copy = {
     pageLabel: (page: number, count: number) => `${page}페이지 · ${count}권`,
   },
   en: {
+    introduction: "Browse Apple Books titles by theme, from essays and fiction to walks, rest, and seasonal reading. Search by title or author, or start with a shelf that fits what you feel like reading.",
     heroLine1: "A quiet shelf",
     heroAccent: "for",
     heroRest: "your day.",
@@ -99,6 +101,7 @@ const copy = {
     pageLabel: (page: number, count: number) => `Page ${page} · ${count} books`,
   },
   ja: {
+    introduction: "エッセイや小説、散歩・休息・季節をテーマにした本を Apple Books の書籍情報から探せます。タイトルや著者で検索したり、気分に合う本棚から次の一冊を選んだりできます。",
     heroLine1: "今日の一節を",
     heroAccent: "本棚に",
     heroRest: "残してみる。",
@@ -133,6 +136,7 @@ const copy = {
     pageLabel: (page: number, count: number) => `${page}ページ · ${count}冊`,
   },
   "zh-TW": {
+    introduction: "透過 Apple Books 的書籍資訊探索散文、小說、散步、休息與季節主題。可以查找書名或作者，也可以從符合當下心情的主題書架挑選下一本書。",
     heroLine1: "把今日的句子",
     heroAccent: "留在",
     heroRest: "書架上。",
@@ -973,6 +977,9 @@ export function LibraryExperience({
             as="h1"
             className="text-[clamp(1.75rem,4vw,2.85rem)]"
           />)}
+          <p className="mb-0 mt-3 max-w-prose text-sm leading-relaxed text-muted" data-hide-in-pokit-app>
+            {t.introduction}
+          </p>
         </div>
       </section>
 
