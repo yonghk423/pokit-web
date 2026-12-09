@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import styles from "./app-promotion.module.css";
 
 import calendar from "@/assets/daylight/promotion/calendar-moments.webp";
 import editor from "@/assets/daylight/promotion/photo-editor.webp";
@@ -73,6 +74,25 @@ export function AppPromotion({
     ? (["bookshelf", "diary"] as const)
     : (["diary", "bookshelf"] as const);
 
+  const gallery = (
+    <>
+        {imageOrder.map((kind) => (
+          <Image
+            key={kind}
+            src={images[kind]}
+            alt={kind === "diary" ? text.diaryAlt : text.bookshelfAlt}
+            sizes="(min-width: 640px) 84px, 68px"
+            placeholder="blur"
+            className="h-36 w-auto shrink-0 rounded-md border border-ink/10 bg-white object-contain sm:h-44"
+          />
+        ))}
+        {expanded && [calendar, editor, archive, journal].map((src) => (
+          <Image key={src.src} src={src} alt="" sizes="100px" placeholder="blur"
+            className="h-36 w-auto shrink-0 rounded-md border border-ink/10 object-contain sm:h-44" />
+        ))}
+    </>
+  );
+
   return (
     <aside
       aria-label="Daylight"
@@ -106,22 +126,25 @@ export function AppPromotion({
           </Link>
         </div>
       </div>
-      <div className="flex min-w-0 gap-2 overflow-x-auto">
-        {imageOrder.map((kind) => (
-          <Image
-            key={kind}
-            src={images[kind]}
-            alt={kind === "diary" ? text.diaryAlt : text.bookshelfAlt}
-            sizes="(min-width: 640px) 84px, 68px"
-            placeholder="blur"
-            className="h-36 w-auto shrink-0 rounded-md border border-ink/10 bg-white object-contain sm:h-44"
-          />
-        ))}
-        {expanded && [calendar, editor, archive, journal].map((src) => (
-          <Image key={src.src} src={src} alt="" sizes="100px" placeholder="blur"
-            className="h-36 w-auto shrink-0 rounded-md border border-ink/10 object-contain sm:h-44" />
-        ))}
-      </div>
+      {expanded ? (
+        <div
+          role="region"
+          aria-label="Daylight"
+          tabIndex={0}
+          className={`${styles.gallery} flex w-full min-w-0 max-w-[26rem] gap-2 overflow-x-auto pb-2 sm:justify-self-end`}
+        >
+          {gallery}
+        </div>
+      ) : (
+        <div
+          role="region"
+          aria-label="Daylight"
+          tabIndex={0}
+          className={`${styles.gallery} flex min-w-0 gap-2 overflow-x-auto pb-2`}
+        >
+          {gallery}
+        </div>
+      )}
     </aside>
   );
 }

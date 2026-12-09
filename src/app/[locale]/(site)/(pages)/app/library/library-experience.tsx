@@ -750,7 +750,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
             {chartLabels.ko[feed as keyof typeof chartLabels.ko]}
             <span aria-hidden="true">⌄</span>
           </summary>
-          <div className="absolute right-0 z-20 mt-1 grid max-h-[50vh] w-max max-w-[85vw] overflow-y-auto rounded-lg border border-ink/15 bg-white p-1 shadow-lg">
+          <div className="library-scrollbar absolute right-0 z-20 mt-1 grid max-h-[50vh] w-max max-w-[85vw] overflow-y-auto rounded-lg border border-ink/15 bg-white p-1 shadow-lg">
             {Object.entries(labels).map(([key, label]) => (
               <button key={key} type="button" aria-pressed={feed === key} className="min-h-9 cursor-pointer rounded px-3 text-left text-base hover:bg-ink/5 focus-visible:bg-ink/5 aria-pressed:bg-ink/5" onClick={() => {
                 setFeed(key);
@@ -779,7 +779,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
             <span className="mt-2 line-clamp-2 font-semibold leading-tight sm:text-xl">{sanitizeBookText(books[0].title)}</span>
             <span className="truncate text-xs text-muted">{books[0].author}</span>
           </button>
-          <ol key={feed} start={2} className="m-0 grid min-h-0 min-w-0 list-none content-start grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-5 overflow-y-auto overscroll-contain p-0">
+          <ol key={feed} start={2} className="library-scrollbar m-0 grid min-h-0 min-w-0 list-none content-start grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-5 overflow-y-auto overscroll-contain p-0">
             {books.slice(1).map((book, index) => (
               <li key={book.itemId} className="min-w-0 border-b border-ink/10">
                 <button type="button" onClick={() => onSelect(book)} className="flex w-full items-start gap-2 py-2 text-left sm:gap-4 sm:py-3">
@@ -795,7 +795,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
           </ol>
         </div>
       )
-      : <ol className="mt-2 flex snap-x gap-3 overflow-x-auto pb-2">{books.map((book, index) => (
+      : <ol className="library-scrollbar mt-2 flex snap-x gap-3 overflow-x-auto pb-2">{books.map((book, index) => (
         <li key={book.itemId} className="w-24 shrink-0 snap-start">
           <button type="button" onClick={() => onSelect(book)} className="w-full text-left">
             <span className="relative flex h-32 items-center justify-center overflow-hidden">
