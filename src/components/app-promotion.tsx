@@ -1,10 +1,17 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import styles from "./app-promotion.module.css";
 
 import calendar from "@/assets/daylight/promotion/calendar-moments.webp";
 import editor from "@/assets/daylight/promotion/photo-editor.webp";
-import archive from "@/assets/daylight/promotion/year-archive.webp";
+import diaryCollage from "@/assets/daylight/promotion/diary-clothesline.webp";
+import diaryGrid from "@/assets/daylight/promotion/diary-moments.webp";
+import closeup from "@/assets/daylight/promotion/diary-closeup.webp";
+import calendarThemes from "@/assets/daylight/promotion/calendar-themes.webp";
+import calendarBright from "@/assets/daylight/promotion/calendar-bright.webp";
 import journal from "@/assets/daylight/promotion/diary-words.webp";
 import bookshelfEn from "@/assets/daylight/promotion/store-bookshelf-en.webp";
 import bookshelfJa from "@/assets/daylight/promotion/store-bookshelf-ja.webp";
@@ -70,28 +77,45 @@ export function AppPromotion({
   const text = copy[locale];
   const images = screenshots[locale];
   const expanded = placement === "library-top" || placement === "library";
-  const imageOrder = expanded
-    ? (["bookshelf", "diary"] as const)
-    : (["diary", "bookshelf"] as const);
+  const pathname = usePathname();
+  const orderedScreens = [
+    { src: calendar, alt: "" },
+    { src: calendarBright, alt: "" },
+    { src: diaryCollage, alt: "" },
+    { src: journal, alt: "" },
+    { src: images.bookshelf, alt: text.bookshelfAlt },
+    { src: editor, alt: "" },
+    { src: images.diary, alt: text.diaryAlt },
+    { src: calendarThemes, alt: "" },
+    { src: diaryGrid, alt: "" },
+    { src: closeup, alt: "" },
+  ];
 
-  const gallery = (
-    <>
-        {imageOrder.map((kind) => (
-          <Image
-            key={kind}
-            src={images[kind]}
-            alt={kind === "diary" ? text.diaryAlt : text.bookshelfAlt}
-            sizes="(min-width: 640px) 84px, 68px"
-            placeholder="blur"
-            className="h-36 w-auto shrink-0 rounded-md border border-ink/10 bg-white object-contain sm:h-44"
-          />
-        ))}
-        {expanded && [calendar, editor, archive, journal].map((src) => (
-          <Image key={src.src} src={src} alt="" sizes="100px" placeholder="blur"
-            className="h-36 w-auto shrink-0 rounded-md border border-ink/10 object-contain sm:h-44" />
-        ))}
-    </>
-  );
+  // Vary the selection by page while preserving the reference order and SSR output.
+  let seed = 2166136261;
+  for (const char of pathname ?? locale) {
+    seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
+  }
+  const indexes = orderedScreens.map((_, index) => index);
+  for (let index = indexes.length - 1; index > 0; index--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const swap = seed % (index + 1);
+    [indexes[index], indexes[swap]] = [indexes[swap], indexes[index]];
+  }
+  const start = placement === "library" ? 5 : 0;
+  const gallery = indexes.slice(start, start + 5).sort((a, b) => a - b).map((index) => {
+    const { src, alt } = orderedScreens[index];
+    return (
+      <Image
+        key={src.src}
+        src={src}
+        alt={alt}
+        sizes="(min-width: 640px) 84px, 68px"
+        placeholder="blur"
+        className="h-36 w-auto shrink-0 rounded-md border border-ink/10 bg-white object-contain sm:h-44"
+      />
+    );
+  });
 
   return (
     <aside
