@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AppPromotion } from "@/components/app-promotion";
 import { ArticleBody } from "@/components/article-body";
 import { appName, site } from "@/config/site";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -98,6 +99,10 @@ export default async function DaylightStoryArticlePage({ params }: Props) {
 
         <div className="prose max-w-[42rem] font-sans text-ink">
           <ArticleBody value={article.body} />
+        </div>
+
+        <div className="max-w-[42rem]">
+          <AppPromotion locale={locale} />
         </div>
 
         <p className="mt-12 mb-0 max-w-[42rem] border-t border-ink/10 pt-8 font-sans text-[0.9rem] leading-relaxed text-muted">

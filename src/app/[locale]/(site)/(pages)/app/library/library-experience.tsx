@@ -12,6 +12,7 @@ import {
 
 import { yourdayFont } from "@/lib/yourday-font";
 import { DisplayHeading } from "@/components/display-heading";
+import { AppPromotion } from "@/components/app-promotion";
 import type { Locale } from "@/i18n/config";
 import { cn, monoContainer } from "@/lib/cn";
 import {
@@ -974,6 +975,10 @@ export function LibraryExperience({
           />)}
         </div>
       </section>
+
+      <div className={monoContainer} data-hide-in-pokit-app>
+        <AppPromotion locale={locale} placement="library-top" />
+      </div>
 
       {/* ── Domestic Book Search (/v1/goods/itemList, 20 per page) ── */}
       <section

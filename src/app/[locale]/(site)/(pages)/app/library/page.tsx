@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AppPromotion } from "@/components/app-promotion";
 import { JsonLd } from "@/components/json-ld";
 import { appName, siteName } from "@/config/site";
 import { isLocale } from "@/i18n/config";
@@ -104,6 +105,9 @@ export default async function LibraryPage({ params }: Props) {
         })}
       />
       <LibraryExperience initialChart={initialChart} locale={locale} initialData={initialData} />
+      <div className="mx-auto max-w-[1320px] px-4 nav:px-6">
+        <AppPromotion locale={locale} placement="library" />
+      </div>
     </>
   );
 }

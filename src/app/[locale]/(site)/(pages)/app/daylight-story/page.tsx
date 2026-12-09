@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AppPromotion } from "@/components/app-promotion";
 import books from "@/assets/app-demo/books.webp";
 import coffee from "@/assets/app-demo/coffee.webp";
 import walk from "@/assets/app-demo/walk.webp";
@@ -109,6 +110,8 @@ export default async function DaylightStoryIndex({ params }: Props) {
             {t("새로운 이야기를 준비하고 있어요.")}
           </p>
         )}
+
+        <AppPromotion locale={locale} placement="archive" />
 
         <p className="mt-10 mb-0 max-w-[42rem] font-sans text-[0.9rem] leading-relaxed text-muted">
           {t("Daylight에서 일기와 메모를 남기는 방법을 함께 살펴봐요.")}
