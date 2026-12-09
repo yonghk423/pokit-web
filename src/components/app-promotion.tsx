@@ -87,8 +87,15 @@ export function AppPromotion({
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <a
             href={appStoreUrl(locale)}
-            className="inline-flex min-h-10 items-center rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white no-underline transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="inline-flex min-h-10 items-center gap-0.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white no-underline transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
+            <Image
+              src="/apple-logo.png"
+              alt=""
+              width={24}
+              height={24}
+              className="size-6 shrink-0 object-contain brightness-0 invert"
+            />
             {text.download}
           </a>
           <Link
