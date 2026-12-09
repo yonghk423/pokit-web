@@ -91,10 +91,10 @@ export const article = defineType({
     }),
     defineField({
       name: "appStory",
-      title: "Your Day app story",
+      title: "Daylight app story",
       type: "boolean",
       initialValue: false,
-      description: "Enable only for stories shown in the dedicated /app/yourday-story section. These are hidden from the general article archive.",
+      description: "Published articles with a publication date appear in /app/daylight-story when enabled. They are hidden from the general article archive.",
     }),
     defineField({
       name: "description",

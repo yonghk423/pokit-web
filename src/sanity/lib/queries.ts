@@ -5,7 +5,7 @@
  * - zh-TW → ZhTW, then En, then ko
  * - ko → ko
  */
-const localizedString = (field: string) =>
+export const localizedString = (field: string) =>
   `select(
     $locale == "en" => coalesce(${field}En, ${field}),
     $locale == "ja" => coalesce(${field}Ja, ${field}),

@@ -12,7 +12,7 @@ import { createTranslator } from "@/i18n/create-translator";
 import { getAppPageMessages } from "@/i18n/get-app-page-messages";
 import { cn, monoContainer } from "@/lib/cn";
 import { localeAlternates, withLocale } from "@/lib/locale-path";
-import { getYourdayStoryArticles } from "@/sanity/lib/yourday-stories";
+import { getDaylightStoryArticles } from "@/sanity/lib/daylight-stories";
 
 const illustrations = [walk, coffee, books];
 
@@ -27,17 +27,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${title} | ${appName(rawLocale)}`,
     description,
-    alternates: localeAlternates(rawLocale, "/app/yourday-story"),
+    alternates: localeAlternates(rawLocale, "/app/daylight-story"),
   };
 }
 
-export default async function YourdayStoryIndex({ params }: Props) {
+export default async function DaylightStoryIndex({ params }: Props) {
   const { locale: rawLocale } = await params;
   if (!isLocale(rawLocale)) notFound();
   const locale: Locale = rawLocale;
   const [messages, articles] = await Promise.all([
     getAppPageMessages(locale),
-    getYourdayStoryArticles(locale),
+    getDaylightStoryArticles(locale),
   ]);
   const t = createTranslator(messages);
 
@@ -64,7 +64,7 @@ export default async function YourdayStoryIndex({ params }: Props) {
             {articles.map((article, index) => (
               <li key={article.slug} className="border-b border-ink/10">
                 <Link
-                  href={withLocale(locale, `/app/yourday-story/${article.slug}`)}
+                  href={withLocale(locale, `/app/daylight-story/${article.slug}`)}
                   className="group/list grid grid-cols-[minmax(0,1fr)_minmax(7rem,11rem)] items-start gap-x-6 gap-y-3 py-7 no-underline transition-colors max-archive:grid-cols-1"
                 >
                   <div className="min-w-0">

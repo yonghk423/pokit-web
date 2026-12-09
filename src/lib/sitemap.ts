@@ -11,7 +11,7 @@ import { withLocale } from "@/lib/locale-path";
 import { client } from "@/sanity/client";
 import { isSanityConfigured } from "@/sanity/env";
 import { sanityFetchOptions } from "@/sanity/lib/cache";
-import { YOURDAY_STORY_SLUGS, YOURDAY_STORY_SITEMAP_QUERY } from "@/sanity/lib/yourday-stories";
+import { DAYLIGHT_STORY_SITEMAP_QUERY } from "@/sanity/lib/daylight-stories";
 import {
   SITEMAP_ARTICLES_QUERY,
   SITEMAP_DIGESTS_QUERY,
@@ -26,7 +26,7 @@ export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     "/new-arrivals",
     "/app",
     "/app/library",
-    "/app/yourday-story",
+    "/app/daylight-story",
     "/support",
     "/privacy",
   ] as const;
@@ -42,7 +42,7 @@ export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         path === "/new-arrivals" ||
         path === "/app" ||
         path === "/app/library" ||
-        path === "/app/yourday-story"
+        path === "/app/daylight-story"
           ? "weekly"
           : "monthly",
       priority:
@@ -53,7 +53,7 @@ export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
               path === "/new-arrivals" ||
               path === "/app" ||
               path === "/app/library" ||
-              path === "/app/yourday-story"
+              path === "/app/daylight-story"
             ? 0.9
             : 0.5,
     })),
@@ -63,7 +63,7 @@ export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     return staticPages;
   }
 
-  const [articles, digests, newArrivals, yourdayStories] = await Promise.all([
+  const [articles, digests, newArrivals, daylightStories] = await Promise.all([
     client.fetch<
       { slug: string; publishedAt?: string; _updatedAt?: string; hasEnglishTranslation?: boolean; hasJapaneseTranslation?: boolean; hasTraditionalChineseTranslation?: boolean }[]
     >(SITEMAP_ARTICLES_QUERY, {}, sanityFetchOptions),
@@ -84,7 +84,7 @@ export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       hasEnglishTranslation?: boolean;
       hasJapaneseTranslation?: boolean;
       hasTraditionalChineseTranslation?: boolean;
-    }[]>(YOURDAY_STORY_SITEMAP_QUERY, { slugs: [...YOURDAY_STORY_SLUGS] }, sanityFetchOptions),
+    }[]>(DAYLIGHT_STORY_SITEMAP_QUERY, {}, sanityFetchOptions),
   ]);
 
   const articlePages: MetadataRoute.Sitemap = (articles ?? [])
@@ -113,13 +113,13 @@ export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       })),
     );
 
-  const yourdayStoryPages: MetadataRoute.Sitemap = (yourdayStories ?? [])
+  const daylightStoryPages: MetadataRoute.Sitemap = (daylightStories ?? [])
     .filter(({ slug }) => slug)
     .flatMap((story) => {
       const availableLocales = articleAvailableLocales(story);
       return availableLocales.map((locale) => ({
-        url: `${site.siteUrl}${withLocale(locale, `/app/yourday-story/${story.slug}`)}`,
-        alternates: { languages: localeAlternates(locale, `/app/yourday-story/${story.slug}`, { availableLocales }).languages },
+        url: `${site.siteUrl}${withLocale(locale, `/app/daylight-story/${story.slug}`)}`,
+        alternates: { languages: localeAlternates(locale, `/app/daylight-story/${story.slug}`, { availableLocales }).languages },
         lastModified: story._updatedAt ?? story.publishedAt,
         changeFrequency: "monthly" as const,
         priority: 0.75,
@@ -141,7 +141,7 @@ export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages,
     ...articlePages,
-    ...yourdayStoryPages,
+    ...daylightStoryPages,
     ...digestPages,
     ...newArrivalsPages,
   ];

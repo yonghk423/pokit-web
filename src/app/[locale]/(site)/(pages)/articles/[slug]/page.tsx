@@ -74,7 +74,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const coverImage = coverImageUrl(article.coverImage, 1200, 630) ?? undefined;
   const { availableLocales, contentLocale, indexable, title, description } = articleSeo(article, rawLocale);
-  const canonicalPath = article.appStory ? `/app/yourday-story/${slug}` : `/articles/${slug}`;
+  const canonicalPath = article.appStory ? `/app/daylight-story/${slug}` : `/articles/${slug}`;
   const alternates = localeAlternates(rawLocale, canonicalPath, {
     availableLocales,
   });
@@ -144,7 +144,7 @@ export default async function ArticlePage({ params }: Props) {
     notFound();
   }
   if (article.appStory) {
-    permanentRedirect(withLocale(locale, `/app/yourday-story/${slug}`));
+    permanentRedirect(withLocale(locale, `/app/daylight-story/${slug}`));
   }
 
   const related = await getRelatedArticles(
@@ -255,7 +255,7 @@ export default async function ArticlePage({ params }: Props) {
             {commonT("오늘의 장면과 생각을 사진과 짧은 글로 남기는 방법도 살펴보세요.")}
           </p>
           <Link
-            href={withLocale(locale, "/app/yourday-story")}
+            href={withLocale(locale, "/app/daylight-story")}
             className="mt-3 inline-flex font-sans text-sm font-semibold text-ink underline decoration-[#d9a0af] underline-offset-4 hover:decoration-ink"
           >
             {commonT("Daylight의 일기 예시 읽기")}

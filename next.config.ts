@@ -18,6 +18,16 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:locale(ko|en|ja|zh-TW)/web", destination: "/:locale/yourday-web", permanent: true },
       { source: "/web", destination: "/yourday-web", permanent: true },
+      {
+        source: "/:locale(ko|en|ja|zh-TW)/app/yourday-story/:path*",
+        destination: "/:locale/app/daylight-story/:path*",
+        permanent: true,
+      },
+      {
+        source: "/app/yourday-story/:path*",
+        destination: "/app/daylight-story/:path*",
+        permanent: true,
+      },
       // Stable destination for the pre-localization privacy URL.
       { source: "/privacy", destination: "/en/privacy", permanent: true },
     ];

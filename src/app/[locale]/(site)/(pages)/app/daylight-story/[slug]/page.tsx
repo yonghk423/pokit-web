@@ -10,23 +10,18 @@ import { getAppPageMessages } from "@/i18n/get-app-page-messages";
 import { articleSeo } from "@/lib/article-seo";
 import { cn, monoContainer } from "@/lib/cn";
 import { formatPublishedLabel } from "@/lib/format-published";
-import { localeAlternates, localeOpenGraph, withLocale } from "@/lib/locale-path";
+import { localeAlternates, localeOpenGraph, localeToIntl, withLocale } from "@/lib/locale-path";
 import { getArticleBySlug } from "@/sanity/lib/article";
-import { YOURDAY_STORY_SLUGS } from "@/sanity/lib/yourday-stories";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-function isYourdayStorySlug(slug: string) {
-  return YOURDAY_STORY_SLUGS.some((storySlug) => storySlug === slug);
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale: rawLocale, slug } = await params;
-  if (!isLocale(rawLocale) || !isYourdayStorySlug(slug)) return { title: "Story" };
+  if (!isLocale(rawLocale)) return { title: "Story" };
   const article = await getArticleBySlug(slug, rawLocale);
-  if (!article?.appStory) return { title: "Story not found" };
+  if (!article?.appStory || !article.publishedAt || !article.body?.length) return { title: "Story not found" };
   const { availableLocales, contentLocale, title, description } = articleSeo(article, rawLocale);
-  const canonicalPath = `/app/yourday-story/${slug}`;
+  const canonicalPath = `/app/daylight-story/${slug}`;
   const alternates = localeAlternates(rawLocale, canonicalPath, { availableLocales });
   return {
     title: `${title} | ${appName(rawLocale)}`,
@@ -44,15 +39,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function YourdayStoryArticlePage({ params }: Props) {
+export default async function DaylightStoryArticlePage({ params }: Props) {
   const { locale: rawLocale, slug } = await params;
-  if (!isLocale(rawLocale) || !isYourdayStorySlug(slug)) notFound();
+  if (!isLocale(rawLocale)) notFound();
   const locale: Locale = rawLocale;
   const [article, messages] = await Promise.all([
     getArticleBySlug(slug, locale),
     getAppPageMessages(locale),
   ]);
-  if (!article?.appStory || !article.body?.length) notFound();
+  if (!article?.appStory || !article.publishedAt || !article.body?.length) notFound();
   const t = createTranslator(messages);
   const { contentLocale } = articleSeo(article, locale);
   const jsonLd = {
@@ -60,14 +55,9 @@ export default async function YourdayStoryArticlePage({ params }: Props) {
     "@type": "Article",
     headline: article.title,
     description: article.description,
-    inLanguage:
-      contentLocale === "ko"
-        ? "ko-KR"
-        : contentLocale === "ja"
-          ? "ja-JP"
-          : "en-US",
+    inLanguage: localeToIntl(contentLocale),
     datePublished: article.publishedAt,
-    mainEntityOfPage: `${site.siteUrl}${withLocale(locale, `/app/yourday-story/${slug}`)}`,
+    mainEntityOfPage: `${site.siteUrl}${withLocale(locale, `/app/daylight-story/${slug}`)}`,
     publisher: {
       "@type": "Organization",
       name: appName(locale),
@@ -79,7 +69,7 @@ export default async function YourdayStoryArticlePage({ params }: Props) {
     <>
       <main className={cn(monoContainer, "py-12 pb-20")}>
         <Link
-          href={withLocale(locale, "/app/yourday-story")}
+          href={withLocale(locale, "/app/daylight-story")}
           className="button-pill label-caps mb-10 inline-flex items-center px-4 py-2"
         >
           ← {t("이야기 목록으로")}
