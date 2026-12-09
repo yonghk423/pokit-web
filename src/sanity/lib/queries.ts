@@ -210,9 +210,11 @@ export const SITEMAP_ARTICLES_QUERY = `*[_type == "article" && coalesce(appStory
   "hasTraditionalChineseTranslation": defined(titleZhTW) && length(titleZhTW) > 0 && ${hasArticleBody("bodyZhTW")}
 }`;
 
-export const ARTICLES_COUNT_QUERY = `count(*[_type == "article" && coalesce(appStory, false) != true && defined(slug.current) && ${searchFilter}])`;
+const archiveArticleFilter = `_type == "article" && defined(slug.current) && (coalesce(appStory, false) != true || defined(publishedAt))`;
 
-export const ARTICLES_COUNT_BY_CATEGORY_QUERY = `count(*[_type == "article" && coalesce(appStory, false) != true && defined(slug.current) && category == $category && ${searchFilter}])`;
+export const ARTICLES_COUNT_QUERY = `count(*[${archiveArticleFilter} && ${searchFilter}])`;
+
+export const ARTICLES_COUNT_BY_CATEGORY_QUERY = `count(*[${archiveArticleFilter} && category == $category && ${searchFilter}])`;
 
 export const ARTICLES_RECENT_BY_CATEGORY_QUERY = `*[_type == "article" && coalesce(appStory, false) != true && defined(slug.current) && category == $category] | order(publishedAt desc){
   ${articleCardFields}
@@ -239,13 +241,13 @@ export function articlesDesignSpacePaginatedQuery(order: "asc" | "desc") {
 }
 
 export function articlesPaginatedQuery(order: "asc" | "desc") {
-  return `*[_type == "article" && coalesce(appStory, false) != true && defined(slug.current) && ${searchFilter}] | order(publishedAt ${order}) [$start...$end]{
+  return `*[${archiveArticleFilter} && ${searchFilter}] | order(publishedAt ${order}) [$start...$end]{
   ${articleCardFields}
 }`;
 }
 
 export function articlesPaginatedByCategoryQuery(order: "asc" | "desc") {
-  return `*[_type == "article" && coalesce(appStory, false) != true && defined(slug.current) && category == $category && ${searchFilter}] | order(publishedAt ${order}) [$start...$end]{
+  return `*[${archiveArticleFilter} && category == $category && ${searchFilter}] | order(publishedAt ${order}) [$start...$end]{
   ${articleCardFields}
 }`;
 }

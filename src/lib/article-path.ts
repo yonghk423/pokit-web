@@ -8,6 +8,7 @@ export function isValidArticleSlug(slug: string) {
 }
 
 /** Article detail page path (slug URL-encoded). */
-export function articlePath(locale: Locale, slug: string) {
-  return withLocale(locale, `/articles/${encodeURIComponent(slug)}`);
+export function articlePath(locale: Locale, slug: string, appStory = false) {
+  const section = appStory ? "/app/daylight-story" : "/articles";
+  return withLocale(locale, `${section}/${encodeURIComponent(slug)}`);
 }

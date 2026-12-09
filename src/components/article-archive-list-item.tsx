@@ -22,7 +22,7 @@ export function ArticleArchiveListItem({
   categoryLabels,
 }: Props) {
   const publishedLabel = formatPublishedLabel(article.publishedAt, locale);
-  const href = articlePath(locale, article.slug);
+  const href = articlePath(locale, article.slug, article.appStory);
   const imageUrl = isSanityConfigured()
     ? coverImageUrl(article.coverImage, 640, 480)
     : null;

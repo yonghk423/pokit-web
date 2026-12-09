@@ -94,7 +94,7 @@ export const article = defineType({
       title: "Daylight app story",
       type: "boolean",
       initialValue: false,
-      description: "Published articles with a publication date appear in /app/daylight-story when enabled. They are hidden from the general article archive.",
+      description: "Published articles with a publication date appear in the general archive and link to /app/daylight-story when enabled.",
     }),
     defineField({
       name: "description",

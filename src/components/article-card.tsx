@@ -37,7 +37,7 @@ export function ArticleCard({
   inRail = false,
 }: Props) {
   const { w, h } = imageSizes[variant];
-  const href = articlePath(locale, article.slug);
+  const href = articlePath(locale, article.slug, article.appStory);
   const publishedLabel =
     variant === "compact"
       ? formatPublishedWeekday(article.publishedAt, locale)
