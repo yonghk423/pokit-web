@@ -1,3 +1,4 @@
+import { AppPromotion } from "@/components/app-promotion";
 import { createTranslator } from "@/i18n/create-translator";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -156,6 +157,9 @@ export default async function NewArrivalsWeekPage({ params }: Props) {
         titleAs="h1"
         sectionId="new-arrivals-week"
       />
+      <div className={monoContainer}>
+        <AppPromotion locale={locale} />
+      </div>
     </main>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AppPromotion } from "@/components/app-promotion";
 import { HomePreviewShell } from "@/components/home-preview-shell";
 import { JsonLd } from "@/components/json-ld";
 import { ToolArchiveCard } from "@/components/tool-archive-card";
@@ -153,6 +154,8 @@ export default async function NewArrivalsHubPage({ params }: Props) {
             ))}
           </div>
         ) : null}
+
+        <AppPromotion locale={locale} placement="archive" />
 
         <p className="mt-14 mb-0 border-t border-ink/8 pt-8">
           <Link

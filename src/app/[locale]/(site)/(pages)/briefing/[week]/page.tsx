@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AppPromotion } from "@/components/app-promotion";
 import { JsonLd } from "@/components/json-ld";
 import { WellnessNewsDigest } from "@/components/wellness-news-digest";
 import { siteName } from "@/config/site";
@@ -151,6 +152,9 @@ export default async function BriefingWeekPage({ params }: Props) {
         relatedLabel={t("같이 읽으면 좋은 이야기")}
         titleAs="h1"
       />
+      <div className={monoContainer}>
+        <AppPromotion locale={locale} />
+      </div>
     </main>
   );
 }

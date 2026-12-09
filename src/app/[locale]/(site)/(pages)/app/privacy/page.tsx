@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AppPromotion } from "@/components/app-promotion";
 import { isLocale, locales } from "@/i18n/config";
 import { withLocale } from "@/lib/locale-path";
 
@@ -48,5 +49,6 @@ export default async function AppPrivacyPage({ params }: Props) {
       <a className="underline" href="mailto:yonghk423423@gmail.com">Contact the privacy representative</a>
       <Link className="underline" href={withLocale(locale, "/app")}>Back to Daylight</Link>
     </nav>
+    <AppPromotion locale={locale} />
   </main>;
 }

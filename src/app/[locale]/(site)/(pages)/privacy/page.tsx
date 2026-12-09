@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AppPromotion } from "@/components/app-promotion";
 import { SupportEmailLink } from "@/components/support-email-link";
 import { siteName, site } from "@/config/site";
 import { isLocale, locales } from "@/i18n/config";
@@ -52,5 +53,6 @@ export default async function PrivacyPage({ params }: Props) {
       <SupportEmailLink className="break-all text-sm">{site.supportEmail}</SupportEmailLink>
     </section>
     <Link href={withLocale(locale, "/")} className="text-sm underline underline-offset-4">{commonT("홈으로")}</Link>
+    <AppPromotion locale={locale} />
   </main>;
 }

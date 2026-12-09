@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AppPromotion } from "@/components/app-promotion";
 import { appStoreUrl, site } from "@/config/site";
 import { isLocale } from "@/i18n/config";
 import { createTranslator } from "@/i18n/create-translator";
@@ -180,6 +181,8 @@ export default async function SupportPage({ params }: Props) {
         </section>
         <h2 className="mt-8 text-xl font-semibold">{guide}</h2>
         <p className="mt-3 leading-7">{detail}</p>
+
+        <AppPromotion locale={locale} />
       </div>
     </main>
   );
