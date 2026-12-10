@@ -25,8 +25,10 @@ const copy = {
     seoTitle: "Daylight | 서재 관리가 되는 포토 다이어리",
     description: "사진과 글로 하루를 기록하고, 읽은 책과 독서 기록을 나만의 서재에 모아 관리하세요. Daylight에서 사진 일기와 서재를 한곳에 담을 수 있어요.",
     faqTitle: "Daylight 포토 다이어리, 자주 묻는 질문",
+    libraryLink: "POKIT 주제별 책장 둘러보기",
     faqs: [
       ["Daylight는 어떤 앱인가요?", "사진과 글로 하루를 기록하고, 읽은 책과 독서 기록을 서재에 모아 관리할 수 있는 iOS 포토 다이어리예요."],
+      ["Daylight에서 읽은 책도 기록할 수 있나요?", "네. 읽은 책과 독서 기록은 Daylight 앱의 내 서재에 모을 수 있어요. 다음에 읽을 책이 궁금하다면 POKIT 웹 책장에서 제목·저자로 검색하거나 주제별 추천을 둘러보세요."],
       ["사진과 글을 함께 기록할 수 있나요?", "네. 사진을 고르고 그날의 짧은 글을 더해 한 페이지에 하루의 순간을 남길 수 있어요."],
       ["사진에 필름 느낌과 날짜를 넣을 수 있나요?", "네. 다양한 필름 색감을 고르고 사진에 문구나 날짜를 표시할 수 있어요."],
       ["달력도 꾸밀 수 있나요?", "네. 다양한 디자인의 달력을 골라 다이어리에서 사용할 수 있어요."],
@@ -50,8 +52,10 @@ const copy = {
     seoTitle: "Daylight | Photo Diary and Personal Bookshelf",
     description: "Keep a photo diary on your iPhone and organize the books you've read and your reading notes on your personal bookshelf in Daylight.",
     faqTitle: "Daylight photo diary: frequently asked questions",
+    libraryLink: "Browse POKIT’s curated bookshelves",
     faqs: [
       ["What is Daylight?", "Daylight is an iOS photo diary where you can capture your day in photos and words and keep the books you've read and your reading notes on a personal bookshelf."],
+      ["Can I track the books I’ve read in Daylight?", "Yes. Keep finished books and reading notes together on your personal bookshelf in the Daylight app. To find your next read, search by title or author or browse themed recommendations on the POKIT website."],
       ["Can I keep photos and writing together?", "Yes. Choose a photo, add a few words about the day, and keep the moment together on one diary page."],
       ["Can I add a film look and date to a photo?", "Yes. Choose from different film looks, then add a caption or the photo date."],
       ["Can I customize the calendar?", "Yes. Choose from a variety of calendar designs and use your favorite in the diary."],
@@ -75,8 +79,10 @@ const copy = {
     seoTitle: "Daylight｜本棚も管理できるフォトダイアリー",
     description: "写真と言葉で一日を記録し、読んだ本や読書記録は自分の本棚にまとめましょう。写真日記と本棚をDaylightひとつで管理できます。",
     faqTitle: "Daylightフォトダイアリー よくある質問",
+    libraryLink: "POKITのテーマ別本棚を見る",
     faqs: [
       ["Daylightはどんなアプリですか？", "写真と言葉で一日を記録し、読んだ本や読書記録を本棚にまとめて管理できるiOS向けフォトダイアリーです。"],
+      ["Daylightで読んだ本も記録できますか？", "はい。読んだ本や読書記録はDaylightアプリの自分の本棚にまとめられます。次に読む本は、POKITのウェブ本棚でタイトルや著者から検索したり、テーマ別のおすすめから探したりできます。"],
       ["写真と文章を一緒に残せますか？", "はい。写真を選び、その日の短い言葉を添えて、一日のひとコマを一ページに残せます。"],
       ["写真にフィルムの雰囲気や日付を加えられますか？", "はい。さまざまなフィルムの色合いを選び、写真に文章や日付を表示できます。"],
       ["カレンダーをカスタマイズできますか？", "はい。いろいろなデザインから選び、日記で使えます。"],
@@ -100,8 +106,10 @@ const copy = {
     seoTitle: "Daylight｜照片日記與個人書櫃",
     description: "用照片與文字記錄每天的生活，把讀過的書和閱讀筆記整理到個人書櫃。在 Daylight 裡，一次管理照片日記與書櫃。",
     faqTitle: "Daylight 照片日記常見問題",
+    libraryLink: "瀏覽 POKIT 主題書架",
     faqs: [
       ["Daylight 是什麼樣的 App？", "Daylight 是一款 iOS 照片日記 App，可以用照片和文字記錄生活，也能把讀過的書與閱讀筆記整理到個人書櫃。"],
+      ["Daylight 可以記錄讀過的書嗎？", "可以。你可以把讀過的書和閱讀筆記整理到 Daylight App 的個人書櫃。想找下一本書時，可以到 POKIT 網站的書架搜尋書名或作者，也能瀏覽不同主題的推薦。"],
       ["可以把照片和文字記錄在一起嗎？", "可以。選一張照片，寫下幾句當天的心情，就能把生活片刻留在同一頁。"],
       ["可以為照片加上底片效果和日期嗎？", "可以。你可以挑選不同的底片色調，也能在照片上顯示文字或日期。"],
       ["月曆可以自訂樣式嗎？", "可以。挑選喜歡的月曆設計，就能在手帳中使用。"],
@@ -228,6 +236,9 @@ export default async function AppIntroPage({ params }: Props) {
               </div>
             ))}
           </dl>
+          <a className={styles.textLink} href={withLocale(locale, "/app/library")}>
+            {text.libraryLink}
+          </a>
         </div>
       </section>
       <section className={styles.closing}>

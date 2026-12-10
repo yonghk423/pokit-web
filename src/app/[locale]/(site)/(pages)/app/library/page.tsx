@@ -101,6 +101,7 @@ export default async function LibraryPage({ params }: Props) {
           locale,
           name: copy.title,
           description: copy.description,
+          provider: initialData.provider,
           books,
         })}
       />

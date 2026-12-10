@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n/config";
 import { localeToIntl } from "@/i18n/config";
 import { articlePath } from "@/lib/article-path";
 import { withLocale } from "@/lib/locale-path";
-import type { LibraryBook } from "@/lib/library-shelves";
+import type { LibraryBook, LibraryProvider } from "@/lib/library-shelves";
 
 const publisher = () => ({
   "@type": "Organization" as const,
@@ -149,6 +149,7 @@ export function libraryCollectionJsonLd(params: {
   locale: Locale;
   name: string;
   description: string;
+  provider: LibraryProvider;
   books: LibraryBook[];
 }) {
   const url = `${site.siteUrl}${withLocale(params.locale, "/app/library")}`;
@@ -165,7 +166,7 @@ export function libraryCollectionJsonLd(params: {
       name: siteName(),
       url: site.siteUrl,
     },
-    about: {
+    mentions: {
       "@type": "SoftwareApplication",
       "@id": `${site.siteUrl}/#daylight`,
       name: appName(params.locale),
@@ -183,8 +184,10 @@ export function libraryCollectionJsonLd(params: {
           description: book.description,
           image: book.coverUrl,
           url: book.link,
-          publisher: book.publisher,
-          inLanguage: localeToIntl(params.locale),
+          // Apple Books shelf results use this field for a genre label.
+          publisher: params.provider === "yes24" && book.publisher
+            ? { "@type": "Organization", name: book.publisher }
+            : undefined,
         },
       })),
     },
