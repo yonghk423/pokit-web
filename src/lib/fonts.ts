@@ -26,7 +26,7 @@ export const notoSerifKr = Noto_Serif_KR({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-noto-serif-kr",
-  weight: ["400", "600"],
+  weight: "variable",
 });
 
 /** Japanese serif fallback for italic display accents. */
