@@ -18,7 +18,7 @@ import {
   SITEMAP_NEW_ARRIVALS_QUERY,
 } from "@/sanity/lib/queries";
 
-export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
+export async function getSitemapEntries({ fresh = false } = {}): Promise<MetadataRoute.Sitemap> {
   const staticPaths = [
     "",
     "/articles",
@@ -63,28 +63,30 @@ export async function getSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     return staticPages;
   }
 
+  const sitemapClient = fresh ? client.withConfig({ useCdn: false }) : client;
+  const fetchOptions = fresh ? { cache: "no-store" as const } : sanityFetchOptions;
   const [articles, digests, newArrivals, daylightStories] = await Promise.all([
-    client.fetch<
+    sitemapClient.fetch<
       { slug: string; publishedAt?: string; _updatedAt?: string; hasEnglishTranslation?: boolean; hasJapaneseTranslation?: boolean; hasTraditionalChineseTranslation?: boolean }[]
-    >(SITEMAP_ARTICLES_QUERY, {}, sanityFetchOptions),
-    client.fetch<{ weekOf: string; _updatedAt?: string }[]>(
+    >(SITEMAP_ARTICLES_QUERY, {}, fetchOptions),
+    sitemapClient.fetch<{ weekOf: string; _updatedAt?: string }[]>(
       SITEMAP_DIGESTS_QUERY,
       {},
-      sanityFetchOptions,
+      fetchOptions,
     ),
-    client.fetch<{ weekOf: string; _updatedAt?: string }[]>(
+    sitemapClient.fetch<{ weekOf: string; _updatedAt?: string }[]>(
       SITEMAP_NEW_ARRIVALS_QUERY,
       {},
-      sanityFetchOptions,
+      fetchOptions,
     ),
-    client.fetch<{
+    sitemapClient.fetch<{
       slug: string;
       publishedAt?: string;
       _updatedAt?: string;
       hasEnglishTranslation?: boolean;
       hasJapaneseTranslation?: boolean;
       hasTraditionalChineseTranslation?: boolean;
-    }[]>(DAYLIGHT_STORY_SITEMAP_QUERY, {}, sanityFetchOptions),
+    }[]>(DAYLIGHT_STORY_SITEMAP_QUERY, {}, fetchOptions),
   ]);
 
   const articlePages: MetadataRoute.Sitemap = (articles ?? [])
