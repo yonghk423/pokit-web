@@ -14,10 +14,26 @@ import diaryColors from "@/assets/daylight/screens/diary-colors.png";
 import diaryIcons from "@/assets/daylight/screens/diary-icons.png";
 import calendarList from "@/assets/daylight/calendar-list.png";
 import diaryPhotoReal from "@/assets/daylight/screens/story/diary-photo-real.png";
+import readingLogPro from "@/assets/daylight/screens/story/reading-log-pro.png";
 import diaryClipsEn from "@/assets/daylight/intro-en/diary-clips.webp";
 import diaryBinsEn from "@/assets/daylight/intro-en/diary-bins.webp";
 import diaryCamerasEn from "@/assets/daylight/intro-en/diary-cameras.webp";
 import styles from "@/components/app-intro.module.css";
+
+const taiwanIntro = "用照片和文字記下每天的生活，把讀過的書和感想收進個人書櫃。想按日期記錄閱讀頁數與筆記，也能使用 Daylight Pro 的閱讀紀錄。";
+
+const taiwanScreens = [
+  {
+    image: diaryPhotoReal,
+    alt: "Daylight 的照片日記畫面，拍立得風格的照片下方寫著一行文字",
+    caption: "選一天，放上一張照片，再寫下那天想記住的事。",
+  },
+  {
+    image: readingLogPro,
+    alt: "Daylight Pro 的單本書閱讀紀錄畫面，顯示閱讀進度、月曆和當日筆記",
+    caption: "在書櫃選一本書，用 Daylight Pro 按日期記下閱讀頁數與筆記。",
+  },
+] as const;
 
 const copy = {
   ko: {
@@ -102,9 +118,9 @@ const copy = {
     filmLabels: ["あたたかな色合い", "モノクロ", "涼しげな色合い"],
   },
   "zh-TW": {
-    title: "也能管理個人書櫃的照片日記",
-    seoTitle: "Daylight｜照片日記與個人書櫃",
-    description: "用照片與文字記錄每天的生活，把讀過的書和閱讀筆記整理到個人書櫃。在 Daylight 裡，一次管理照片日記與書櫃。",
+    title: "用 iPhone 寫照片日記，也記下讀過的書",
+    seoTitle: "Daylight｜iPhone 照片日記與閱讀紀錄 App",
+    description: taiwanIntro,
     faqTitle: "Daylight 照片日記常見問題",
     libraryLink: "瀏覽 POKIT 主題書架",
     faqs: [
@@ -114,7 +130,7 @@ const copy = {
       ["可以為照片加上底片效果和日期嗎？", "可以。你可以挑選不同的底片色調，也能在照片上顯示文字或日期。"],
       ["月曆可以自訂樣式嗎？", "可以。挑選喜歡的月曆設計，就能在手帳中使用。"],
     ],
-    intro: "為想留下的照片寫幾句當天的故事，再把讀過的書和閱讀筆記收進自己的書櫃。",
+    intro: taiwanIntro,
     features: [
       ["01 / 手帳", "挑選文字與背景色，\n再加上一個小圖示。", "分別選擇文字顏色和紙張背景色，再用合適的圖示為今天的日記收尾。"],
       ["02 / 月曆", "挑一本喜歡的月曆，\n慢慢翻開。", "從紙張、皮革與夾子的質感，到沉穩或鮮明的色彩，一次瀏覽多種月曆設計。"],
@@ -176,6 +192,8 @@ export default async function AppIntroPage({ params }: Props) {
   if (!isLocale(locale)) notFound();
   const text = copy[locale];
   const { image: headerImage, blur: headerKey } = headers[locale];
+  const appScreens = screenshots.flat();
+  if (locale === "zh-TW") appScreens.push(readingLogPro);
 
   return (
     <AppScrollMotion className={styles.page} lang={locale}>
@@ -183,7 +201,7 @@ export default async function AppIntroPage({ params }: Props) {
         description: text.description,
         locale,
         featureList: text.features.map(([label, , description]) => `${label.replace(/^\d+\s*\/\s*/, "")}: ${description.replaceAll("\n", " ")}`),
-        screenshots: screenshots.flat().map((screen) => `${site.siteUrl}${screen.src}`),
+        screenshots: appScreens.map((screen) => `${site.siteUrl}${screen.src}`),
       })} />
       <section className={styles.hero} aria-label="Daylight">
         <div className={styles.heroHeading}>
@@ -206,6 +224,18 @@ export default async function AppIntroPage({ params }: Props) {
         <h1>{text.title}</h1>
         <p>{text.intro}</p>
       </section>
+      {locale === "zh-TW" && (
+        <section className={styles.taiwanShowcase} aria-label="Daylight 的照片日記與閱讀紀錄畫面">
+          {taiwanScreens.map(({ image, alt, caption }) => (
+            <figure key={image.src}>
+              <div className={styles.screenFrame}>
+                <Image src={image} alt={alt} sizes="(max-width: 420px) 68vw, (max-width: 740px) 46vw, 320px" />
+              </div>
+              <figcaption>{caption}</figcaption>
+            </figure>
+          ))}
+        </section>
+      )}
       {text.features.map((feature, index) => (
         <section key={feature[0]} id={"daylight-" + index} className={`${styles.feature} ${index % 2 ? styles.reverse : ""} ${index === 3 ? styles.widgets : ""} ${[1, 4, 5].includes(index) ? styles.singleFeature : ""}`} aria-labelledby={"daylight-title-" + index}>
           <div className={styles.featureInner}>
