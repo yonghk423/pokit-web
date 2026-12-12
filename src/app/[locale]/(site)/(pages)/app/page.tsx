@@ -18,6 +18,10 @@ import readingLogPro from "@/assets/daylight/screens/story/reading-log-pro.png";
 import diaryClipsEn from "@/assets/daylight/intro-en/diary-clips.webp";
 import diaryBinsEn from "@/assets/daylight/intro-en/diary-bins.webp";
 import diaryCamerasEn from "@/assets/daylight/intro-en/diary-cameras.webp";
+import bookshelfKo from "@/assets/daylight/promotion/store-bookshelf-ko.webp";
+import bookshelfEn from "@/assets/daylight/promotion/store-bookshelf-en.webp";
+import bookshelfJa from "@/assets/daylight/promotion/store-bookshelf-ja.webp";
+import bookshelfZhTW from "@/assets/daylight/promotion/store-bookshelf-zh-TW.webp";
 import styles from "@/components/app-intro.module.css";
 
 const taiwanIntro = "用照片和文字記下每天的生活，把讀過的書和感想收進個人書櫃。想按日期記錄閱讀頁數與筆記，也能使用 Daylight Pro 的閱讀紀錄。";
@@ -37,6 +41,9 @@ const taiwanScreens = [
 
 const copy = {
   ko: {
+    readingTitle: "사진 일기와 독서 기록 남기기",
+    readingFlow: "날짜를 골라 사진을 넣고 그날의 글을 적어보세요. Daylight Pro에서는 서재의 책을 고르고 독서 기록을 열어 읽은 날을 선택하고, 읽은 페이지와 메모를 남길 수 있어요.",
+    bookshelfAlt: "Daylight 서재의 월별 도서 표지 모아보기",
     title: "서재 관리도 되는 포토 다이어리",
     seoTitle: "Daylight | 서재 관리가 되는 포토 다이어리",
     description: "사진과 글로 하루를 기록하고, 읽은 책과 독서 기록을 나만의 서재에 모아 관리하세요. Daylight에서 사진 일기와 서재를 한곳에 담을 수 있어요.",
@@ -64,6 +71,9 @@ const copy = {
     filmLabels: ["따뜻한 색감", "흑백", "차가운 색감"],
   },
   en: {
+    readingTitle: "Keep a photo diary and reading log",
+    readingFlow: "Choose a date, add a photo, and write a few words about the day. With Daylight Pro, choose a book in your library and open its reading history. Select the day you read to record your pages and a note.",
+    bookshelfAlt: "A month of book covers in the Daylight library",
     title: "A photo diary with a personal bookshelf",
     seoTitle: "Daylight | Photo Diary and Personal Bookshelf",
     description: "Keep a photo diary on your iPhone and organize the books you've read and your reading notes on your personal bookshelf in Daylight.",
@@ -91,6 +101,9 @@ const copy = {
     filmLabels: ["Warm", "Black & white", "Cool blue"],
   },
   ja: {
+    readingTitle: "写真日記と読書記録をつける",
+    readingFlow: "日付を選び、写真にその日の言葉を添えましょう。Daylight Proでは本棚で本を選んで「読書記録」を開くと、読んだ日を選んでページ数やメモを残せます。",
+    bookshelfAlt: "Daylightの本棚に並ぶ一か月分の本の表紙",
     title: "本棚も管理できるフォトダイアリー",
     seoTitle: "Daylight｜本棚も管理できるフォトダイアリー",
     description: "写真と言葉で一日を記録し、読んだ本や読書記録は自分の本棚にまとめましょう。写真日記と本棚をDaylightひとつで管理できます。",
@@ -118,6 +131,9 @@ const copy = {
     filmLabels: ["あたたかな色合い", "モノクロ", "涼しげな色合い"],
   },
   "zh-TW": {
+    readingTitle: "寫照片日記與閱讀紀錄",
+    readingFlow: "選擇日期，加入照片，再寫幾句當天的故事。使用 Daylight Pro 時，在書櫃選一本書並開啟「閱讀紀錄」，就能選擇閱讀日期，記下讀過的頁數與筆記。",
+    bookshelfAlt: "Daylight 個人書櫃的每月書封總覽",
     title: "用 iPhone 寫照片日記，也記下讀過的書",
     seoTitle: "Daylight｜iPhone 照片日記與閱讀紀錄 App",
     description: taiwanIntro,
@@ -145,6 +161,8 @@ const copy = {
     filmLabels: ["暖色調", "黑白", "冷色調"],
   },
 } as const;
+
+const bookshelfScreens = { ko: bookshelfKo, en: bookshelfEn, ja: bookshelfJa, "zh-TW": bookshelfZhTW };
 
 type Props = { params: Promise<{ locale: string }> };
 export function generateStaticParams() { return locales.map(locale => ({ locale })); }
@@ -191,6 +209,7 @@ export default async function AppIntroPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const text = copy[locale];
+  const bookshelfScreen = bookshelfScreens[locale];
   const { image: headerImage, blur: headerKey } = headers[locale];
   const appScreens = screenshots.flat();
   if (locale === "zh-TW") appScreens.push(readingLogPro);
@@ -201,7 +220,7 @@ export default async function AppIntroPage({ params }: Props) {
         description: text.description,
         locale,
         featureList: text.features.map(([label, , description]) => `${label.replace(/^\d+\s*\/\s*/, "")}: ${description.replaceAll("\n", " ")}`),
-        screenshots: appScreens.map((screen) => `${site.siteUrl}${screen.src}`),
+        screenshots: [...appScreens, bookshelfScreen].map((screen) => `${site.siteUrl}${screen.src}`),
       })} />
       <section className={styles.hero} aria-label="Daylight">
         <div className={styles.heroHeading}>
@@ -254,6 +273,18 @@ export default async function AppIntroPage({ params }: Props) {
           </div>
         </section>
       ))}
+      <section className={styles.faqSection} aria-labelledby="daylight-reading-title">
+        <div className={styles.faqInner}>
+          <h2 id="daylight-reading-title">{text.readingTitle}</h2>
+          <p className={styles.description}>{text.readingFlow}</p>
+          <Image
+            className="mt-5 h-auto w-full max-w-[240px] rounded-2xl"
+            src={bookshelfScreen}
+            alt={text.bookshelfAlt}
+            sizes="240px"
+          />
+        </div>
+      </section>
       <section className={styles.faqSection} aria-labelledby="daylight-faq-title">
         <div className={styles.faqInner}>
           <p className={styles.eyebrow}>DAYLIGHT <span aria-hidden="true">/</span> FAQ</p>
