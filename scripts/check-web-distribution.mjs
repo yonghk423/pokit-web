@@ -71,6 +71,34 @@ try {
   assert.ok(
     (await zip.body()).equals(readFileSync("public/downloads/web-brief.zip")),
   );
+  // Exercise dashboard rendering without credentials, telemetry writes or real feedback.
+  await page.route(origin + "/api/ai", (route) =>
+    route.fulfill({
+      json: {
+        events: [
+          {
+            kind: "feedback",
+            rating: 4,
+            role: "기획",
+            mode: "shared",
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      },
+    }),
+  );
+  await navigate("/ko/ai-infra/admin");
+  await page.getByLabel("관리자 키").fill("mock-for-local-browser-test");
+  await page.getByRole("button", { name: "조회", exact: true }).click();
+  await page.getByText(/공유 문서에 제출된 의견 1건/).waitFor();
+  const stats = page.getByRole("button", { name: "GitHub 다운로드 조회" });
+  await stats.click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: /^\d+회$/ })
+    .waitFor();
+  await page.getByRole("button", { name: "화면 잠그기" }).click();
+  await page.getByLabel("관리자 키").waitFor();
   await navigate(storybook);
   const frame = page.frameLocator("#storybook-preview-iframe");
   await frame
