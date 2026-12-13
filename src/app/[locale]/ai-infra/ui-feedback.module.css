@@ -58,6 +58,7 @@
 }
 .navigation,
 .toolbar,
+.layoutChoice,
 .formActions {
   display: flex;
   flex-wrap: wrap;
@@ -82,8 +83,13 @@
 }
 .workspace {
   display: grid;
+  grid-template-areas: "viewer" "composer" "document";
+  align-items: start;
   gap: clamp(1.5rem, 3vw, 2.5rem);
   min-width: 0;
+}
+.viewer {
+  grid-area: viewer;
 }
 .viewer,
 .panel,
@@ -109,6 +115,7 @@
   border: 0;
 }
 .panel {
+  grid-area: composer;
   width: 100%;
   max-width: 52rem;
 }
@@ -201,7 +208,14 @@
   color: var(--review-accent);
 }
 .document {
-  margin-top: 1.15rem;
+  grid-area: document;
+  min-width: 0;
+}
+.layoutChoice {
+  display: none;
+}
+.layoutChoice > span {
+  color: var(--review-muted);
 }
 .document > a {
   justify-self: start;
@@ -216,10 +230,24 @@
   overflow-wrap: anywhere;
   line-height: 1.85;
 }
-@media (min-width: 64rem) {
+@media (min-width: 56.25rem) {
   .workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem);
+    row-gap: 1rem;
+  }
+  .workspace[data-layout="right"] {
+    grid-template-areas: "viewer composer" "viewer document";
+    grid-template-rows: auto 1fr;
+  }
+  .workspace[data-layout="below"] {
+    grid-template-areas: "viewer composer" "document composer";
+  }
+  .workspace[data-layout="below"] > .panel {
+    position: sticky;
+    top: 1rem;
+  }
+  .layoutChoice {
+    display: flex;
   }
 }
 @media (max-width: 40rem) {

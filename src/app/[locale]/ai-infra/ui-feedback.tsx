@@ -28,6 +28,7 @@ function serverHash() {
   return "";
 }
 const reviewThemeKey = "pokit-ai-infra-theme";
+const reviewLayoutKey = "pokit-ai-infra-layout";
 function subscribeTheme(callback: () => void) {
   window.addEventListener("pokit-review-preference", callback);
   window.addEventListener("storage", callback);
@@ -48,9 +49,22 @@ function saveTheme(value: "dark" | "light") {
   window.dispatchEvent(new Event("pokit-review-preference"));
 }
 
+function rightLayout() {
+  return localStorage.getItem(reviewLayoutKey) !== "below";
+}
+
+function defaultLayout() {
+  return true;
+}
+
 export function UiFeedback() {
   const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
   const dark = useSyncExternalStore(subscribeTheme, readTheme, lightTheme);
+  const right = useSyncExternalStore(
+    subscribeTheme,
+    rightLayout,
+    defaultLayout,
+  );
   const shared = readUiPin(hash);
   const iframe = useRef<HTMLIFrameElement>(null);
   const frameBounds = useRef<HTMLDivElement>(null);
@@ -279,7 +293,10 @@ export function UiFeedback() {
           </PillButton>
         </header>
 
-        <div className={styles.workspace}>
+        <div
+          className={styles.workspace}
+          data-layout={right ? "right" : "below"}
+        >
           <section className={styles.viewer} aria-label="운영 화면 검토">
             <div className={styles.toolbar}>
               <nav aria-label="검토 화면" className={styles.navigation}>
@@ -396,59 +413,92 @@ export function UiFeedback() {
             <p role="status" className={styles.status}>
               {status}
             </p>
-            {draft && (
-              <section
-                className={styles.document}
-                aria-labelledby="ui-confirmation"
+          </div>
+          {draft && (
+            <section
+              className={styles.document}
+              aria-labelledby="ui-confirmation"
+            >
+              <h2 id="ui-confirmation" ref={confirmation} tabIndex={-1}>
+                {draft.canSend
+                  ? "이 피드백 문서를 Slack으로 보낼까요?"
+                  : "피드백 문서 미리보기"}
+              </h2>
+              <div
+                className={styles.layoutChoice}
+                role="group"
+                aria-label="문서 위치"
               >
-                <h2 id="ui-confirmation" ref={confirmation} tabIndex={-1}>
-                  {draft.canSend
-                    ? "이 피드백 문서를 Slack으로 보낼까요?"
-                    : "피드백 문서 미리보기"}
-                </h2>
-                <div className={styles.documentBody}>{draft.document}</div>
-                {pin && (
-                  <PillLink
-                    className={styles.action}
-                    href={uiPinPath(pin)}
-                    target="_blank"
-                    rel="noreferrer"
+                <span className="label-caps">문서 위치</span>
+                {(
+                  [
+                    { right: false, label: "아래" },
+                    { right: true, label: "오른쪽" },
+                  ] as const
+                ).map((option) => (
+                  <PillButton
+                    key={option.label}
+                    className={styles.option}
+                    aria-pressed={right === option.right}
+                    onClick={() => {
+                      localStorage.setItem(
+                        reviewLayoutKey,
+                        option.right ? "right" : "below",
+                      );
+                      window.dispatchEvent(
+                        new Event("pokit-review-preference"),
+                      );
+                      confirmation.current?.scrollIntoView({
+                        block: "nearest",
+                      });
+                    }}
                   >
-                    전송할 핀 위치 확인
-                  </PillLink>
-                )}
-                <p className={styles.hint}>
-                  {draft.canSend
-                    ? "정리본, 의견 원문, 핀 링크가 공개 Slack 채널 #pokit-web-feedback에 전달됩니다."
-                    : draft.formatted
-                      ? "이 환경에는 Slack 전송 설정이 필요해요."
-                      : "로컬 미리보기예요. AI와 Slack 키를 연결하면 전체 흐름을 사용할 수 있어요."}
-                </p>
-                <div className={styles.formActions}>
+                    {option.label}
+                  </PillButton>
+                ))}
+              </div>
+              <div className={styles.documentBody}>{draft.document}</div>
+              {pin && (
+                <PillLink
+                  className={styles.action}
+                  href={uiPinPath(pin)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  전송할 핀 위치 확인
+                </PillLink>
+              )}
+              <p className={styles.hint}>
+                {draft.canSend
+                  ? "정리본, 의견 원문, 핀 링크가 공개 Slack 채널 #pokit-web-feedback에 전달됩니다."
+                  : draft.formatted
+                    ? "이 환경에는 Slack 전송 설정이 필요해요."
+                    : "로컬 미리보기예요. AI와 Slack 키를 연결하면 전체 흐름을 사용할 수 있어요."}
+              </p>
+              <div className={styles.formActions}>
+                <PillButton
+                  className={styles.action}
+                  disabled={Boolean(busy)}
+                  onClick={() => {
+                    setDraft(null);
+                    setStatus("");
+                    input.current?.focus();
+                  }}
+                >
+                  의견 다시 편집
+                </PillButton>
+                {draft.canSend && (
                   <PillButton
                     className={styles.action}
                     disabled={Boolean(busy)}
-                    onClick={() => {
-                      setDraft(null);
-                      setStatus("");
-                      input.current?.focus();
-                    }}
+                    onClick={() => void submit("ui-send")}
                   >
-                    의견 다시 편집
+                    {busy === "send" ? "등록 중…" : "Slack으로 보내기"}
                   </PillButton>
-                  {draft.canSend && (
-                    <PillButton
-                      className={styles.action}
-                      disabled={Boolean(busy)}
-                      onClick={() => void submit("ui-send")}
-                    >
-                      {busy === "send" ? "등록 중…" : "Slack으로 보내기"}
-                    </PillButton>
-                  )}
-                </div>
-              </section>
-            )}
-          </div>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </main>

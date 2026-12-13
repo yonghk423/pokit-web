@@ -83,6 +83,18 @@ try {
   await field.press("Enter");
   await page.getByRole("heading", { name: "이 피드백 문서를 Slack으로 보낼까요?" }).waitFor();
   assert.deepEqual(actions, ["ui-draft"]);
+  const previewDocument = page.getByRole("region", { name: "이 피드백 문서를 Slack으로 보낼까요?" });
+  const editorX = (await field.boundingBox()).x;
+  assert.ok((await previewDocument.boundingBox()).x >= desktopPreview.x + desktopPreview.width);
+  await page.getByRole("button", { name: "아래", exact: true }).click();
+  const below = await previewDocument.boundingBox();
+  const previewBox = await viewer.boundingBox();
+  assert.equal(below.x, previewBox.x);
+  assert.ok(below.y >= previewBox.y + previewBox.height);
+  assert.equal((await field.boundingBox()).x, editorX);
+  await page.getByRole("button", { name: "오른쪽", exact: true }).click();
+  assert.ok((await previewDocument.boundingBox()).x >= previewBox.x + previewBox.width);
+  assert.equal((await field.boundingBox()).x, editorX);
   await page.getByRole("button", { name: "Slack으로 보내기" }).click();
   await page.getByRole("status").filter({ hasText: "전송 대기열에 등록했어요" }).waitFor();
   assert.deepEqual(actions, ["ui-draft", "ui-send"]);
