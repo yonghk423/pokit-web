@@ -34,11 +34,16 @@ try {
   await field.waitFor();
   await page.getByRole("button", { name: "UI 선택" }).waitFor();
   const canvas = page.frameLocator('iframe[title="POKIT 운영 웹"]');
+  const home = canvas.getByRole("heading", { level: 1, name: /일상 루틴과 웰니스/ });
+  await home.waitFor();
+  assert.match(await home.innerText(), /일상 루틴과 웰니스/);
+  await page.getByRole("button", { name: "모든 이야기", exact: true }).click();
   await canvas
     .getByRole("heading", { name: "모든 이야기", exact: true })
     .waitFor();
   await page.getByRole("button", { name: "다크 모드" }).click();
   assert.equal(await page.locator("main").getAttribute("data-theme"), "dark");
+  assert.equal(await page.locator("main").evaluate((main) => getComputedStyle(main).backgroundColor), "rgb(37, 39, 49)");
   await page.getByRole("button", { name: "라이트 모드" }).click();
   assert.equal(await page.locator("main").getAttribute("data-theme"), "light");
   assert.equal(await field.inputValue(), "");
@@ -69,6 +74,9 @@ try {
   await page.getByRole("button", { name: "Slack으로 보내기" }).click();
   await page.getByRole("status").filter({ hasText: "전송 대기열에 등록했어요" }).waitFor();
   assert.deepEqual(actions, ["ui-draft", "ui-send"]);
+  await page.getByRole("button", { name: "메인 화면", exact: true }).click();
+  await home.waitFor();
+  assert.match(await home.innerText(), /일상 루틴과 웰니스/);
   await page.unroute(origin + "/api/ai", feedbackRoute);
 
   const install = "/ko/ai-infra/marketplace";

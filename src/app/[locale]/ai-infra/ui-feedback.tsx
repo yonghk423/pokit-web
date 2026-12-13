@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import Link from "next/link";
 import { PillButton } from "@/components/pill-button";
 import {
   describePin,
@@ -64,6 +63,7 @@ export function UiFeedback() {
   const [status, setStatus] = useState("");
   const [ready, setReady] = useState(false);
   const [selecting, setSelecting] = useState(false);
+  const [navigation, setNavigation] = useState({ page: "/ko", version: 0 });
   const pin = selected ?? shared;
   const locked = Boolean(busy || draft);
   const storyQuery =
@@ -78,7 +78,19 @@ export function UiFeedback() {
   const pageUrl =
     shared && "page" in shared
       ? shared.page + (shared.state ? "?" + shared.state : "")
-      : "/ko/articles";
+      : navigation.page;
+
+  function openPage(page: string) {
+    setSelecting(false);
+    setReady(false);
+    setStatus("");
+    if (shared) {
+      if (comment.trim() && !selected) setSelected(shared);
+      history.replaceState(history.state, "", location.pathname);
+      window.dispatchEvent(new Event("hashchange"));
+    }
+    setNavigation((previous) => ({ page, version: previous.version + 1 }));
+  }
 
   function command(type: string, value?: UiPin) {
     const preview = iframe.current?.contentWindow;
@@ -234,10 +246,19 @@ export function UiFeedback() {
     <main
       lang="ko"
       data-theme={dark ? "dark" : "light"}
-      className="flex min-h-dvh flex-col gap-3 bg-[color-mix(in_srgb,var(--color-brand)_30%,var(--color-paper))] p-3 text-ink data-[theme=dark]:bg-[#173234] data-[theme=dark]:text-[#edf8f6] sm:p-5"
+      className="flex min-h-dvh flex-col gap-3 bg-[color-mix(in_srgb,var(--color-brand)_30%,var(--color-paper))] p-3 text-ink data-[theme=dark]:bg-[#252731] data-[theme=dark]:text-[#edf0f6] sm:p-5"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex flex-wrap items-center gap-3">
+          <PillButton disabled={locked} onClick={() => openPage("/ko")}>
+            메인 화면
+          </PillButton>
+          <PillButton
+            disabled={locked}
+            onClick={() => openPage("/ko/articles")}
+          >
+            모든 이야기
+          </PillButton>
           <PillButton
             aria-pressed={selecting}
             disabled={locked || !ready}
@@ -255,21 +276,15 @@ export function UiFeedback() {
           </PillButton>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {shared ? (
-            <Link className="underline underline-offset-4" href="/ko/ai-infra">
-              운영 웹 열기
-            </Link>
-          ) : (
-            pin && (
-              <a
-                className="underline underline-offset-4"
-                href={uiPinPath(pin)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                핀 링크 열기 ↗
-              </a>
-            )
+          {!shared && pin && (
+            <a
+              className="underline underline-offset-4"
+              href={uiPinPath(pin)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              핀 링크 열기 ↗
+            </a>
           )}
           <PillButton
             onClick={() => {
@@ -286,6 +301,7 @@ export function UiFeedback() {
         style={shared ? { maxWidth: shared.width } : undefined}
       >
         <iframe
+          key={navigation.version}
           ref={iframe}
           title={storyQuery ? "POKIT Web Storybook" : "POKIT 운영 웹"}
           src={storyQuery ? "/storybook/iframe.html?" + storyQuery : pageUrl}
@@ -319,12 +335,12 @@ export function UiFeedback() {
           onChange={(event) => setComment(event.target.value)}
           onKeyDown={onEnter}
           aria-describedby="ui-feedback-help"
-          className="min-h-24 w-full resize-y rounded-xl border border-green/35 bg-brand-soft/40 px-4 py-3 text-base leading-7 text-inherit focus-visible:outline-2 focus-visible:outline-green in-data-[theme=dark]:border-brand/35 in-data-[theme=dark]:bg-[#203f41] in-data-[theme=dark]:focus-visible:outline-brand"
+          className="min-h-24 w-full resize-y rounded-xl border border-green/35 bg-brand-soft/40 px-4 py-3 text-base leading-7 text-inherit focus-visible:outline-2 focus-visible:outline-green in-data-[theme=dark]:border-[#656a7a] in-data-[theme=dark]:bg-[#30333f] in-data-[theme=dark]:focus-visible:outline-brand"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p
             id="ui-feedback-help"
-            className="text-sm text-muted in-data-[theme=dark]:text-brand-soft/85"
+            className="text-sm text-muted in-data-[theme=dark]:text-[#c8ccdb]"
           >
             UI를 선택한 뒤 Enter로 정리 · Shift+Enter로 줄바꿈
           </p>
@@ -344,7 +360,7 @@ export function UiFeedback() {
       </p>
       {draft && (
         <section
-          className="grid gap-3 rounded-xl border border-green/30 bg-brand-soft/40 p-4 in-data-[theme=dark]:border-brand/35 in-data-[theme=dark]:bg-[#203f41]"
+          className="grid gap-3 rounded-xl border border-green/30 bg-brand-soft/40 p-4 in-data-[theme=dark]:border-[#656a7a] in-data-[theme=dark]:bg-[#30333f]"
           aria-labelledby="ui-confirmation"
         >
           <h2
@@ -370,7 +386,7 @@ export function UiFeedback() {
               전송할 핀 위치 확인 ↗
             </a>
           )}
-          <p className="text-sm text-muted in-data-[theme=dark]:text-brand-soft/85">
+          <p className="text-sm text-muted in-data-[theme=dark]:text-[#c8ccdb]">
             {draft.canSend
               ? "정리본, 의견 원문, 핀 링크가 공개 Slack 채널 #pokit-web-feedback에 전달됩니다."
               : draft.formatted
