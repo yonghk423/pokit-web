@@ -28,8 +28,7 @@ function serverHash() {
   return "";
 }
 const reviewThemeKey = "pokit-ai-infra-theme";
-const reviewLayoutKey = "pokit-ai-infra-layout";
-function subscribePreferences(callback: () => void) {
+function subscribeTheme(callback: () => void) {
   window.addEventListener("pokit-review-preference", callback);
   window.addEventListener("storage", callback);
   return () => {
@@ -44,27 +43,14 @@ function lightTheme() {
   return false;
 }
 
-function readLayout() {
-  return localStorage.getItem(reviewLayoutKey) === "right";
-}
-
-function savePreference(key: string, value: string) {
-  localStorage.setItem(key, value);
+function saveTheme(value: "dark" | "light") {
+  localStorage.setItem(reviewThemeKey, value);
   window.dispatchEvent(new Event("pokit-review-preference"));
 }
 
 export function UiFeedback() {
   const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
-  const dark = useSyncExternalStore(
-    subscribePreferences,
-    readTheme,
-    lightTheme,
-  );
-  const right = useSyncExternalStore(
-    subscribePreferences,
-    readLayout,
-    lightTheme,
-  );
+  const dark = useSyncExternalStore(subscribeTheme, readTheme, lightTheme);
   const shared = readUiPin(hash);
   const iframe = useRef<HTMLIFrameElement>(null);
   const frameBounds = useRef<HTMLDivElement>(null);
@@ -155,7 +141,7 @@ export function UiFeedback() {
           break;
         case "missing":
           setStatus(
-            "화면이 달라져 핀을 다시 표시할 수 없어요. 아래에서 원래 요소 이름을 확인할 수 있어요.",
+            "화면이 달라져 핀을 다시 표시할 수 없어요. 건의 내용에서 원래 요소 이름을 확인할 수 있어요.",
           );
           break;
         case "docs":
@@ -279,45 +265,21 @@ export function UiFeedback() {
         <header className={styles.masthead}>
           <div>
             <p className={"label-caps " + styles.kicker}>POKIT Web</p>
-            <h1>웹 피드백</h1>
+            <h1 lang="en">UI Feedback</h1>
+            <p className={styles.description}>
+              화면에서 개선할 부분을 선택하고 의견을 적어 주세요. AI가 정리한
+              문서를 확인한 뒤 Slack으로 직접 보낼 수 있어요.
+            </p>
           </div>
-          <div className={styles.preferences}>
-            <div
-              className={styles.layoutChoice}
-              role="group"
-              aria-label="문서 위치"
-            >
-              <span className="label-caps">문서 위치</span>
-              <PillButton
-                className={styles.option}
-                aria-pressed={!right}
-                onClick={() => savePreference(reviewLayoutKey, "below")}
-              >
-                아래
-              </PillButton>
-              <PillButton
-                className={styles.option}
-                aria-pressed={right}
-                onClick={() => savePreference(reviewLayoutKey, "right")}
-              >
-                오른쪽
-              </PillButton>
-            </div>
-            <PillButton
-              className={styles.action}
-              onClick={() =>
-                savePreference(reviewThemeKey, dark ? "light" : "dark")
-              }
-            >
-              {dark ? "라이트 모드" : "다크 모드"}
-            </PillButton>
-          </div>
+          <PillButton
+            className={styles.action}
+            onClick={() => saveTheme(dark ? "light" : "dark")}
+          >
+            {dark ? "라이트 모드" : "다크 모드"}
+          </PillButton>
         </header>
 
-        <div
-          className={styles.workspace}
-          data-layout={right ? "right" : "below"}
-        >
+        <div className={styles.workspace}>
           <section className={styles.viewer} aria-label="운영 화면 검토">
             <div className={styles.toolbar}>
               <nav aria-label="검토 화면" className={styles.navigation}>

@@ -2,7 +2,7 @@
 
 ## 웹에서 확인
 
-[`/ko/ai-infra`](https://www.pokitstory.com/ko/ai-infra)에서 Storybook을 보면서 바로 아래에 의견을 작성할 수 있습니다. 넓게 보려면 [Storybook 시작하기](https://www.pokitstory.com/storybook/index.html)를 여세요.
+[`/ko/ai-infra`](https://www.pokitstory.com/ko/ai-infra)에서 운영 화면을 보면서 오른쪽에 의견을 작성할 수 있습니다. 좁은 화면에서는 입력창이 미리보기 아래에 표시됩니다. 넓게 보려면 [Storybook 시작하기](https://www.pokitstory.com/storybook/index.html)를 여세요.
 
 1. **기획 검토**에서는 시작하기의 ‘모든 이야기’를 열고 ‘사진’을 검색합니다. ‘공간’으로 범위를 좁혀 결과가 없을 때의 안내와 검색 초기화를 확인하세요. 실제 검색창과 목록 컴포넌트를 사용합니다. 분류와 검색 결과는 고정한 예시 6건으로 재현하며 한 페이지에 4건씩 표시합니다.
 2. **디자인 검토**에서는 기본 스타일에서 색상 견본을 선택해 CSS 변수 또는 HEX 값을 복사합니다. 글자와 배경을 조합해 명암비를 확인하고, 타이포그래피와 그리드 예시에서 긴 문장과 작은 화면을 확인하세요.
