@@ -28,7 +28,7 @@
 | WORKSPACE_SUPABASE_SERVICE_KEY | 같은 프로젝트의 서버용 secret 또는 service_role JWT |
 | WORKSPACE_OPENAI_KEY | 웹 전용 Responses API 키 |
 | WORKSPACE_SLACK_WEBHOOK | 웹 의견 알림 전용 Slack Incoming Webhook |
-| WORKSPACE_RETRY_TOKEN | n8n 재시도 전용 인증 토큰. 관리자 키와 별개 |
+| WORKSPACE_RETRY_TOKEN | n8n 예약 전송 전용 인증 토큰. 관리자 키와 별개 |
 | WORKSPACE_N8N_TOKEN | 대체 구성에서 사용하는 두 Webhook의 Header Auth 공통 값 |
 | WORKSPACE_GENERATE_URL | 실제 생성 워크플로의 HTTPS Production URL |
 | WORKSPACE_FEEDBACK_URL | Slack 통지 워크플로의 HTTPS Production URL |
@@ -40,11 +40,11 @@
 
 서버는 요청문과 기획서 본문을 이벤트에 기록하지 않는다. 생성 방식, 시간, 처리 시간, 평점과 제출한 직군·의견을 저장한다. 자동 삭제는 설정되지 않았다. 공개 전 보관 기간과 삭제 절차, 이용 안내를 운영 정책에 맞게 정한다. AI 호출 전에 한도를 원자적으로 예약하므로 실패한 요청도 차감된다. 인스턴스별 1분 20회 제한은 추가 보호용이다. 공개 전 배포 환경에서도 요청 제한과 모델 비용 상한을 설정한다.
 
-### 운영 알림과 n8n 재시도
+### 운영 알림과 n8n 예약 전송
 
 생성 요청은 서버가 `gpt-4.1-mini`로 직접 전송한다. 결과는 JSON Schema와 컴포넌트 허용 목록으로 확인한다. 서버가 요청문을 통계에 남기지 않으며 모델 호출 시 `store: false`를 지정한다.
 
-공유 안내가 표시된 건의 폼에서 제출하면 서버가 Slack 비공개 채널로 대상, 직군, 건의 본문과 관리자 링크를 보낸다. 기존 기록과 기획서 검토 의견은 본문을 보내지 않는다. 웹 DB에 202612130003_suggestion_slack.sql을 먼저 적용한다. [재시도 워크플로](../automation/n8n/workspace-retry.json)는 5분 간격으로 `/api/ai/notify`에 POST한다. Header Auth 이름은 `Authorization`, 값은 `Bearer <WORKSPACE_RETRY_TOKEN>`이다. n8n은 재전송 여부만 받으며 DB 키, Slack 주소, 의견 본문을 받지 않는다. 서버가 DB에서 한 건씩 예약하고 Slack 성공 응답 후 처리 완료로 표시한다. 총 5번까지 시도한다. 전송 성공 직후 DB 기록만 실패하면 같은 알림이 반복될 수 있다. Mac이 꺼져 있으면 재시도만 지연된다.
+공유 안내가 표시된 건의 폼에서 제출하면 서버가 Slack 비공개 채널로 대상, 직군, 건의 본문과 관리자 링크를 보낸다. 기존 기록과 기획서 검토 의견은 본문을 보내지 않는다. 웹 DB에 202612130003_suggestion_slack.sql과 202612130004_suggestion_document.sql을 순서대로 적용한다. 새 폼의 건의는 OpenAI로 정리한 후 원문과 함께 저장한다. 일일 한도와 API 오류 시 원문만 대기열에 넣는다. [최초 게시 및 재시도 워크플로](../automation/n8n/workspace-retry.json)는 5분 간격으로 `/api/ai/notify`에 POST한다. Header Auth 이름은 `Authorization`, 값은 `Bearer <WORKSPACE_RETRY_TOKEN>`이다. n8n은 재전송 여부만 받으며 DB 키, Slack 주소, 의견 본문을 받지 않는다. 서버가 DB에서 한 건씩 예약하고 Slack 성공 응답 후 처리 완료로 표시한다. 총 5번까지 시도한다. 전송 성공 직후 DB 기록만 실패하면 같은 알림이 반복될 수 있다. Mac이 꺼져 있으면 최초 전송과 재시도가 모두 지연된다.
 
 ### 대체 구성 · 공개 HTTPS n8n 서버 사용 시
 

@@ -7,6 +7,7 @@ export type WorkspaceEvent = {
   kind: "generation" | "feedback";
   mode: "sample" | "template" | "ai" | "imported" | "shared";
   id?: string;
+  suggestion_document?: string | null;
   share_suggestion?: boolean;
   review_target?: string | null;
   review_status?: Status | null;
@@ -169,7 +170,7 @@ export async function deliverNotification() {
   )
     throw new Error("Invalid Slack configuration");
   const [item] = await (
-    await database("rpc/pokit_claim_notification_v2", {})
+    await database("rpc/pokit_claim_notification_v3", {})
   ).json();
   if (!item) return false;
   const target = reviewName(item.review_target ?? "");
@@ -205,7 +206,15 @@ export async function deliverNotification() {
             type: "section",
             fields: [plain("대상 · " + target), plain("직군 · " + item.role)],
           },
-          { type: "section", text: plain(item.suggestion) },
+          ...(item.document
+            ? [{ type: "section", text: plain("AI 정리본\n" + item.document) }]
+            : []),
+          {
+            type: "section",
+            text: plain(
+              item.document ? "건의 원문\n" + item.suggestion : item.suggestion,
+            ),
+          },
           {
             type: "section",
             text: {

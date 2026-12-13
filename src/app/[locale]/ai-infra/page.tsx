@@ -4,9 +4,9 @@ import { workspaceConfig } from "@/lib/ai/store";
 import { Workspace } from "./workspace";
 
 export const metadata: Metadata = {
-  title: "AI Infra · 웹 기능 기획서",
+  title: "AI Infra · Storybook 및 피드백",
   description:
-    "POKIT 웹 디자인 시스템을 바탕으로 기능 기획서를 작성하고 공유합니다.",
+    "POKIT 웹의 기능과 디자인을 보고 의견을 남기면 AI가 정리해 운영팀에 전달합니다.",
   other: {},
   robots: { index: false, follow: false },
 };

@@ -56,7 +56,7 @@ test("Generation, limits, feedback privacy and dashboard authorization", async (
   let quota = 2,
     calls = 0;
   t.mock.method(globalThis, "fetch", async (url, init) => {
-    if (url.includes("rpc/pokit_claim_notification_v2"))
+    if (url.includes("rpc/pokit_claim_notification_v3"))
       return Response.json([]);
     if (url.includes("rpc/pokit_reserve_generation"))
       return Response.json(quota-- > 0);
@@ -280,7 +280,7 @@ test("Only disclosed suggestions are posted as plain text to Slack, including re
   };
   let payload;
   t.mock.method(globalThis, "fetch", async (url, init) => {
-    if (url.endsWith("rpc/pokit_claim_notification_v2"))
+    if (url.endsWith("rpc/pokit_claim_notification_v3"))
       return Response.json([row]);
     if (init.method === "PATCH") return new Response(null, { status: 204 });
     assert.equal(url, process.env.WORKSPACE_SLACK_WEBHOOK);
@@ -298,4 +298,92 @@ test("Only disclosed suggestions are posted as plain text to Slack, including re
   row.suggestion = null;
   await deliverNotification();
   assert.equal(payload.blocks, undefined);
+});
+
+test("Storybook suggestions wait for n8n and retain the original on quota exhaustion", async (t) => {
+  const { POST } = require("../src/app/api/ai/route.ts");
+  const { POST: notify } = require("../src/app/api/ai/notify/route.ts");
+  process.env.WORKSPACE_OPENAI_KEY = "test-only";
+  let event,
+    slack,
+    calls = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.endsWith("rpc/pokit_reserve_generation"))
+      return Response.json(calls === 0);
+    if (url.includes("api.openai.com")) {
+      calls++;
+      const payload = JSON.parse(init.body);
+      assert.equal(payload.store, false);
+      assert.equal(payload.text.format.name, "product_suggestion");
+      return Response.json({
+        status: "completed",
+        output: [
+          {
+            type: "message",
+            content: [
+              {
+                type: "output_text",
+                text: JSON.stringify({
+                  title: "검색",
+                  problem: "미기재",
+                  request: "필터 추가",
+                  benefit: "미기재",
+                }),
+              },
+            ],
+          },
+        ],
+      });
+    }
+    if (url.endsWith("rpc/pokit_claim_notification_v3"))
+      return Response.json([
+        {
+          ...event,
+          id: "test",
+          suggestion: event.comment,
+          document: event.suggestion_document,
+        },
+      ]);
+    if (url.endsWith("pokit_workspace_events")) {
+      event = JSON.parse(init.body);
+      return new Response(null, { status: 201 });
+    }
+    if (url.includes("hooks.slack.com")) {
+      slack = JSON.parse(init.body);
+      return new Response("ok");
+    }
+    if (init.method === "PATCH") return new Response(null, { status: 204 });
+    throw new Error("Unexpected endpoint");
+  });
+  const send = () =>
+    POST(
+      new Request("https://example.com/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "suggest",
+          target: "search",
+          role: "기획",
+          comment: "필터가 필요합니다",
+          shareWithSlack: true,
+          formatWithAI: true,
+        }),
+      }),
+    );
+  assert.equal((await (await send()).json()).formatted, true);
+  assert.equal(slack, undefined);
+  assert.ok(event.slack_due_at);
+  const res = await notify(
+    new Request("https://example.com/api/ai/notify", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.WORKSPACE_RETRY_TOKEN },
+    }),
+  );
+  assert.deepEqual(await res.json(), { delivered: true });
+  assert.match(slack.blocks[2].text.text, /개선 요청 · 필터 추가/);
+  assert.match(slack.blocks[3].text.text, /필터가 필요합니다/);
+  assert.equal((await (await send()).json()).formatted, false);
+  assert.equal(event.comment, "필터가 필요합니다");
+  assert.equal(calls, 1);
+  delete process.env.WORKSPACE_OPENAI_KEY;
 });

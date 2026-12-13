@@ -80,12 +80,14 @@ function Suggestion({ target, store }: { target: string; store: Store }) {
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState("");
   if (done)
     return (
       <div className={s.suggestion}>
-        <p role="status">{reviewName(target)} 건의가 접수됐습니다.</p>
-        <PillButton onClick={() => setDone(false)}>추가 건의 작성</PillButton>
+        <p role="status">
+          {reviewName(target)} 건의가 접수됐습니다. {done}
+        </p>
+        <PillButton onClick={() => setDone("")}>추가 건의 작성</PillButton>
       </div>
     );
   return (
@@ -98,14 +100,21 @@ function Suggestion({ target, store }: { target: string; store: Store }) {
         setPending(true);
         setError("");
         try {
-          await send({
+          const response = await send({
             action: "suggest",
+            formatWithAI: true,
             target,
             comment,
             role,
             shareWithSlack: true,
           });
-          setDone(true);
+          setDone(
+            response.queued
+              ? response.formatted
+                ? "AI 정리본과 원문이 Slack 전송 대기 중입니다."
+                : "원문이 Slack 전송 대기 중입니다."
+              : "저장되었습니다.",
+          );
           setComment("");
         } catch (err) {
           setError(errorText(err));
@@ -147,7 +156,7 @@ function Suggestion({ target, store }: { target: string; store: Store }) {
         개인정보와 기밀 정보는 제외해 주세요.{" "}
         {store === "local"
           ? "개발 서버에만 저장됩니다."
-          : "‘건의 보내기’를 누르면 건의 내용, 대상, 직군이 운영팀의 비공개 Slack 채널 #pokit-web-feedback에 공유됩니다."}
+          : "제출하면 건의 내용과 대상이 OpenAI로 전송됩니다. 원문, AI 정리본, 대상과 직군은 운영팀의 비공개 Slack 채널 #pokit-web-feedback에 공유됩니다."}
       </p>
       {store === "off" && <p role="alert">현재 건의를 접수할 수 없습니다.</p>}
       {error && <p role="alert">{error}</p>}
@@ -270,7 +279,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const result = useRef<HTMLElement>(null);
   const [sharedPlan, setSharedPlan] = useState<Brief | null>(null);
-  const [route, setRoute] = useState<string>("planning");
+  const [route, setRoute] = useState<string>(features[0].id);
   const readonly = route === "brief" && !!sharedPlan;
   const { plan, mode } = readonly
     ? { plan: sharedPlan, mode: "shared" as const }
@@ -290,7 +299,9 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
             (slug === "general" ||
               features.some((f) => slug === f.id || slug === f.id + "-design"))
             ? slug
-            : "planning",
+            : hash === "#planning"
+              ? "planning"
+              : features[0].id,
         );
         return;
       }
@@ -386,7 +397,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
               {site.name}
             </Link>
             <span aria-hidden="true">/</span>
-            {readonly || hub ? (
+            {readonly || !hub ? (
               <button onClick={() => location.assign("/ko/ai-infra")}>
                 AI Infra
               </button>
@@ -669,9 +680,8 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
               <>
                 <h3>건의 대상 선택</h3>
                 <p>
-                  사용한 기능을 고른 뒤 동작에 관한 내용은 ‘기능 개선’, 화면
-                  배치나 가독성은 ‘디자인 개선’에 남겨 주세요. 목록에 없는
-                  내용은 ‘기타·새 기능’을 선택하세요.
+                  Storybook에서 화면 요소를 선택하세요. 목록에 없는 내용은
+                  ‘기타·새 기능’을 선택하세요.
                 </p>
                 <h3>건의 작성</h3>
                 <p>

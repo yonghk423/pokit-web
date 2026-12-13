@@ -1,7 +1,7 @@
 import { reviewName } from "@/lib/ai/reviews";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { generateBrief } from "@/lib/ai/openai";
+import { generateBrief, formatSuggestion } from "@/lib/ai/openai";
 import {
   briefSchema,
   roles,
@@ -10,7 +10,6 @@ import {
   examples,
 } from "@/lib/ai/brief";
 import {
-  deliverNotification,
   record,
   recentEvents,
   updateReview,
@@ -39,6 +38,7 @@ const input = z.discriminatedUnion("action", [
   }),
   z.strictObject({
     action: z.literal("suggest"),
+    formatWithAI: z.literal(true).optional(),
     shareWithSlack: z.literal(true).optional(),
     target: z
       .string()
@@ -150,12 +150,34 @@ export async function POST(req: Request) {
       const { role, comment } = data;
       const rating = data.action === "feedback" ? data.rating : undefined;
       const mode = data.action === "feedback" ? data.mode : "shared";
+      const share =
+        data.action === "suggest" &&
+        data.shareWithSlack === true &&
+        config.slack;
+      let document: string | undefined;
+      if (
+        data.action === "suggest" &&
+        share &&
+        data.formatWithAI &&
+        process.env.WORKSPACE_OPENAI_KEY
+      ) {
+        try {
+          if (await reserveGeneration())
+            document = await formatSuggestion(
+              reviewName(data.target)!,
+              comment,
+              process.env.WORKSPACE_OPENAI_KEY,
+            );
+        } catch {
+          console.warn(
+            "[workspace] Suggestion formatting unavailable, queueing original",
+          );
+        }
+      }
       await record({
         kind: "feedback",
-        share_suggestion:
-          data.action === "suggest" &&
-          data.shareWithSlack === true &&
-          config.slack,
+        share_suggestion: share,
+        suggestion_document: document,
         review_target: data.target,
         review_status: "received",
         created_at,
@@ -164,11 +186,8 @@ export async function POST(req: Request) {
         comment,
         mode,
       });
-      if (config.slack) {
-        await deliverNotification().catch(() =>
-          console.warn("[workspace] Slack alert queued for retry"),
-        );
-      } else if (config.notify) {
+      // The authenticated n8n schedule owns initial delivery and retries.
+      if (!config.slack && config.notify) {
         // The optional n8n webhook receives metadata only.
         await webhook(
           process.env.WORKSPACE_FEEDBACK_URL!,
@@ -176,7 +195,11 @@ export async function POST(req: Request) {
           4000,
         ).catch(() => console.warn("[workspace] Feedback notification failed"));
       }
-      return Response.json({ saved: true });
+      return Response.json({
+        saved: true,
+        queued: config.slack,
+        formatted: !!document,
+      });
     }
     const started = Date.now();
     const isExample = examples.some((e) => e.request === data.request);

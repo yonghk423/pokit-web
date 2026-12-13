@@ -287,6 +287,9 @@ export function Dashboard() {
               timeZone: "Asia/Seoul",
             })}
           </p>
+          {e.suggestion_document && (
+            <p className="mt-3 whitespace-pre-wrap">{e.suggestion_document}</p>
+          )}
           <p className="mt-2 break-all whitespace-pre-wrap">
             {e.comment || "작성한 의견 없음"}
           </p>
