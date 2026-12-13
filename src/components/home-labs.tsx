@@ -3,9 +3,9 @@
 import { siteName } from "@/config/site";
 
 import Image from "next/image";
-import Link from "next/link";
 
 import { useOptionalArticlePreview } from "@/components/article-preview-context";
+import { PillLink } from "@/components/pill-button";
 import { DisplayHeading } from "@/components/display-heading";
 import { cn, monoContainer } from "@/lib/cn";
 import type { Locale } from "@/i18n/config";
@@ -60,7 +60,6 @@ function openToolPreview(
 }
 
 export function HomeLabs({
-  locale,
   roundup,
   pastTools,
   line1,
@@ -91,13 +90,7 @@ export function HomeLabs({
             as="h2"
             className="text-[clamp(1.75rem,4vw,2.85rem)]"
           />
-          <Link
-            href={viewAllHref}
-            className="inline-flex items-center gap-2 button-pill px-4 py-2 font-sans text-[0.78rem] font-semibold"
-          >
-            <span className="size-1.5 rounded-full bg-brand" aria-hidden />
-            {viewAllLabel}
-          </Link>
+          <PillLink href={viewAllHref} className="tracking-normal">{viewAllLabel}</PillLink>
         </div>
 
         <div className="grid items-stretch gap-3 nav:grid-cols-[minmax(0,2fr)_minmax(16rem,0.86fr)]">

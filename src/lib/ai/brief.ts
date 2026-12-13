@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { catalog } from "./catalog";
+import { catalog } from "../../design-system/catalog";
 import bookmark from "../../../plugins/web-brief/skills/web-brief/references/example.json";
 import instructions from "../../../plugins/web-brief/skills/web-brief/references/brief.json";
 

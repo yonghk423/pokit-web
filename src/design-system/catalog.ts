@@ -1,5 +1,10 @@
 // Keep these descriptions aligned with the actual editorial components in src/components.
 export const catalog = {
+  PillButton: [
+    "공통 버튼",
+    "작성, 제출, 공유처럼 동작을 실행할 때 사용합니다. 이동에는 같은 스타일의 PillLink를 사용합니다.",
+    "pill-button",
+  ],
   ArticleCard: [
     "글 카드",
     "표지와 제목을 묶어 글 상세로 연결합니다. 글 링크와 별도의 버튼은 추가 구현이 필요합니다.",

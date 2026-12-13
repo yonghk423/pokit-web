@@ -10,7 +10,7 @@ const {
   asText,
   briefSchema,
 } = require("../src/lib/ai/brief.ts");
-const { catalog } = require("../src/lib/ai/catalog.ts");
+const { catalog } = require("../src/design-system/catalog.ts");
 const { shareHash, readShare } = require("../src/lib/ai/share.ts");
 
 test("The bundled examples round-trip in a fragment and reference real web components", () => {

@@ -9,7 +9,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.workspace :is(button:not(:global(.button-pill)), a) {
+.workspace :is(button, a):not(:global(.button-pill)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

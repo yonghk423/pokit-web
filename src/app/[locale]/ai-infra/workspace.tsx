@@ -17,7 +17,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn, monoContainer } from "@/lib/cn";
 import { Icon } from "./artwork";
-import { PillButton } from "./pill-button";
+import { PillButton } from "@/components/pill-button";
 import { Preview } from "./preview";
 import s from "./workspace.module.css";
 

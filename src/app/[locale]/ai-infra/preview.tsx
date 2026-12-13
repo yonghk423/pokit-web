@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { Brief } from "@/lib/ai/brief";
-import { catalog, tokens } from "@/lib/ai/catalog";
+import { catalog, tokens } from "@/design-system/catalog";
 import { SectionHeading } from "@/components/section-heading";
 import { Icon } from "./artwork";
-import { PillButton } from "./pill-button";
+import { PillLink, PillButton } from "@/components/pill-button";
 import s from "./workspace.module.css";
 
 const tabs = ["기획서", "화면 구성", "디자인 시스템", "QA 체크리스트"];
@@ -89,6 +89,7 @@ function Design({ plan }: { plan: Brief }) {
     <>
       <h3>POKIT 웹 스타일</h3>
       <p>POKIT 웹에서 사용하는 색상과 재사용 가능한 컴포넌트를 표시합니다.</p>
+      <div className="mt-3"><PillLink href="/ko/ai-infra/design-system">디자인 시스템 전체 보기</PillLink></div>
       <div className={s.tokens}>
         {Object.entries(tokens).map(([label, token]) => (
           <div key={label}>

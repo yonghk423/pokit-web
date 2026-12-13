@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useOptionalArticlePreview } from "@/components/article-preview-context";
+import { PillLink } from "@/components/pill-button";
 import { DisplayHeading } from "@/components/display-heading";
 import { articlePath } from "@/lib/article-path";
 import { cn, monoContainer } from "@/lib/cn";
@@ -350,13 +351,7 @@ export function HomeWorkRows({
             as="h2"
             className="text-[clamp(1.85rem,4.4vw,3.25rem)]"
           />
-          <Link
-            href={viewAllHref}
-            className="inline-flex items-center gap-2 button-pill px-4 py-2 font-sans text-[0.78rem] font-semibold tracking-[0.02em]"
-          >
-            <span className="size-1.5 rounded-full bg-brand" aria-hidden />
-            {viewAllLabel}
-          </Link>
+          <PillLink href={viewAllHref}>{viewAllLabel}</PillLink>
         </div>
 
         <div>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { WorkspaceEvent } from "@/lib/ai/store";
 import { modes } from "@/lib/ai/brief";
-import { PillButton } from "../pill-button";
+import { PillButton } from "@/components/pill-button";
 
 export function Dashboard() {
   const [events, setEvents] = useState<WorkspaceEvent[] | null>(null);

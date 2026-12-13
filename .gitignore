@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Local workspace feedback and quota counters
 /.pokit-ai/
+
+# Storybook build output
+/storybook-static/
