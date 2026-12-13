@@ -32,7 +32,8 @@ try {
   await navigate("/ko/ai-infra");
   const field = page.getByRole("textbox", { name: "건의 내용" });
   await field.waitFor();
-  await page.getByRole("button", { name: "UI 선택" }).waitFor();
+  const selectUI = page.getByRole("button", { name: "UI 선택", exact: true });
+  await selectUI.waitFor();
   const canvas = page.frameLocator('iframe[title="POKIT 운영 웹"]');
   const home = canvas.getByRole("heading", { level: 1, name: /일상 루틴과 웰니스/ });
   await home.waitFor();
@@ -42,8 +43,44 @@ try {
   assert.equal(await page.getByRole("button", { name: /^(아래|오른쪽)$/ }).count(), 0);
   const viewer = page.getByRole("region", { name: "운영 화면 검토" });
   const desktopPreview = await viewer.boundingBox();
+  assert.equal(desktopPreview.x, 0);
+  assert.equal(desktopPreview.y, 0);
+  assert.equal(desktopPreview.height, 900);
+  assert.ok(Math.abs(desktopPreview.width - 1440 * 0.7) < 1);
+  assert.equal(await viewer.locator("header > svg").count(), 0);
+  assert.equal(await viewer.getByRole("button").count(), 2);
+  assert.equal(await selectUI.count(), 1);
+  assert.equal(await page.getByRole("button", { name: /다크 모드|라이트 모드|핀 찍기/ }).count(), 0);
+  const inkBlack = "rgb(10, 10, 10)";
+  const background = (node) => node.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const draftButton = page.getByRole("button", { name: "문서로 정리", exact: true });
+  assert.equal(await background(viewer.locator("header")), inkBlack);
+  assert.equal(await background(page.locator("main form")), inkBlack);
+  assert.equal(await draftButton.isDisabled(), true);
+  assert.equal(await background(draftButton), inkBlack);
+  assert.equal(await draftButton.evaluate((el) => getComputedStyle(el).borderTop), "1px solid rgb(255, 255, 255)");
   assert.ok((await field.boundingBox()).x >= desktopPreview.x + desktopPreview.width);
+  const divider = page.getByRole("separator", { name: "미리보기 너비" });
+  const dividerBox = await divider.boundingBox();
+  await page.mouse.move(dividerBox.x + dividerBox.width / 2, 300);
+  await page.mouse.down();
+  await page.mouse.move(800, 300, { steps: 5 });
+  await page.mouse.up();
+  assert.ok(Math.abs((await viewer.boundingBox()).width - 800) < 2);
+  const scrollLeft = await viewer.locator("iframe").evaluate((frame) => {
+    frame.parentElement.scrollLeft = 100;
+    return frame.parentElement.scrollLeft;
+  });
+  assert.equal(scrollLeft, 100);
+  await divider.press("ArrowRight");
+  assert.ok((await viewer.boundingBox()).width > 800);
+  await divider.press("Enter");
+  assert.equal((await viewer.boundingBox()).width, desktopPreview.width);
+  await page.setViewportSize({ width: 850, height: 680 });
+  assert.ok((await field.boundingBox()).x >= (await viewer.boundingBox()).width);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 680);
   await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await divider.isVisible(), false);
   const mobilePreview = await viewer.boundingBox();
   assert.ok((await field.boundingBox()).y >= mobilePreview.y + mobilePreview.height);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -52,21 +89,36 @@ try {
   await canvas
     .getByRole("heading", { name: "모든 이야기", exact: true })
     .waitFor();
-  await page.getByRole("button", { name: "다크 모드" }).click();
   assert.equal(await page.locator("main").getAttribute("data-theme"), "dark");
-  assert.equal(await page.locator("main").evaluate((main) => getComputedStyle(main).backgroundColor), "rgb(27, 29, 37)");
-  await page.getByRole("button", { name: "라이트 모드" }).click();
-  assert.equal(await page.locator("main").getAttribute("data-theme"), "light");
+  assert.equal(await background(page.locator("main")), inkBlack);
   assert.equal(await field.inputValue(), "");
-  await page.getByRole("button", { name: "UI 선택" }).click();
-  await page.getByRole("button", { name: "요소 선택 취소" }).waitFor();
+  await selectUI.click();
+  const cancelSelection = page.getByRole("button", { name: "선택 취소" });
+  await cancelSelection.waitFor();
   await canvas.getByRole("button", { name: "검색", exact: true }).click();
-  await canvas.locator("[data-pokit-pin-marker]").waitFor();
-  await canvas.locator("[data-pokit-pin-outline]").waitFor();
+  const checkSearchPin = async (frame) => {
+    const marker = frame.locator("[data-pokit-pin-marker]");
+    const outline = frame.locator("[data-pokit-pin-outline]");
+    await marker.waitFor();
+    await outline.waitFor();
+    const target = await frame.getByRole("button", { name: "검색", exact: true }).boundingBox();
+    const box = await outline.boundingBox();
+    for (const key of ["x", "y", "width", "height"]) {
+      assert.ok(Math.abs(box[key] - target[key]) < 2, "Pin outline must match target " + key);
+    }
+    const badge = await marker.boundingBox();
+    assert.ok(Math.abs(badge.x + badge.width / 2 - (box.x + box.width)) < badge.width);
+    assert.ok(Math.abs(badge.y + badge.height / 2 - box.y) < badge.height);
+  };
+  await checkSearchPin(canvas);
+  await page.getByRole("button", { name: "UI 다시 선택" }).click();
+  await cancelSelection.click();
+  await checkSearchPin(canvas);
   const share = await page.getByRole("link", { name: /핀 링크 열기/ }).getAttribute("href");
   const reviewer = await context.newPage();
   await reviewer.goto(share, { waitUntil: "domcontentloaded" });
   await reviewer.getByRole("status").filter({ hasText: "공유한 요소에 핀을 표시했어요" }).waitFor();
+  await checkSearchPin(reviewer.frameLocator('iframe[title="POKIT 운영 웹"]'));
   await reviewer.close();
   const actions = [];
   const feedbackRoute = (route) => {
@@ -80,6 +132,8 @@ try {
   };
   await page.route(origin + "/api/ai", feedbackRoute);
   await field.fill("검색 버튼 높이를 높여 주세요.");
+  assert.equal(await draftButton.isEnabled(), true);
+  assert.equal(await background(draftButton), inkBlack);
   await field.press("Enter");
   await page.getByRole("heading", { name: "이 피드백 문서를 Slack으로 보낼까요?" }).waitFor();
   assert.deepEqual(actions, ["ui-draft"]);

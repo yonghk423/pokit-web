@@ -31,6 +31,7 @@ export function connectUiPins(surface: "site" | "storybook") {
   });
   if (!host) return;
 
+  document.documentElement.dataset.pokitReview = "true";
   const listeners = new AbortController();
   const signal = listeners.signal;
   let selecting = false;
@@ -68,9 +69,7 @@ export function connectUiPins(surface: "site" | "storybook") {
       marker = document.createElement("div");
       marker.dataset.pokitPinMarker = "true";
       marker.setAttribute("aria-hidden", "true");
-      marker.className = "button-pill";
-      const dot = document.createElement("span");
-      marker.append(dot, document.createTextNode("1"));
+      marker.textContent = "1";
       outline = document.createElement("div");
       outline.dataset.pokitPinOutline = "true";
       outline.setAttribute("aria-hidden", "true");
@@ -83,11 +82,15 @@ export function connectUiPins(surface: "site" | "storybook") {
       rect.right < 0 ||
       rect.top >= innerHeight ||
       rect.left >= innerWidth;
-    marker.style.top = Math.min(innerHeight - 25, Math.max(2, rect.top)) + "px";
+    marker.style.top =
+      Math.min(
+        innerHeight - marker.offsetHeight - 2,
+        Math.max(2, rect.top - marker.offsetHeight / 2),
+      ) + "px";
     marker.style.left =
       Math.min(
         innerWidth - marker.offsetWidth - 4,
-        Math.max(4, rect.right - 12),
+        Math.max(4, rect.right - marker.offsetWidth / 2),
       ) + "px";
     if (outline) {
       outline.hidden = marker.hidden;
@@ -289,6 +292,7 @@ export function connectUiPins(surface: "site" | "storybook") {
     ready,
     dispose() {
       listeners.abort();
+      delete document.documentElement.dataset.pokitReview;
       setSelecting(false);
       clearMarker();
     },
