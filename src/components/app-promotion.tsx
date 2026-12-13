@@ -112,7 +112,7 @@ export function AppPromotion({
         alt={alt}
         sizes="(min-width: 640px) 84px, 68px"
         placeholder="blur"
-        className="h-36 w-auto shrink-0 rounded-md border border-ink/10 bg-white object-contain sm:h-44"
+        className={`h-36 w-auto shrink-0 rounded-md border border-ink/10 bg-white object-contain ${expanded ? "sm:h-auto sm:w-full" : "sm:h-44"}`}
       />
     );
   });
@@ -155,7 +155,7 @@ export function AppPromotion({
           role="region"
           aria-label="Daylight"
           tabIndex={0}
-          className={`${styles.gallery} flex w-full min-w-0 max-w-[26rem] gap-2 overflow-x-auto pb-2 sm:justify-self-end`}
+          className={`${styles.gallery} flex w-full min-w-0 max-w-[28rem] gap-2 overflow-x-auto pb-2 sm:grid sm:grid-cols-5 sm:justify-self-end sm:overflow-visible sm:pb-0`}
         >
           {gallery}
         </div>
