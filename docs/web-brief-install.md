@@ -17,6 +17,6 @@ codex plugin list --marketplace pokit-web
 
 > $web-brief 글을 나중에 읽을 수 있게 저장하는 기능을 기획해 줘. 기존 화면의 근거와 새 작업, 실패 시 검증 항목을 구분해 줘.
 
-POKIT 웹에서 확인할 때는 POKIT AI Workspace의 ‘Codex에서 작성한 기획서 가져오기’로 요청문을 복사하세요. 해당 화면의 컴포넌트 목록과 JSON 형식을 맞춰야 가져올 수 있습니다.
+POKIT 웹에서 확인할 때는 [POKIT AI Infra](https://www.pokitstory.com/ko/ai-infra)의 ‘Codex에서 작성한 기획서 가져오기’로 요청문을 복사하세요. 해당 화면의 컴포넌트 목록과 JSON 형식을 맞춰야 가져올 수 있습니다.
 
 이 플러그인은 외부 서비스에 연결하지 않습니다. 실행에는 별도의 Codex 사용 환경이 필요합니다.

@@ -19,7 +19,7 @@ test("The bundled examples round-trip in a fragment and reference real web compo
     assert.deepEqual(plan, ex.plan);
     const hash = shareHash(plan);
     assert.deepEqual(readShare(hash), plan);
-    assert.equal(new URL("https://example.org/ko/ai" + hash).search, "");
+    assert.equal(new URL("https://example.org/ko/ai-infra" + hash).search, "");
     assert.match(asText(plan), /QA 체크리스트/);
   }
   for (const [name, [, , file]] of Object.entries(catalog)) {
@@ -193,6 +193,7 @@ test("Slack retry only operates on leased rows and never exposes comments", asyn
       ]);
     if (url === process.env.WORKSPACE_SLACK_WEBHOOK) {
       assert.ok(!init.body.includes("private"));
+      assert.ok(init.body.includes("https://www.pokitstory.com/ko/ai-infra/admin"));
       return ++attempts === 1
         ? new Response("try again", { status: 503 })
         : new Response("ok");

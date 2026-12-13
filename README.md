@@ -34,7 +34,7 @@
 
 ## 웹 기획 도구
 
-한국어 매거진의 [AI Workspace 안내](docs/ai-workspace.md)에서 `/ko/ai` 체험 방법과 Codex 스킬, n8n 연결, 의견 관리 방법을 확인할 수 있습니다.
+한국어 매거진의 [AI Infra 안내](docs/ai-workspace.md)에서 `/ko/ai-infra` 체험 방법과 Codex 스킬, n8n 연결, 의견 관리 방법을 확인할 수 있습니다.
 
 ## Daylight GEO 점검
 

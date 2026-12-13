@@ -145,7 +145,7 @@ export async function deliverNotification() {
         item.role +
         " · " +
         item.mode +
-        "\n<https://www.pokitstory.com/ko/ai/admin|관리자 화면 열기>",
+        "\n<https://www.pokitstory.com/ko/ai-infra/admin|관리자 화면 열기>",
       unfurl_links: false,
       unfurl_media: false,
     }),

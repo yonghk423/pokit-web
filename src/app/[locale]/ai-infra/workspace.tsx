@@ -63,7 +63,7 @@ function Feedback({
         웹 의견함을 준비 중이에요.{" "}
         <a
           href={
-            "mailto:" + site.supportEmail + "?subject=POKIT%20AI%20Workspace"
+            "mailto:" + site.supportEmail + "?subject=POKIT%20AI%20Infra"
           }
         >
           이메일로 의견 보내기
@@ -231,10 +231,10 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
     <div className={s.workspace}>
       <header className={s.header}>
         <div className={s.bar}>
-          <button className={s.brand} onClick={() => location.assign("/ko/ai")}>
+          <button className={s.brand} onClick={() => location.assign("/ko/ai-infra")}>
             <Logo />
             <strong>POKIT</strong>
-            <span>AI Workspace</span>
+            <span>AI Infra</span>
           </button>
           <div className={s.tools}>
             <button onClick={() => open("help")}>
@@ -411,7 +411,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
           </section>
           {readonly && (
             <button
-              onClick={() => location.assign("/ko/ai")}
+              onClick={() => location.assign("/ko/ai-infra")}
               className={s.primary}
             >
               새 기획서 만들기
