@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Locale } from "@/i18n/config";
 import { ages, countries, genders, messageLimit, type ChatMessage } from "@/lib/library-chat";
 import { SupportEmailLink } from "@/components/support-email-link";
@@ -8,82 +8,62 @@ import { chatCopy } from "./chat-copy";
 
 const api = "/api/library-chat";
 const headers = { "x-library-chat": "1", "content-type": "application/json" };
-const marker = "daylight:last-seen-reply";
-
-function lastSeen() {
-  try {
-    return localStorage.getItem(marker);
-  } catch {
-    return null;
-  }
-}
-
-function remember(value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(marker);
-    else localStorage.setItem(marker, value);
-  } catch {
-    /* Messages are still available through the HttpOnly cookie. */
-  }
-}
-
 export function useOperatorChat(active: boolean) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [seen, setSeen] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<"limited" | "failure" | null>(null);
   const [draft, setDraft] = useState("");
   const requestId = useRef<string | null>(null);
-  const generation = useRef(0);
-  const tracking = Boolean(seen);
-  const latest = messages.findLast((m) => m.sender === "operator")?.id;
-  const refresh = useCallback(async () => {
-    const version = ++generation.current;
-    try {
-      const response = await fetch(api, { headers, cache: "no-store" });
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      if (generation.current !== version) return;
-      setMessages(data.messages);
-      setStatus("ready");
-      if (!data.messages.length) {
-        remember(null);
-        setSeen(null);
-      }
-    } catch {
-      if (version === generation.current) setStatus("error");
-    }
-  }, []);
+  useEffect(() => {
+    if (!active || sending) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let pending: AbortController | undefined;
+    let latest: string | undefined;
+    let oldest = 0;
+    let delay = 15000;
 
-  useEffect(() => {
-    setSeen(lastSeen());
-  }, []);
-  useEffect(() => {
-    if (sending || (!active && !tracking)) return;
-    if (active) setStatus((old) => (old === "idle" ? "loading" : old));
-    const update = () => {
-      if (!document.hidden) void refresh();
-    };
-    const invalidate = () => {
-      generation.current++;
-    };
-    update();
-    const timer = setInterval(update, active ? 6000 : 30000);
+    async function update() {
+      clearTimeout(timer);
+      pending?.abort();
+      if (document.hidden) return;
+      const request = new AbortController();
+      pending = request;
+      const cursor = latest && oldest + 7 * 86400000 > Date.now() ? latest : undefined;
+      try {
+        const response = await fetch(api, {
+          headers: cursor ? { ...headers, "x-chat-latest": cursor } : headers,
+          cache: "no-store",
+          signal: request.signal,
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (request.signal.aborted) return;
+        if (data.unchanged && cursor) {
+          delay = Math.min(delay * 2, 120000);
+        } else {
+          const history: ChatMessage[] = data.messages;
+          latest = history.at(-1)?.id;
+          oldest = history.length ? Math.min(...history.map((m) => Date.parse(m.created_at))) : 0;
+          setMessages(history);
+          delay = 15000;
+        }
+        setStatus("ready");
+        if (latest) timer = setTimeout(update, delay);
+      } catch {
+        if (!request.signal.aborted) setStatus("error");
+      }
+    }
+
+    void update();
     document.addEventListener("visibilitychange", update);
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
+      pending?.abort();
       document.removeEventListener("visibilitychange", update);
-      invalidate();
     };
-  }, [active, tracking, sending, refresh]);
-  useEffect(() => {
-    if (active && messages.length) {
-      const id = latest || "waiting";
-      setSeen(id);
-      remember(id);
-    }
-  }, [latest, active, messages.length]);
+  }, [active, sending, retry]);
 
   async function send(profile?: Record<string, unknown>) {
     if (sending || !draft.trim()) return;
@@ -102,9 +82,7 @@ export function useOperatorChat(active: boolean) {
       }
       requestId.current = null;
       setDraft("");
-      remember(seen || "waiting");
-      setSeen(seen || "waiting");
-      await refresh();
+      setStatus("loading");
     } catch {
       setError("failure");
     } finally {
@@ -118,8 +96,7 @@ export function useOperatorChat(active: boolean) {
     try {
       const res = await fetch(api, { method: "DELETE", headers });
       if (!res.ok) throw new Error();
-      remember(null);
-      setSeen(null);
+
       setMessages([]);
       setError(null);
       setDraft("");
@@ -133,12 +110,11 @@ export function useOperatorChat(active: boolean) {
 
   return {
     messages,
-    unread: !!latest && !active && latest !== seen,
     status,
     sending,
     error,
     draft,
-    refresh,
+    refresh: () => setRetry((value) => value + 1),
     send,
     reset,
     edit: (text: string) => {

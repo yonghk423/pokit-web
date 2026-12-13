@@ -82,18 +82,14 @@ export function createHandler(config: Config, request = fetch) {
 
   async function chat(raw: string) {
     if (!config.botToken || !config.channel || !config.signingSecret || !config.team) return empty(503);
-    const { owner, network, message } = JSON.parse(raw);
+    const { owner, network, message, latest } = JSON.parse(raw);
     if (typeof owner !== "string" || !/^[a-f0-9]{64}$/.test(owner)) return empty(400);
     if (!message) {
-      const since = new Date(Date.now() - 30 * 86400000).toISOString();
-      const history = await db(
-        "daylight_chat_messages?owner_hash=eq." +
-          owner +
-          "&slack_ts=not.is.null&created_at=gte." +
-          since +
-          "&select=id,sender,body,created_at&order=slack_ts.desc&limit=100",
-      );
-      return Response.json({ messages: (await history.json()).reverse() });
+      const history = await db("rpc/daylight_chat_history_if_changed", {
+        p_owner: owner,
+        p_latest: latest ?? null,
+      });
+      return Response.json(await history.json());
     }
     const { body, id, profile } = message;
     const reserved = await (

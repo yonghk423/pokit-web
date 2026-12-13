@@ -152,9 +152,11 @@ test("the web workspace can relay chat without forwarding the database key", asy
   process.env.WORKSPACE_SUPABASE_SERVICE_KEY = "s".repeat(48);
   process.env.WORKSPACE_SUPABASE_URL = "https://db.example/";
   const scoped = createHmac("sha256", "s".repeat(48)).update("daylight-chat:relay:v1").digest("hex");
-  const handler = createHandler({ ...config, workspaceKeys: [scoped] }, async (url) => {
-    assert.match(url, /owner_hash=eq\.[0-9a-f]{64}&/);
-    return Response.json([]);
+  const handler = createHandler({ ...config, workspaceKeys: [scoped] }, async (url, init) => {
+    assert.ok(url.endsWith("/rpc/daylight_chat_history_if_changed"));
+    const query = JSON.parse(init.body);
+    assert.match(query.p_owner, /^[0-9a-f]{64}$/);
+    return Response.json(query.p_latest ? { unchanged: true } : { messages: [] });
   });
   t.mock.method(globalThis, "fetch", async (url, init) => {
     assert.equal(url, "https://db.example/functions/v1/daylight-chat/chat");
@@ -165,5 +167,7 @@ test("the web workspace can relay chat without forwarding the database key", asy
     headers: { "x-library-chat": "1", cookie: "daylight_inquiry=" + "a".repeat(64) },
   });
   assert.deepEqual(await (await GET(req)).json(), { messages: [] });
+  req.headers.set("x-chat-latest", crypto.randomUUID());
+  assert.deepEqual(await (await GET(req)).json(), { unchanged: true });
   assert.equal((await handler(new Request("https://db.example/chat", { method: "POST" }))).status, 401);
 });

@@ -78,11 +78,13 @@ async function relay(req: NextRequest, token: string, data?: z.infer<typeof mess
         owner: digest("ticket:" + token),
         network: digest("network:" + new Date().toISOString().slice(0, 10) + ":" + ip),
         message: data,
+        latest: !data ? z.string().uuid().safeParse(req.headers.get("x-chat-latest")).data : undefined,
       }),
     });
     if (!res.ok) return fail([409, 429, 502].includes(res.status) ? res.status : 503);
     const value = await res.json();
     if (data) return value.sent === true ? response({ sent: true }) : fail(502);
+    if (value.unchanged === true) return response({ unchanged: true });
     return Array.isArray(value.messages) ? response({ messages: value.messages }) : fail(502);
   } catch {
     return fail(503);

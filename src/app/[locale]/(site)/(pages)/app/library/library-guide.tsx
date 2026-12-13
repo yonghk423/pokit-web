@@ -101,7 +101,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
   const [hint, setHint] = useState<Hint | null>(null);
   const [topic, setTopic] = useState<Topic | "chat" | null>(null);
   const [inApp, setInApp] = useState(false);
-  const chat = useOperatorChat(topic === "chat");
+  const chat = useOperatorChat(!previewOpen && topic === "chat");
   const chatText = chatCopy[locale];
 
   useEffect(() => {
@@ -154,9 +154,8 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
     trackLibraryQuestion(question, locale);
   }
 
-  function open(question?: Topic | "chat") {
-    if (question === "chat") setTopic("chat");
-    else if (question) choose(question);
+  function open(question?: Topic) {
+    if (question) choose(question);
     dismiss();
     dialog.current?.showModal();
   }
@@ -174,15 +173,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
           : "bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-7",
       )}
     >
-      {chat.unread ? (
-        <button
-          type="button"
-          className={cn(styles.hint, "cursor-pointer rounded-2xl rounded-br-sm px-3 py-2")}
-          onClick={() => open("chat")}
-        >
-          {chatText.reply}
-        </button>
-      ) : hint === "general" || hint === "book" ? (
+      {hint === "general" || hint === "book" ? (
         <div className={cn(styles.hint, "flex min-w-0 items-center rounded-2xl rounded-br-sm")}>
           <button
             type="button"
@@ -206,7 +197,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
         ref={launcher}
         aria-label={t.name}
         aria-haspopup="dialog"
-        onClick={() => open(chat.unread ? "chat" : undefined)}
+        onClick={() => open()}
         className={cn(
           styles.launcher,
           "relative size-16 shrink-0 cursor-pointer rounded-full border-[3px] border-white motion-safe:hover:-translate-y-1 sm:size-[4.5rem]",
@@ -351,7 +342,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
                   className={cn(styles.choice, styles.feedback, "mt-1")}
                 >
                   <Icon name="support" className="size-5" />
-                  {chat.unread ? chatText.reply : chat.messages.length ? chatText.resume : chatText.title}
+                  {chat.messages.length ? chatText.resume : chatText.title}
                   <Icon name="next" className="ml-auto size-4" />
                 </button>
               </div>
