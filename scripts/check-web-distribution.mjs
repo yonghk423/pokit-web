@@ -43,7 +43,7 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "다크 모드" }).click();
   assert.equal(await page.locator("main").getAttribute("data-theme"), "dark");
-  assert.equal(await page.locator("main").evaluate((main) => getComputedStyle(main).backgroundColor), "rgb(37, 39, 49)");
+  assert.equal(await page.locator("main").evaluate((main) => getComputedStyle(main).backgroundColor), "rgb(27, 29, 37)");
   await page.getByRole("button", { name: "라이트 모드" }).click();
   assert.equal(await page.locator("main").getAttribute("data-theme"), "light");
   assert.equal(await field.inputValue(), "");

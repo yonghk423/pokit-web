@@ -246,7 +246,7 @@ export function UiFeedback() {
     <main
       lang="ko"
       data-theme={dark ? "dark" : "light"}
-      className="flex min-h-dvh flex-col gap-3 bg-[color-mix(in_srgb,var(--color-brand)_30%,var(--color-paper))] p-3 text-ink data-[theme=dark]:bg-[#252731] data-[theme=dark]:text-[#edf0f6] sm:p-5"
+      className="flex min-h-dvh flex-col gap-3 bg-[color-mix(in_srgb,var(--color-brand)_30%,var(--color-paper))] p-3 text-ink data-[theme=dark]:bg-[#1b1d25] data-[theme=dark]:text-[#edf0f6] sm:p-5"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex flex-wrap items-center gap-3">
@@ -335,7 +335,7 @@ export function UiFeedback() {
           onChange={(event) => setComment(event.target.value)}
           onKeyDown={onEnter}
           aria-describedby="ui-feedback-help"
-          className="min-h-24 w-full resize-y rounded-xl border border-green/35 bg-brand-soft/40 px-4 py-3 text-base leading-7 text-inherit focus-visible:outline-2 focus-visible:outline-green in-data-[theme=dark]:border-[#656a7a] in-data-[theme=dark]:bg-[#30333f] in-data-[theme=dark]:focus-visible:outline-brand"
+          className="min-h-24 w-full resize-y rounded-xl border border-green/35 bg-brand-soft/40 px-4 py-3 text-base leading-7 text-inherit focus-visible:outline-2 focus-visible:outline-green in-data-[theme=dark]:border-[#5a6071] in-data-[theme=dark]:bg-[#262934] in-data-[theme=dark]:focus-visible:outline-brand"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p
@@ -360,7 +360,7 @@ export function UiFeedback() {
       </p>
       {draft && (
         <section
-          className="grid gap-3 rounded-xl border border-green/30 bg-brand-soft/40 p-4 in-data-[theme=dark]:border-[#656a7a] in-data-[theme=dark]:bg-[#30333f]"
+          className="grid gap-3 rounded-xl border border-green/30 bg-brand-soft/40 p-4 in-data-[theme=dark]:border-[#5a6071] in-data-[theme=dark]:bg-[#262934]"
           aria-labelledby="ui-confirmation"
         >
           <h2
