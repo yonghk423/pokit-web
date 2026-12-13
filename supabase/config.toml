@@ -2,3 +2,7 @@ project_id = "pokit-web"
 
 [functions.pokitstory-books]
 verify_jwt = false
+
+[functions.daylight-chat]
+# Requests require a verified Slack signature or server-only chat key.
+verify_jwt = false

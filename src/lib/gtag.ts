@@ -28,3 +28,8 @@ export function trackAppPromotion(placement: string, destination: "store" | "try
   if (!GA_MEASUREMENT_ID || typeof window === "undefined" || typeof window.gtag !== "function") return;
   window.gtag("event", "app_promotion_click", { placement, destination, app_locale: locale });
 }
+
+export function trackLibraryQuestion(topic: string, locale: string) {
+  if (!GA_MEASUREMENT_ID || typeof window === "undefined" || typeof window.gtag !== "function") return;
+  window.gtag("event", "library_guide_question", { topic, app_locale: locale });
+}

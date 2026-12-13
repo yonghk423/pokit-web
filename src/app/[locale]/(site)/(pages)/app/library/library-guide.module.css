@@ -1,0 +1,45 @@
+:global(html):has(.panel[open]) {
+  overflow: hidden;
+}
+
+button:has(+ .panel[open]) {
+  opacity: 0;
+}
+
+.panel {
+  --offset: max(0.75rem, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: auto 0.75rem var(--offset) auto;
+  margin: 0;
+  padding: 0;
+  width: min(24rem, 100vw - 1.5rem);
+  max-width: none;
+  max-height: calc(100dvh - var(--offset) - max(0.75rem, env(safe-area-inset-top)));
+  overflow: hidden;
+  border: none;
+  border-radius: 1.5rem;
+  background: white;
+  color: var(--color-ink);
+  box-shadow:
+    0 10px 54px #33172b30,
+    0 0 0 1px #51283212;
+}
+
+.panel::backdrop {
+  background: rgb(24 26 46 / 20%);
+}
+
+@media (min-width: 40rem) {
+  .panel {
+    --offset: 1.75rem;
+    right: var(--offset);
+  }
+
+  .panel::backdrop {
+    background: rgb(24 26 46 / 10%);
+  }
+}
+
+.panel[data-webview] {
+  --offset: min(21dvh, calc(4.5rem + env(safe-area-inset-bottom)));
+}

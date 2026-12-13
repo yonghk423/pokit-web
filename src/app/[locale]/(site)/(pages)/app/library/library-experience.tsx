@@ -15,6 +15,7 @@ import { DisplayHeading } from "@/components/display-heading";
 import { AppPromotion } from "@/components/app-promotion";
 import type { Locale } from "@/i18n/config";
 import { cn, monoContainer } from "@/lib/cn";
+import { LibraryGuide } from "./library-guide";
 import {
   sanitizeBookText,
   type InitialLibraryData,
@@ -1370,6 +1371,8 @@ export function LibraryExperience({
           {t.attribution}
         </p>
       </div>
+
+      <LibraryGuide locale={locale} previewOpen={!!selected} />
 
       {selected ? (
         <BookPreviewModal

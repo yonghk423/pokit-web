@@ -14,5 +14,7 @@
   "개인정보 관련 문의": "Privacy questions",
   "웹사이트의 개인정보 처리에 관한 문의는 아래 이메일로 보내주세요.": "For questions about privacy on this website, please email us below.",
   "안내 갱신일": "Last updated",
-  "개인정보 처리 안내": "Privacy information"
+  "개인정보 처리 안내": "Privacy information",
+  "서재 운영자 채팅": "Library support chat",
+  "문의 처리와 서비스 개선을 위해 메시지, 언어, 웹·앱 구분과 선택한 국적·성별·연령대를 운영자의 비공개 Slack 채널로 보냅니다. 선택 항목에 응답하지 않아도 문의할 수 있습니다. Slack의 보관 설정은 별도로 적용됩니다. 답변을 전달하기 위해 Supabase에 대화와 식별자를 저장하고, 과도한 전송을 막기 위해 매일 바뀌는 IP 주소 해시를 사용합니다. 30일이 지난 메시지는 조회되지 않으며 다음 메시지 전송 요청 때 데이터베이스에서 정리됩니다. 브라우저에는 30일간 유효한 문의 쿠키와 마지막으로 확인한 답변의 식별자가 저장됩니다. 새 문의를 시작하거나 쿠키를 지우면 이전 대화에 다시 접근할 수 없습니다.": "To respond and improve the service, we send messages, language, web or app context and any nationality, gender and age group you choose to share to a private Slack channel for our team. All demographic questions are optional. Slack has separate retention settings. Supabase stores conversations and identifiers for replies. We use a daily hash of the IP address to limit spam. Messages older than 30 days are hidden and cleared from the database on the next send request. Your browser stores a 30-day inquiry cookie and the ID of the last reply seen. Starting a new inquiry or clearing the cookie removes access to the previous conversation."
 }
