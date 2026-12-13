@@ -88,6 +88,8 @@ try {
     }),
   );
   await navigate("/ko/ai-infra/admin");
+  assert.equal(await page.getByLabel("관리자 키").getAttribute("name"), null);
+  assert.equal(await page.locator("main form").getAttribute("method"), "post");
   await page.getByLabel("관리자 키").fill("mock-for-local-browser-test");
   await page.getByRole("button", { name: "조회", exact: true }).click();
   await page.getByText(/공유 문서에 제출된 의견 1건/).waitFor();

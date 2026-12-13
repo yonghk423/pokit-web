@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { WorkspaceEvent } from "@/lib/ai/store";
 import { modes, roles } from "@/lib/ai/brief";
 import manifest from "../../../../../plugins/web-brief/.codex-plugin/plugin.json";
@@ -9,6 +9,9 @@ import { PillButton } from "@/components/pill-button";
 const { version } = manifest;
 
 export function Dashboard() {
+  const input = useRef<HTMLInputElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [events, setEvents] = useState<WorkspaceEvent[] | null>(null);
   const [error, setError] = useState("");
   const [downloads, setDownloads] = useState<string>("조회 전");
@@ -16,10 +19,12 @@ export function Dashboard() {
   if (!events)
     return (
       <form
+        method="post"
         className="flex flex-wrap items-end gap-3"
         onSubmit={async (e) => {
           e.preventDefault();
-          const key = new FormData(e.currentTarget).get("key");
+          const key = input.current?.value;
+          if (!key || !ready || loading) return;
           setError("");
           setLoading(true);
           try {
@@ -46,12 +51,13 @@ export function Dashboard() {
           <input
             className="mt-2 block w-full rounded-xl border border-ink/15 bg-white/80 px-4 py-2"
             type="password"
-            name="key"
+            ref={input}
+            disabled={!ready}
             required
             autoComplete="off"
           />
         </label>
-        <PillButton type="submit" disabled={loading}>
+        <PillButton type="submit" disabled={!ready || loading}>
           {loading ? "확인 중" : "조회"}
         </PillButton>
         {error && (
