@@ -216,7 +216,7 @@ export function UiFeedback() {
   return (
     <main
       lang="ko"
-      className="flex min-h-dvh flex-col gap-3 bg-[#101214] p-3 text-white sm:p-5"
+      className="flex min-h-dvh flex-col gap-3 bg-[color-mix(in_srgb,var(--color-brand)_30%,var(--color-paper))] p-3 text-ink sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex flex-wrap items-center gap-3">
@@ -253,7 +253,10 @@ export function UiFeedback() {
           )
         )}
       </div>
-      <div className="overflow-x-auto rounded-xl border border-white/15 bg-[#f0f0f0]">
+      <div
+        className="mx-auto w-full overflow-x-auto rounded-xl ring-1 ring-green/25"
+        style={shared ? { maxWidth: shared.width } : undefined}
+      >
         <iframe
           ref={iframe}
           title="POKIT Web Storybook"
@@ -275,7 +278,7 @@ export function UiFeedback() {
             건의 내용
           </label>
           {pin && (
-            <span className="rounded-full border border-brand/40 px-2.5 py-1 text-xs text-brand">
+            <span className="rounded-full border border-green/30 bg-brand-soft/60 px-2.5 py-1 text-xs text-green">
               핀 1 · {describePin(pin)}
             </span>
           )}
@@ -290,10 +293,10 @@ export function UiFeedback() {
           onKeyDown={onEnter}
           placeholder="예: 모바일에서 검색 버튼을 누르기 쉽게 높이를 늘려 주세요."
           aria-describedby="ui-feedback-help"
-          className="min-h-24 w-full resize-y rounded-xl border border-white/20 bg-[#1a1d20] px-4 py-3 text-base leading-7 text-white placeholder:text-white/55 focus-visible:outline-2 focus-visible:outline-brand"
+          className="min-h-24 w-full resize-y rounded-xl border border-green/35 bg-brand-soft/40 px-4 py-3 text-base leading-7 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-green"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p id="ui-feedback-help" className="text-sm text-white/75">
+          <p id="ui-feedback-help" className="text-sm text-muted">
             UI를 선택한 뒤 Enter로 정리 · Shift+Enter로 줄바꿈
           </p>
           <PillButton
@@ -304,12 +307,12 @@ export function UiFeedback() {
           </PillButton>
         </div>
       </form>
-      <p role="status" className="text-sm text-brand">
+      <p role="status" className="text-sm text-green">
         {status}
       </p>
       {draft && (
         <section
-          className="grid gap-3 rounded-xl border border-white/20 bg-[#1a1d20] p-4"
+          className="grid gap-3 rounded-xl border border-green/30 bg-brand-soft/40 p-4"
           aria-labelledby="ui-confirmation"
         >
           <h2
@@ -327,7 +330,7 @@ export function UiFeedback() {
           </div>
           {pin && (
             <a
-              className="w-fit text-sm text-brand underline underline-offset-4"
+              className="w-fit text-sm text-green underline underline-offset-4"
               href={uiPinPath(pin)}
               target="_blank"
               rel="noreferrer"
@@ -335,7 +338,7 @@ export function UiFeedback() {
               전송할 핀 위치 확인 ↗
             </a>
           )}
-          <p className="text-sm text-white/75">
+          <p className="text-sm text-muted">
             {draft.canSend
               ? "정리본, 의견 원문, 핀 링크가 POKIT 웹 피드백 채널에 전달됩니다."
               : draft.formatted
