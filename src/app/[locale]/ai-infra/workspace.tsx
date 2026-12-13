@@ -270,7 +270,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const result = useRef<HTMLElement>(null);
   const [sharedPlan, setSharedPlan] = useState<Brief | null>(null);
-  const [route, setRoute] = useState<string>(features[0].id);
+  const [route, setRoute] = useState<string>("planning");
   const readonly = route === "brief" && !!sharedPlan;
   const { plan, mode } = readonly
     ? { plan: sharedPlan, mode: "shared" as const }
@@ -286,12 +286,11 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
       if (!hash.startsWith("#brief=")) {
         const slug = hash.replace(/^#review=/, "");
         setRoute(
-          hash === "#planning"
-            ? "planning"
-            : slug === "general" ||
-                features.some((f) => slug === f.id || slug === f.id + "-design")
-              ? slug
-              : features[0].id,
+          hash.startsWith("#review=") &&
+            (slug === "general" ||
+              features.some((f) => slug === f.id || slug === f.id + "-design"))
+            ? slug
+            : "planning",
         );
         return;
       }
@@ -387,7 +386,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
               {site.name}
             </Link>
             <span aria-hidden="true">/</span>
-            {readonly ? (
+            {readonly || hub ? (
               <button onClick={() => location.assign("/ko/ai-infra")}>
                 AI Infra
               </button>
@@ -409,16 +408,6 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
         </div>
       </header>
       <main className={cn(monoContainer, s.main)}>
-        {!readonly && (
-          <nav aria-label="작업 선택" className={s.navigation}>
-            <a href="#review=search" aria-current={hub ? "page" : undefined}>
-              개선 건의
-            </a>
-            <a href="#planning" aria-current={!hub ? "page" : undefined}>
-              AI 기획서
-            </a>
-          </nav>
-        )}
         {hub ? (
           <Hub route={route} copy={copy}>
             <Suggestion key={route} target={route} store={store} />

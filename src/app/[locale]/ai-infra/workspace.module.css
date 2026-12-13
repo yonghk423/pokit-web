@@ -567,10 +567,9 @@
 }
 
 @media screen {
-  .hub, .navigation { max-width: 1160px; margin: auto; }
-  .navigation { display:flex; gap:26px; border-bottom:1px solid var(--line); margin-bottom:32px; }
-  .navigation a, .switcher a { padding: 0 0 14px; font-weight:600; color:var(--color-muted); border-bottom:2px solid transparent; }
-  .navigation a[aria-current], .switcher a[aria-current] {color:var(--color-green);border-color:currentColor}
+  .hub { max-width: 1160px; margin: auto; }
+  .switcher a { padding: 0 0 14px; font-weight:600; color:var(--color-muted); border-bottom:2px solid transparent; }
+  .switcher a[aria-current] {color:var(--color-green);border-color:currentColor}
   .board { display:grid; grid-template-columns: minmax(220px, 27%) 1fr; gap:32px; align-items:start; }
   .index {display:grid;gap:6px}
   .workspace .index a {justify-content:flex-start; padding:18px 16px; border-radius:12px;gap:14px;font-weight:600;}
@@ -597,14 +596,12 @@
     .index {grid-template-columns:1fr 1fr;}
     .workspace .index a {font-size:.86rem;padding:12px 8px;gap:8px;}
     .index svg {display:none}
-    .navigation {margin-bottom:22px}
     .review {padding:18px}
     .reviewTitle {gap:8px}
     .reviewTitle h2 {font-size:1.22rem}
     .reviewTitle button {padding-inline:10px}
   }
 }
-@media print { .navigation {display:none} }
 .suggestion {margin-top:24px}
 .suggestion textarea,.suggestion select {border-radius:12px;background:var(--field);border:1px solid var(--line);padding:10px;font-size:1rem}
 .suggestion textarea {display:block;width:100%;padding:16px;margin:10px 0;resize:vertical}

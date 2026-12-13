@@ -30,6 +30,10 @@ try {
     console.log(result.url());
   };
   await navigate("/ko/ai-infra");
+  await page.locator("#idea").waitFor();
+  assert.equal(await page.getByText("개선 건의", { exact: true }).count(), 0);
+  assert.equal(await page.locator("textarea[name=comment]").count(), 0);
+  await page.getByText("Codex 및 디자인 자료", { exact: true }).click();
   const tools = page.getByRole("navigation", { name: "기획 도구" });
   await tools.waitFor();
   const install = await tools
