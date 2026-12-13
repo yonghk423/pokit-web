@@ -1,0 +1,161 @@
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+export type WorkspaceEvent = {
+  created_at: string;
+  kind: "generation" | "feedback";
+  mode: "sample" | "template" | "ai" | "imported" | "shared";
+  rating?: number;
+  role?: string;
+  comment?: string;
+  duration_ms?: number;
+};
+
+const url = process.env.WORKSPACE_SUPABASE_URL;
+const key = process.env.WORKSPACE_SUPABASE_SERVICE_KEY;
+const local = !url && !key && process.env.NODE_ENV !== "production";
+const directory = path.join(process.cwd(), ".pokit-ai");
+const eventsPath = path.join(directory, "events.jsonl");
+
+export function workspaceConfig() {
+  const store: "local" | "supabase" | "off" = local
+    ? "local"
+    : url && key
+      ? "supabase"
+      : "off";
+  const token = process.env.WORKSPACE_N8N_TOKEN;
+  return {
+    store,
+    live:
+      store !== "off" &&
+      Boolean(
+        process.env.WORKSPACE_OPENAI_KEY ||
+        (token && process.env.WORKSPACE_GENERATE_URL),
+      ),
+    slack: store === "supabase" && Boolean(process.env.WORKSPACE_SLACK_WEBHOOK),
+    notify: Boolean(token && process.env.WORKSPACE_FEEDBACK_URL),
+  };
+}
+async function database(
+  resource: string,
+  data?: unknown,
+  method = data ? "POST" : "GET",
+) {
+  if (!url || !key) throw new Error("Storage not configured");
+  const response = await fetch(
+    url.replace(/\/$/, "") + "/rest/v1/" + resource,
+    {
+      method,
+      headers: {
+        apikey: key,
+        ...(!key.startsWith("sb_secret_") && {
+          Authorization: "Bearer " + key,
+        }),
+        "Content-Type": "application/json",
+      },
+      body: data ? JSON.stringify(data) : undefined,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    },
+  );
+  if (!response.ok) throw new Error("Storage unavailable");
+  return response;
+}
+
+export async function record(event: WorkspaceEvent) {
+  if (local) {
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    await appendFile(eventsPath, JSON.stringify(event) + "\n", { mode: 0o600 });
+    return;
+  }
+  await database(
+    "pokit_workspace_events",
+    event.kind === "feedback" && workspaceConfig().slack
+      ? { ...event, slack_due_at: event.created_at }
+      : event,
+  );
+}
+
+export async function recentEvents(): Promise<WorkspaceEvent[]> {
+  if (!local)
+    return (
+      await database("pokit_workspace_events?order=created_at.desc&limit=500")
+    ).json();
+  const raw = await readFile(eventsPath, "utf8").catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return "";
+      throw error;
+    },
+  );
+  return raw
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .slice(-500)
+    .reverse()
+    .map((line) => JSON.parse(line));
+}
+
+// Reserve before calling the generation provider. Failed provider requests also consume a slot.
+export async function reserveGeneration() {
+  const limit = Number(process.env.WORKSPACE_DAILY_LIMIT ?? "20");
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) return false;
+  if (!local)
+    return (
+      (await (
+        await database("rpc/pokit_reserve_generation", { daily_limit: limit })
+      ).json()) === true
+    );
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  const day = new Date().toISOString().slice(0, 10);
+  for (let i = 0; i < limit; i++) {
+    try {
+      await writeFile(path.join(directory, day + "-" + i), "", { flag: "wx" });
+      return true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+  }
+  return false;
+}
+
+export async function deliverNotification() {
+  const destination = process.env.WORKSPACE_SLACK_WEBHOOK;
+  if (
+    !destination ||
+    !destination.startsWith("https://hooks.slack.com/services/")
+  )
+    throw new Error("Invalid Slack configuration");
+  const [item] = await (
+    await database("rpc/pokit_claim_notification", {})
+  ).json();
+  if (!item) return false;
+  const message = await fetch(destination, {
+    method: "POST",
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(4500),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text:
+        "POKIT Web · 새 의견\n평점 " +
+        item.rating +
+        "/5 · " +
+        item.role +
+        " · " +
+        item.mode +
+        "\n<https://www.pokitstory.com/ko/ai/admin|관리자 화면 열기>",
+      unfurl_links: false,
+      unfurl_media: false,
+    }),
+  });
+  if (!message.ok || (await message.text()).trim() !== "ok")
+    throw new Error("Slack delivery failed");
+  await database(
+    "pokit_workspace_events?id=eq." + encodeURIComponent(item.id),
+    { slack_due_at: null },
+    "PATCH",
+  );
+  return true;
+}

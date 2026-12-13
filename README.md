@@ -32,6 +32,10 @@
 
 문의: pokit.app.help@gmail.com
 
+## 웹 기획 도구
+
+한국어 매거진의 [AI Workspace 안내](docs/ai-workspace.md)에서 `/ko/ai` 체험 방법과 Codex 스킬, n8n 연결, 의견 관리 방법을 확인할 수 있습니다.
+
 ## Daylight GEO 점검
 
 AI 답변 노출과 GEO 준비 상태를 확인하는 로컬 MCP 서버와 Markdown 리포터입니다. Google Search Console API에서 AI Overview / AI Mode `searchAppearance` 행만 GEO 성과로 집계합니다. 일반 검색 전체 클릭·노출·검색어·순위는 GEO 성과에 섞지 않습니다. API가 AI 전용 행을 반환하지 않으면 GEO 성과 자료가 없다고 표시합니다.

@@ -44,7 +44,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       {...(pokitApp ? { "data-pokit-app": "1" } : {})}
     >
       <body>
-        <GoogleAnalytics />
+        {!/^\/[^/]+\/ai(?:\/|$)/.test(headerList.get("x-pathname") ?? "") && <GoogleAnalytics />}
         {children}
       </body>
     </html>

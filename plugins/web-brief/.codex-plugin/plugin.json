@@ -1,0 +1,6 @@
+{
+  "name": "web-brief",
+  "version": "0.1.0",
+  "description": "웹 프로젝트의 실제 디자인 시스템에서 재사용할 요소를 찾아 기능 기획서와 검증 항목을 작성합니다.",
+  "interface": { "displayName": "Web Brief", "shortDescription": "웹 디자인 시스템 기반 기획서와 QA 체크리스트" }
+}

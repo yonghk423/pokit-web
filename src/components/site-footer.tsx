@@ -24,6 +24,7 @@ export function SiteFooter({ locale, messages }: { locale: Locale; messages: Com
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-neutral-200 pt-5 text-sm sm:border-0 sm:pt-0">
           {!isAppPage && <span>{siteName()}</span>}
           <nav aria-label="Information" className="flex flex-wrap gap-x-5 gap-y-2 text-neutral-600">
+            {locale === "ko" && !isAppPage && <Link href="/ko/ai" className="hover:underline underline-offset-4">AI Workspace</Link>}
             <Link href={withLocale(locale, "/privacy")} className="hover:underline underline-offset-4">{t("개인정보 처리 안내")}</Link>
             <Link href={withLocale(locale, "/support")} className="hover:underline underline-offset-4">{t("앱 지원")}</Link>
           </nav>

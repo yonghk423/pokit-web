@@ -1,0 +1,41 @@
+{
+  "name": "POKIT Web · Slack 재전송",
+  "active": false,
+  "nodes": [
+    {
+      "id": "41090b24-33ad-4f96-a705-808439eaded1",
+      "name": "Every five minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": { "interval": [{ "field": "minutes", "minutesInterval": 5 }] }
+      },
+      "position": [0, 0]
+    },
+    {
+      "id": "aa09e268-c5d5-44d8-a9a4-347db502d6c5",
+      "name": "Retry one alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.pokitstory.com/api/ai/notify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 18000 }
+      },
+      "position": [280, 0]
+    }
+  ],
+  "connections": {
+    "Every five minutes": {
+      "main": [[{ "node": "Retry one alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

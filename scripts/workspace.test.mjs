@@ -1,0 +1,215 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+
+const require = createRequire(import.meta.url);
+const {
+  examples,
+  template,
+  asText,
+  briefSchema,
+} = require("../src/lib/ai/brief.ts");
+const { catalog } = require("../src/lib/ai/catalog.ts");
+const { shareHash, readShare } = require("../src/lib/ai/share.ts");
+
+test("The bundled examples round-trip in a fragment and reference real web components", () => {
+  for (const ex of examples) {
+    const plan = template(ex.request);
+    assert.deepEqual(plan, ex.plan);
+    const hash = shareHash(plan);
+    assert.deepEqual(readShare(hash), plan);
+    assert.equal(new URL("https://example.org/ko/ai" + hash).search, "");
+    assert.match(asText(plan), /QA 체크리스트/);
+  }
+  for (const [name, [, , file]] of Object.entries(catalog)) {
+    const src = readFileSync(
+      new URL("../src/components/" + file + ".tsx", import.meta.url),
+      "utf8",
+    );
+    assert.ok(src.includes("export function " + name + "("));
+  }
+});
+
+test("Custom templates, long input, and untrusted shared documents", () => {
+  const custom = template("검색어를 저장하고 싶어요 🪴".repeat(35));
+  assert.ok(briefSchema.safeParse(custom).success);
+  assert.deepEqual(readShare(shareHash(custom)), custom);
+  assert.ok(custom.reuse.includes("ArticlesArchiveSearch"));
+  assert.throws(() => readShare(shareHash({ ...custom, reuse: ["Unknown"] })));
+  assert.throws(() => readShare(shareHash({ ...custom, screens: [] })));
+  assert.throws(() => readShare("#brief=" + "!".repeat(70000)));
+});
+
+test("Generation, limits, feedback privacy and dashboard authorization", async (t) => {
+  Object.assign(process.env, {
+    WORKSPACE_SUPABASE_URL: "https://db.invalid",
+    WORKSPACE_SUPABASE_SERVICE_KEY: "test-only",
+    WORKSPACE_ADMIN_TOKEN: "admin-test-local-only-00000",
+    WORKSPACE_N8N_TOKEN: "workflow-test",
+    WORKSPACE_GENERATE_URL: "https://test.invalid/generate",
+    WORKSPACE_FEEDBACK_URL: "https://test.invalid/feedback",
+  });
+  const { POST } = require("../src/app/api/ai/route.ts");
+  const events = [],
+    notifications = [];
+  let quota = 2,
+    calls = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.includes("rpc/pokit_reserve_generation"))
+      return Response.json(quota-- > 0);
+    if (url.includes("/pokit_workspace_events")) {
+      if (init.method === "GET") return Response.json(events);
+      events.push(JSON.parse(init.body));
+      return new Response(null, { status: 201 });
+    }
+    assert.equal(init.headers["X-Workspace-Token"], "workflow-test");
+    if (url.endsWith("/feedback")) {
+      notifications.push(JSON.parse(init.body));
+      return Response.json({ ok: true });
+    }
+    assert.equal(url, "https://test.invalid/generate");
+    assert.match(JSON.parse(init.body).instructions, /ArticleCard/);
+    calls++;
+    return Response.json({
+      plan: calls === 1 ? JSON.stringify(examples[0].plan) : "invalid",
+    });
+  });
+  const send = (data, headers = {}) =>
+    POST(
+      new Request("http://internal/api/ai", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          host: "example.com",
+          origin: "https://example.com",
+          ...headers,
+        },
+        body: JSON.stringify(data),
+      }),
+    );
+  const ai = {
+    action: "generate",
+    request: "기밀이 없는 웹 기능 아이디어",
+    useTemplate: false,
+  };
+  assert.equal(
+    (await send(ai, { origin: "https://invalid.test" })).status,
+    403,
+  );
+  assert.equal((await send({ ...ai, request: "a".repeat(801) })).status, 400);
+  assert.equal((await send({ ...ai, request: "" })).status, 400);
+  assert.equal(
+    (
+      await send(
+        { ...ai, request: "a".repeat(9000) },
+        { "content-length": "9000" },
+      )
+    ).status,
+    413,
+  );
+  assert.equal((await (await send(ai)).json()).mode, "ai");
+  assert.equal((await send(ai)).status, 502);
+  assert.equal((await send(ai)).status, 429);
+  assert.equal(calls, 2);
+  assert.equal(
+    (await (await send({ ...ai, useTemplate: true })).json()).mode,
+    "template",
+  );
+  assert.ok(!JSON.stringify(events).includes(ai.request));
+  const feedback = {
+    action: "feedback",
+    mode: "shared",
+    rating: 5,
+    role: "기획",
+    comment: "피드백 예시",
+  };
+  assert.equal((await send({ ...feedback, rating: 9 })).status, 400);
+  assert.equal((await send(feedback)).status, 200);
+  assert.equal(notifications.length, 1);
+  assert.equal(notifications[0].comment, undefined);
+  assert.equal((await send({ action: "stats" })).status, 401);
+  const stats = await send(
+    { action: "stats" },
+    { Authorization: "Bearer " + process.env.WORKSPACE_ADMIN_TOKEN },
+  );
+  assert.equal(stats.headers.get("cache-control"), "no-store");
+  assert.equal((await stats.json()).events.at(-1).comment, feedback.comment);
+});
+
+test("Direct generation uses the Responses API schema and rejects refusals", async (t) => {
+  const { generateBrief } = require("../src/lib/ai/openai.ts");
+  let content = [
+    { type: "output_text", text: JSON.stringify(examples[0].plan) },
+  ];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, "https://api.openai.com/v1/responses");
+    const body = JSON.parse(init.body);
+    assert.equal(body.store, false);
+    assert.equal(body.text.format.strict, true);
+    assert.equal(body.text.format.schema.additionalProperties, false);
+    assert.ok(
+      body.text.format.schema.properties.reuse.items.enum.includes(
+        "ArticleCard",
+      ),
+    );
+    return Response.json({
+      status: "completed",
+      output: [{ type: "message", content }],
+    });
+  });
+  assert.deepEqual(
+    await generateBrief("웹 검색 개선", "test"),
+    examples[0].plan,
+  );
+  content = [{ type: "refusal" }];
+  await assert.rejects(generateBrief("웹 검색 개선", "test"));
+});
+
+test("Slack retry only operates on leased rows and never exposes comments", async (t) => {
+  process.env.WORKSPACE_SLACK_WEBHOOK =
+    "https://hooks.slack.com/services/test-only";
+  process.env.WORKSPACE_RETRY_TOKEN = "test-retry-token-only-0000000";
+  const { POST } = require("../src/app/api/ai/notify/route.ts");
+  const run = (token) =>
+    POST(
+      new Request("https://example.com/api/ai/notify", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+      }),
+    );
+  let attempts = 0,
+    confirmed = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.includes("rpc/pokit_claim_notification"))
+      return Response.json([
+        {
+          id: "testid",
+          role: "기획",
+          comment: "private",
+          mode: "ai",
+          rating: 4,
+        },
+      ]);
+    if (url === process.env.WORKSPACE_SLACK_WEBHOOK) {
+      assert.ok(!init.body.includes("private"));
+      return ++attempts === 1
+        ? new Response("try again", { status: 503 })
+        : new Response("ok");
+    }
+    assert.equal(init.method, "PATCH");
+    assert.match(url, /id=eq.testid$/);
+    assert.deepEqual(JSON.parse(init.body), { slack_due_at: null });
+    confirmed++;
+    return new Response(null, { status: 204 });
+  });
+  assert.equal((await run("bad")).status, 401);
+  assert.equal(attempts, 0);
+  assert.equal((await run(process.env.WORKSPACE_RETRY_TOKEN)).status, 502);
+  assert.equal(confirmed, 0);
+  assert.deepEqual(
+    await (await run(process.env.WORKSPACE_RETRY_TOKEN)).json(),
+    { delivered: true },
+  );
+  assert.equal(confirmed, 1);
+});

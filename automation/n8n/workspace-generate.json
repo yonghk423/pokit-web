@@ -1,0 +1,100 @@
+{
+  "name": "POKIT Web · generate",
+  "active": false,
+  "nodes": [
+    {
+      "id": "9b63745f-c4f7-49c0-a6d6-667c008f9b23",
+      "name": "Workspace",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pokit-web-generate",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "13cca119-f895-432f-b16c-44360fa17cff"
+    },
+    {
+      "id": "ed615088-a112-411a-b3a7-23986856267c",
+      "name": "Create brief",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:\"gpt-4.1-mini\",store:false,instructions:$json.body.instructions,input:$json.body.request,max_output_tokens:2500,text:{format:{type:\"json_object\"}}}) }}",
+        "options": {
+          "timeout": 38000
+        }
+      },
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "id": "6da52d19-b411-420a-bc58-4bc1ef539676",
+      "name": "Return plan",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8412cc1e-9555-4045-a418-92557a384438",
+              "name": "plan",
+              "type": "string",
+              "value": "={{ $json.output.find(item => item.type === 'message').content.find(part => part.type === 'output_text').text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Workspace": {
+      "main": [
+        [
+          {
+            "node": "Create brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create brief": {
+      "main": [
+        [
+          {
+            "node": "Return plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

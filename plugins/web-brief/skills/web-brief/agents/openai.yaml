@@ -1,0 +1,4 @@
+interface:
+  display_name: "Web Brief"
+  short_description: "웹 디자인 시스템에 맞춰 기획서와 QA 체크리스트를 작성합니다"
+  default_prompt: "Use $web-brief to turn my feature request into a web brief based on this repository."

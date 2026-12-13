@@ -1,0 +1,200 @@
+import { timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import { generateBrief } from "@/lib/ai/openai";
+import {
+  briefSchema,
+  roles,
+  systemPrompt,
+  template,
+  examples,
+} from "@/lib/ai/brief";
+import {
+  deliverNotification,
+  record,
+  recentEvents,
+  reserveGeneration,
+  workspaceConfig,
+} from "@/lib/ai/store";
+
+export const maxDuration = 60;
+const input = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("generate"),
+    request: z.string().trim().min(3).max(800),
+    useTemplate: z.boolean(),
+  }),
+  z.strictObject({
+    action: z.literal("feedback"),
+    rating: z.number().int().min(1).max(5),
+    role: z.enum(roles),
+    comment: z.string().trim().max(500),
+    mode: z.enum(["ai", "sample", "template", "imported", "shared"]),
+  }),
+  z.strictObject({ action: z.literal("stats") }),
+]);
+
+function fail(status: number, error: string) {
+  return Response.json({ error }, { status });
+}
+
+// Instance-local burst protection. The paid generation budget is shared in Postgres.
+const bursts = new Map<string, { until: number; count: number }>();
+function tooFrequent(req: Request) {
+  const address =
+    (process.env.VERCEL ? req.headers.get("x-vercel-forwarded-for") : null) ??
+    "local";
+  const now = Date.now();
+  for (const [ip, entry] of bursts) if (entry.until <= now) bursts.delete(ip);
+  const entry = bursts.get(address) ?? { until: now + 60000, count: 0 };
+  bursts.set(address, entry);
+  return ++entry.count > 20;
+}
+
+async function webhook(url: string, payload: object, timeout: number) {
+  const response = await fetch(url, {
+    method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(timeout),
+    headers: {
+      "Content-Type": "application/json",
+      "X-Workspace-Token": process.env.WORKSPACE_N8N_TOKEN!,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw new Error("Workflow failed");
+  return response;
+}
+
+async function readInput(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let raw = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > 8192) {
+      await reader.cancel();
+      return null;
+    }
+    raw += decoder.decode(value, { stream: true });
+  }
+  return JSON.parse(raw + decoder.decode());
+}
+
+export async function POST(req: Request) {
+  const origin = req.headers.get("origin");
+  // Next may reconstruct req.url with an internal hostname behind the proxy.
+  if (
+    origin &&
+    (!URL.canParse(origin) ||
+      new URL(origin).host !== req.headers.get("host") ||
+      req.headers.get("sec-fetch-site") === "cross-site")
+  )
+    return fail(403, "허용되지 않은 요청이에요.");
+  if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
+    return fail(415, "JSON 형식으로 보내 주세요.");
+  if (tooFrequent(req)) return fail(429, "잠시 후 다시 시도해 주세요.");
+  const size = Number(req.headers.get("content-length"));
+  if (!req.body || size > 8192) return fail(413, "요청 크기를 확인해 주세요.");
+  const parsed = input.safeParse(await readInput(req.body).catch(() => null));
+  if (!parsed.success) return fail(400, "입력 내용을 확인해 주세요.");
+  const data = parsed.data;
+  const config = workspaceConfig();
+  const created_at = new Date().toISOString();
+  try {
+    if (data.action === "stats") {
+      const secret = process.env.WORKSPACE_ADMIN_TOKEN;
+      const expected = Buffer.from("Bearer " + secret);
+      const actual = Buffer.from(req.headers.get("authorization") ?? "");
+      if (
+        !secret ||
+        secret.length < 24 ||
+        expected.length !== actual.length ||
+        !timingSafeEqual(expected, actual)
+      )
+        return fail(401, "관리자 키를 확인해 주세요.");
+      return Response.json(
+        { events: await recentEvents() },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (data.action === "feedback") {
+      if (config.store === "off")
+        return fail(503, "의견 저장소가 아직 연결되지 않았어요.");
+      const { role, comment, rating, mode } = data;
+      await record({
+        kind: "feedback",
+        created_at,
+        rating,
+        role,
+        comment,
+        mode,
+      });
+      if (config.slack) {
+        await deliverNotification().catch(() =>
+          console.warn("[workspace] Slack alert queued for retry"),
+        );
+      } else if (config.notify) {
+        // Free text stays in the private dashboard and is never posted to Slack.
+        await webhook(
+          process.env.WORKSPACE_FEEDBACK_URL!,
+          { role, rating, mode, created_at },
+          4000,
+        ).catch(() => console.warn("[workspace] Feedback notification failed"));
+      }
+      return Response.json({ saved: true });
+    }
+    const started = Date.now();
+    const isExample = examples.some((e) => e.request === data.request);
+    const mode = data.useTemplate ? (isExample ? "sample" : "template") : "ai";
+    let plan;
+    if (mode === "ai") {
+      if (!config.live)
+        return fail(503, "AI 연결을 확인하거나 템플릿으로 작성해 주세요.");
+      if (!(await reserveGeneration()))
+        return fail(
+          429,
+          "오늘의 AI 체험 한도를 모두 사용했어요. 템플릿을 이용해 주세요.",
+        );
+      try {
+        if (process.env.WORKSPACE_OPENAI_KEY) {
+          plan = await generateBrief(
+            data.request,
+            process.env.WORKSPACE_OPENAI_KEY,
+          );
+        } else {
+          const response = await webhook(
+            process.env.WORKSPACE_GENERATE_URL!,
+            { instructions: systemPrompt(), request: data.request },
+            42000,
+          );
+          const result = await response.json();
+          plan = briefSchema.parse(
+            typeof result.plan === "string"
+              ? JSON.parse(result.plan)
+              : result.plan,
+          );
+        }
+      } catch {
+        return fail(
+          502,
+          "AI 기획서를 받지 못했어요. 다시 시도하거나 템플릿을 이용해 주세요.",
+        );
+      }
+    } else plan = template(data.request);
+    if (config.store !== "off") {
+      await record({
+        kind: "generation",
+        created_at,
+        mode,
+        duration_ms: Date.now() - started,
+      }).catch(() => console.warn("[workspace] Unable to record generation"));
+    }
+    return Response.json({ plan, mode });
+  } catch {
+    return fail(503, "저장소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }
+}
