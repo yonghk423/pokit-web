@@ -50,14 +50,14 @@ export const examples = [
     name: "글 저장",
     icon: "bookmark",
     request:
-      "마음에 드는 글을 저장하고 나중에 다시 읽고 싶어요. 저장한 글을 한곳에서 모아 보고, 다 읽은 글은 목록에서 지울 수 있으면 좋겠어요.",
+      "사용자는 매거진 글을 저장하고 저장 목록에서 다시 열람할 수 있어야 합니다. 목록에서 글을 삭제해도 원문은 유지합니다.",
     plan: briefSchema.parse(bookmark),
   },
   {
     name: "검색 개선",
     icon: "search",
     request:
-      "검색 결과가 너무 많아요. 주제별로 좁혀 보고 검색 결과가 없을 때는 다른 글도 추천받고 싶어요.",
+      "사용자가 주제별로 검색 결과를 필터링할 수 있어야 합니다. 검색 결과가 없으면 관련 글을 추천합니다.",
     plan: {
       title: "주제별로 검색 결과 좁히기",
       goal: "원하는 주제를 선택해 검색 범위를 줄이고, 결과가 없을 때는 다른 글로 탐색을 이어 갑니다.",
@@ -75,17 +75,17 @@ export const examples = [
       screens: [
         {
           title: "글 검색",
-          description: "검색어 ‘아침’에 대한 결과를 보고 있어요.",
+          description: "검색어 ‘아침’에 해당하는 글을 표시합니다.",
           action: "수면 주제만 보기",
         },
         {
-          title: "일치하는 글이 없어요",
-          description: "주제를 해제하거나 이런 글을 읽어 보세요.",
+          title: "검색 결과 없음",
+          description: "필터 해제와 추천 글 목록을 제공합니다.",
           action: "추천 글 열기",
         },
         {
           title: "아침을 바꾸는 저녁 습관",
-          description: "추천 글을 읽고 이전 검색으로 돌아갈 수 있어요.",
+          description: "추천 글에서 이전 검색 결과로 돌아갈 수 있습니다.",
           action: "다시 검색하기",
         },
       ],
@@ -109,7 +109,7 @@ export const examples = [
     name: "주간 요약",
     icon: "calendar",
     request:
-      "바쁜 날에도 이번 주에 나온 글의 핵심만 빠르게 훑어보고, 관심 있는 글은 원문까지 읽고 싶어요.",
+      "이번 주에 발행한 글을 요약해 홈 화면에 표시합니다. 사용자는 각 요약에서 원문으로 이동할 수 있어야 합니다.",
     plan: {
       title: "이번 주 글 한눈에 보기",
       goal: "이번 주에 발행한 글을 짧은 요약으로 먼저 보여 주고 관심 있는 글을 원문으로 연결합니다.",
@@ -127,12 +127,12 @@ export const examples = [
       screens: [
         {
           title: "이번 주 이야기",
-          description: "한 주의 글을 짧게 읽어 보세요.",
+          description: "이번 주에 발행된 글의 요약 목록을 표시합니다.",
           action: "첫 번째 요약 펼치기",
         },
         {
           title: "책상 위 작은 변화",
-          description: "작업을 마치고 다음 날 쓸 한 가지만 남겨 보세요.",
+          description: "업무 종료 후 책상을 정리하는 방법을 요약합니다.",
           action: "원문 읽기",
         },
         {
@@ -179,20 +179,20 @@ export function template(request: string): Brief {
     title: subject,
     goal: request.length > 240 ? request.slice(0, 239) + "…" : request,
     audience:
-      "검토 필요 · 이 기능을 가장 먼저 사용할 사람과 이용 상황을 정하세요.",
+      "검토 필요 · 주요 사용자와 사용 조건을 정의합니다.",
     steps: [
       "웹에서 ‘" + subject + "’ 기능을 발견합니다.",
       "필요한 정보를 확인하고 실행합니다.",
       "처리 결과를 확인하고 이전 화면으로 돌아갑니다.",
     ],
     rules: [
-      "검토 필요 · 로그인 없이 사용할 수 있는 범위를 정하세요.",
+      "검토 필요 · 비로그인 사용자의 접근 범위를 정의합니다.",
       "처리에 실패하면 입력을 유지하고 다시 시도할 수 있게 합니다.",
     ],
     screens: [
       {
         title: subject,
-        description: "실행하기 전에 필요한 내용을 확인하세요.",
+        description: "실행에 필요한 입력값을 확인합니다.",
         action: "진행하기",
       },
       {

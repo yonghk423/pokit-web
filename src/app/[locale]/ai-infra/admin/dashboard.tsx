@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { WorkspaceEvent } from "@/lib/ai/store";
 import { modes } from "@/lib/ai/brief";
+import { PillButton } from "../pill-button";
 
 export function Dashboard() {
   const [events, setEvents] = useState<WorkspaceEvent[] | null>(null);
@@ -30,7 +31,7 @@ export function Dashboard() {
             if (res.ok) setEvents(data.events);
             else setError(data.error);
           } catch {
-            setError("다시 시도해 주세요.");
+            setError("조회에 실패했습니다. 다시 시도하십시오.");
           } finally {
             setLoading(false);
           }
@@ -39,19 +40,16 @@ export function Dashboard() {
         <label className="block min-w-0 max-w-md flex-1 text-sm font-semibold">
           관리자 키
           <input
-            className="mt-2 block w-full rounded-xl border border-ink/15 bg-white/80 px-4 py-3"
+            className="mt-2 block w-full rounded-xl border border-ink/15 bg-white/80 px-4 py-2"
             type="password"
             name="key"
             required
             autoComplete="off"
           />
         </label>
-        <button
-          disabled={loading}
-          className="cursor-pointer rounded-full bg-ink px-7 py-3 text-sm font-semibold text-white"
-        >
+        <PillButton type="submit" disabled={loading}>
           {loading ? "확인 중" : "조회"}
-        </button>
+        </PillButton>
         {error && (
           <p role="alert" className="w-full text-rose-700">
             {error}
@@ -84,12 +82,7 @@ export function Dashboard() {
       </dl>
       <div className="mt-9 mb-4 flex justify-between">
         <h2 className="text-xl font-bold">최근 의견</h2>
-        <button
-          className="cursor-pointer text-sm underline"
-          onClick={() => setEvents(null)}
-        >
-          화면 잠그기
-        </button>
+        <PillButton onClick={() => setEvents(null)}>화면 잠그기</PillButton>
       </div>
       {!feedback.length && <p>아직 받은 의견이 없습니다.</p>}
       {feedback.map((e, i) => (

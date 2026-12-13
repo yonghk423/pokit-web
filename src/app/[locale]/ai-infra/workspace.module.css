@@ -9,17 +9,12 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.workspace :is(button, a) {
+.workspace :is(button:not(:global(.button-pill)), a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-.workspace button:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 .workspace svg { flex-shrink: 0; }
 .workspace :focus-visible {
@@ -40,7 +35,7 @@
 }
 .bar, .heading, .bottom { justify-content: space-between; }
 .bar { padding-block: 12px; }
-.brand { gap: 12px; }
+.brand { gap: 12px; white-space: nowrap; }
 .brand > span[aria-hidden] { color: var(--color-ink); opacity: 0.3; }
 .brand a:first-child {
   gap: 10px;
@@ -54,21 +49,30 @@
   font-weight: 550;
   color: var(--color-muted);
 }
-.tools { gap: 12px; }
-.tools button, .presets button, .actions button:last-child {
-  border: 1px solid var(--line);
-  background: rgb(255 255 255 / 75%);
-  border-radius: 999px;
-  padding: 6px 15px;
-  font-size: 0.8rem;
-  font-weight: 550;
-  letter-spacing: -0.015em;
-  white-space: nowrap;
-}
-.main { padding-block: clamp(32px, 3.6vw, 68px) 80px; }
-.columns, .single {
+.tools, .actions, .presets, .submit { gap: 12px; }
+.tools, .actions { flex-shrink: 0; }
+.main { padding-block: clamp(28px, 3vw, 52px) 72px; }
+.intro, .columns, .single {
   margin-inline: auto;
   max-width: 1550px;
+}
+.intro {
+  padding-bottom: 28px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.intro h1 {
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.04em;
+}
+.intro p {
+  margin-top: 12px;
+  font-size: 0.94rem;
+  color: var(--color-muted);
+  line-height: 1.75;
+  text-wrap: pretty;
 }
 .columns {
   display: grid;
@@ -78,28 +82,13 @@
 }
 .single { max-width: 820px; }
 .aside, .preview { min-width: 0; }
-@media (min-width: 901px) and (min-height: 850px) {
+@media (min-width: 901px) and (min-height: 690px) {
   .aside { position: sticky; top: 90px; }
 }
-.intro h1 {
-  letter-spacing: -0.06em;
-  line-height: 1.15;
-}
-.intro h1 span + span { margin-top: 0.12em; }
-.intro p {
-  max-width: 28em;
-  color: var(--color-muted);
-  font-size: clamp(0.94rem, 1.12vw, 1.08rem);
-  line-height: 1.7;
-  margin-top: 22px;
-  text-wrap: balance;
-}
-.editor { margin-top: clamp(32px, 3.4vw, 58px); }
-.editor label { font-size: 1.05rem; font-weight: 650; letter-spacing: -0.035em; }
-.editor .heading button {
-  font-size: 0.8rem;
-  color: var(--color-muted);
-  padding-block: 6px;
+.editor label, .byline {
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
 }
 .field, .modal :is(input, textarea, select) {
   width: 100%;
@@ -109,7 +98,7 @@
   padding: 16px 18px;
 }
 .field {
-  margin-top: 10px;
+  margin-top: 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -135,41 +124,24 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
-.presets {
-  gap: 7px;
-  margin-top: 14px;
+.presets, .submit {
+  margin-top: 18px;
   flex-wrap: wrap;
-  font-size: 0.82rem;
 }
-.presets span { margin-right: 5px; color: var(--color-muted); }
-.presets button { padding: 6px 13px; background: transparent; }
+.presets > span { font-size: 0.82rem; color: var(--color-muted); }
 .presets button[aria-pressed="true"] {
-  background: var(--rose);
-  border-color: #dc9fb0;
+  outline: 1px solid var(--color-green);
+  outline-offset: -1px;
 }
-.submit { gap: 24px; margin-top: 29px; }
-.workspace .primary, .workspace .secondary, .flow button {
-  min-height: 48px;
-  border-radius: 999px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  padding: 11px 22px;
-  letter-spacing: -0.02em;
+.submit {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
-.workspace .primary, .flow button {
-  background: var(--color-ink);
-  color: white;
-  gap: 20px;
-}
-.submit .primary { min-width: min(100%, 208px); }
-.workspace .secondary { border: 1px solid var(--line); }
-.template, .modal a {
-  font-size: 0.87rem;
-  font-weight: 550;
+.modal a {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.template { padding-block: 10px; }
 .note {
   color: var(--color-muted);
   margin-top: 14px;
@@ -177,48 +149,31 @@
   font-size: 0.8rem;
   text-wrap: pretty;
 }
-.workspace .codex {
-  margin-top: 25px;
-  padding-block: 17px;
-  border-top: 1px solid var(--line);
-  width: 100%;
-  justify-content: space-between;
-  font-size: 0.88rem;
-  font-weight: 550;
-}
-.codex span { font-size: 1.15rem; }
+.codex { margin-top: 22px; }
 .preview {
   scroll-margin-top: 78px;
   outline: none !important;
 }
-.cover {
-  position: relative;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--color-beige);
-  aspect-ratio: 2.55;
+.preview > .heading {
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
 }
-.preview > .heading { margin: 17px 0 5px; }
 .byline {
   display: flex;
   gap: 10px;
   align-items: center;
-  color: var(--color-muted);
-  font-size: 0.84rem;
+}
+.byline span {
+  font-size: 0.8rem;
+  letter-spacing: 0;
   font-weight: 500;
+  color: var(--color-muted);
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
 }
-.byline span { font-size: 0.8rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-.actions { gap: 5px; }
-.actions button { width: 36px; height: 36px; border-radius: 50%; }
-.actions button:last-child {
-  width: auto;
-  margin-left: 5px;
-  height: 34px;
-  gap: 5px;
-}
-.actions button span { font-size: 1.03rem; }
 .title {
-  font-size: clamp(1.75rem, 2.5vw, 2.75rem);
+  font-size: clamp(1.35rem, 1.95vw, 1.85rem);
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.05em;
@@ -280,14 +235,6 @@
   font-size: 0.93rem;
   border-top: 1px solid var(--line);
 }
-.bottom button { font-size: 0.8rem; padding: 9px 16px; font-weight: 600; }
-.bottom button::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-brand);
-}
 .single > button { margin-top: 20px; }
 .flow {
   margin: 24px 0;
@@ -324,11 +271,7 @@
   display: block;
   margin-top: 15px;
 }
-.flow button {
-  padding: 9px 17px;
-  margin-top: 20px;
-  font-size: 14px;
-}
+.flow button { margin-top: 20px; max-width: 100%; }
 .workspace .step {
   width: 100%;
   justify-content: start;
@@ -486,57 +429,42 @@
   font-size: 0.95rem;
   margin-top: 20px;
 }
-.modal :is(.primary, .secondary) { width: 100%; margin-top: 22px; }
+.modal :global(.button-pill) { margin: 18px 12px 0 0; max-width: 100%; }
 .modal :is(input, select) { padding: 10px 13px; }
 @media (hover: hover) {
-  .workspace :is(.primary, .flow button):enabled:hover { background: var(--color-indigo); }
-  .workspace :is(.tools button, .actions button:last-child, .presets button, .secondary):enabled:hover {
-    background: white;
-    border-color: var(--color-ink);
-  }
-  .workspace :is(.actions button:not(:last-child), .step, .modal .heading button):hover { background: var(--tint); }
-  .workspace :is(.template, .codex, .editor .heading button, .brand a, .brand button, .modal a, .tabs button):hover {
+  .workspace :is(.step, .modal .heading button):hover { background: var(--tint); }
+  .workspace :is(.brand a, .brand button, .modal a, .tabs button):hover {
     color: var(--color-green);
   }
 }
 @media (max-width: 1100px) {
   .columns { gap: 38px; }
-  .submit { gap: 16px; }
-  .submit .primary { min-width: 0; }
+  .presets { gap: 9px; }
+  .presets button { padding-inline: 12px; }
 }
 @media (max-width: 900px) {
-  .columns { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .main { max-width: 700px; padding-block: 32px 52px; }
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .main { max-width: 700px; padding-block: 28px 52px; }
   .bar { padding-block: 9px; }
   .brand { gap: 9px; }
   .brand a:first-child { font-size: 1rem; gap: 8px; }
   .brand img { width: 28px; }
-  .tools { gap: 6px; }
-  .tools button { font-size: 0.75rem; padding-inline: 11px; }
-  .intro h1 { font-size: clamp(2.5rem, 8.5vw, 3.7rem); }
-  .intro p { margin-top: 15px; }
-  .editor { margin-top: 25px; }
-  .field { padding: 13px 15px 10px; }
+  .intro { padding-bottom: 20px; margin-bottom: 20px; }
+  .intro p { font-size: 0.89rem; }
+  .field { margin-top: 12px; padding: 13px 15px 10px; }
   .field textarea { line-height: 1.6; }
-  .submit { margin-top: 22px; gap: 20px; }
-  .submit .primary { flex: 1; }
-  .workspace .codex { margin-top: 16px; padding-block: 12px; }
-  .preview { scroll-margin-top: 66px; }
-  .cover { aspect-ratio: 2; }
-  .preview > .heading { margin-top: 12px; }
+  .preview { scroll-margin-top: 66px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .single .preview { border: none; padding-top: 0; }
 }
 @media (max-width: 580px) {
   .brand { gap: 7px; }
   .brand > :last-child { font-size: 0.75rem; }
-  .tools button { font-size: 0.74rem; min-height: 34px; }
-  .tools button:first-child { padding-inline: 5px; border-color: transparent; background: none; }
-  .intro p { font-size: 0.91rem; }
-  .editor label { font-size: 1rem; }
-  .note { margin-top: 10px; font-size: 0.77rem; }
-  .presets { gap: 5px; font-size: 0.77rem; }
-  .presets button { padding: 6px 11px; }
-  .submit .primary { font-size: 0.91rem; padding-inline: 14px; gap: 10px; }
-  .template { font-size: 0.82rem; }
+  .tools, .actions, .presets, .submit { gap: 9px; }
+  .tools button { padding-inline: 12px; }
+  .editor label, .byline { font-size: 1rem; }
+  .note { margin-top: 12px; font-size: 0.79rem; }
+  .submit { margin-top: 20px; padding-top: 20px; }
+  .codex { margin-top: 17px; }
   .title { font-size: clamp(1.5rem, 6.6vw, 1.9rem); }
   .flow > div + div { padding: 18px; }
   .tabs { margin-top: 9px; gap: 5px; justify-content: space-between; }
@@ -547,24 +475,25 @@
   .tokens { gap: 7px; }
   .tokens div { font-size: 0.75rem; }
   .bottom { font-size: 0.83rem; }
-  .bottom button { padding: 8px 11px; }
   .modal { padding: 20px; }
 }
-@media (max-width: 360px) {
+@media (max-width: 389px) {
   .brand { gap: 5px; }
   .brand a:first-child { gap: 5px; }
-  .tools { gap: 2px; }
-  .tools button { padding-inline: 7px; }
-  .submit { gap: 10px; }
-  .submit .primary { padding-inline: 10px; }
-  .presets button { padding-inline: 9px; }
+  .tools button, .presets button, .submit button { padding-inline: 9px; gap: 5px; }
+  .presets > span { font-size: 0.75rem; }
+}
+@media (max-width: 359px) {
+  .brand img, .presets > span { display: none; }
+  .tools { gap: 7px; }
+  .tools button { padding-inline: 8px; }
 }
 @media print {
   .workspace { min-height: 0; font-size: 11pt; }
   .main, .single, .preview, .document { width: 100%; padding: 0; max-width: none; }
   .columns, .document > .print[data-active], .printOnly { display: block; }
-  .noPrint, .header, .aside, .heading, .tabs, .bottom, .single > button,
-  .toast, .cover, .progress, .modal { display: none !important; }
+  .noPrint, .header, .intro, .aside, .heading, .tabs, .bottom, .single > button,
+  .toast, .progress, .modal { display: none !important; }
   .section, .component, .task, .printOnly { break-inside: avoid; }
   .print, .printOnly { margin-bottom: 16px; }
   .section { padding-block: 12px; }

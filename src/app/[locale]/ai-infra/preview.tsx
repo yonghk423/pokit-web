@@ -3,6 +3,7 @@ import type { Brief } from "@/lib/ai/brief";
 import { catalog, tokens } from "@/lib/ai/catalog";
 import { SectionHeading } from "@/components/section-heading";
 import { Icon } from "./artwork";
+import { PillButton } from "./pill-button";
 import s from "./workspace.module.css";
 
 const tabs = ["기획서", "화면 구성", "디자인 시스템", "QA 체크리스트"];
@@ -42,7 +43,9 @@ function Flow({ plan }: { plan: Brief }) {
   return (
     <>
       <h3>화면 흐름 미리보기</h3>
-      <p>아래 버튼으로 화면을 넘겨 보세요. 실제 데이터는 바뀌지 않아요.</p>
+      <p>
+        버튼을 선택하면 다음 단계로 이동합니다. 실제 데이터는 변경되지 않습니다.
+      </p>
       <div className={s.flow}>
         <div className={s.browser}>
           <span /> <span /> <span /> <small>POKIT WEB</small>
@@ -56,16 +59,12 @@ function Flow({ plan }: { plan: Brief }) {
           {index === plan.screens.length - 1 ? (
             <>
               <strong>{screen.action}</strong>
-              <button onClick={() => setIndex(0)}>
-                <Icon name="reset" />
-                처음부터 보기
-              </button>
+              <PillButton onClick={() => setIndex(0)}>처음부터 보기</PillButton>
             </>
           ) : (
-            <button onClick={() => setIndex(index + 1)}>
+            <PillButton onClick={() => setIndex(index + 1)}>
               {screen.action}
-              <Icon name="arrow" />
-            </button>
+            </PillButton>
           )}
         </div>
       </div>
@@ -89,7 +88,7 @@ function Design({ plan }: { plan: Brief }) {
   return (
     <>
       <h3>POKIT 웹 스타일</h3>
-      <p>현재 매거진에서 사용하는 색상과 컴포넌트를 기준으로 검토해요.</p>
+      <p>POKIT 웹에서 사용하는 색상과 재사용 가능한 컴포넌트를 표시합니다.</p>
       <div className={s.tokens}>
         {Object.entries(tokens).map(([label, token]) => (
           <div key={label}>
@@ -126,7 +125,9 @@ function Checklist({ plan }: { plan: Brief }) {
   return (
     <>
       <h3>QA 체크리스트</h3>
-      <p>검토한 항목을 표시하세요. 체크 상태는 이 화면에서만 유지돼요.</p>
+      <p>
+        검토가 끝난 항목을 선택합니다. 선택 상태는 현재 화면에서만 유지됩니다.
+      </p>
       <div className={s.progress}>
         <progress
           aria-label="QA 검토 진행률"

@@ -15,24 +15,15 @@ import {
 import { readShare, shareHash } from "@/lib/ai/share";
 import Image from "next/image";
 import Link from "next/link";
-import { DisplayHeading } from "@/components/display-heading";
 import { cn, monoContainer } from "@/lib/cn";
-import { coverImageUrl } from "@/sanity/image";
 import { Icon } from "./artwork";
+import { PillButton } from "./pill-button";
 import { Preview } from "./preview";
 import s from "./workspace.module.css";
 
-// Published POKIT magazine covers. A shared document can never specify an image URL.
-const photos = {
-  bookmark: "image-d49ee92fab82a319cb27dda6f3955c12d8ad056c-1600x1067-jpg",
-  search: "image-b7afb827814bbf229456f9fe8af99edcb8fe928d-1600x1068-jpg",
-  calendar: "image-45967a56123ad99d987514edf11ed14b68c84714-1600x1071-jpg",
-  draft: "image-5c714fb61380e2c821cdad6730fa8d663dd05f1b-1600x2400-jpg",
-};
-
 const dialogs = {
   help: "사용 가이드",
-  feedback: "의견 보내기",
+  feedback: "기획서 검토 의견",
   share: "기획서 공유",
   codex: "Codex에서 작성하기",
   export: "문서 내보내기",
@@ -49,13 +40,13 @@ async function send(body: unknown) {
     signal: AbortSignal.timeout(55000),
   });
   const data = await result.json();
-  if (!result.ok) throw new Error(data.error || "요청을 처리하지 못했어요.");
+  if (!result.ok) throw new Error(data.error || "요청을 처리하지 못했습니다.");
   return data;
 }
 function errorText(error: unknown) {
   return error instanceof Error && /[가-힣]/.test(error.message)
     ? error.message
-    : "연결을 확인한 뒤 다시 시도해 주세요.";
+    : "연결 상태를 확인한 후 다시 시도하십시오.";
 }
 
 function Feedback({
@@ -73,9 +64,9 @@ function Feedback({
   if (store === "off")
     return (
       <p>
-        웹 의견함을 준비 중이에요.{" "}
+        현재 웹에서 의견을 제출할 수 없습니다.{" "}
         <a href={"mailto:" + site.supportEmail + "?subject=POKIT%20AI%20Infra"}>
-          이메일로 의견 보내기
+          이메일로 의견 제출
         </a>
       </p>
     );
@@ -100,7 +91,7 @@ function Feedback({
         }
       }}
     >
-      <p>이 기획서가 업무에 얼마나 도움이 됐나요?</p>
+      <p>기획서의 업무 활용도 (필수, 5점 만점)</p>
       <div className={s.stars}>
         {[1, 2, 3, 4, 5].map((i) => (
           <button
@@ -128,20 +119,20 @@ function Feedback({
           name="comment"
           rows={4}
           maxLength={500}
-          placeholder="도움이 된 점이나 아쉬운 부분을 알려 주세요."
+          placeholder="수정이 필요한 항목과 개선 의견을 입력하십시오."
         />
       </label>
       <p className={s.note}>
-        개인정보나 회사 기밀은 입력하지 마세요.{" "}
+        개인정보와 기밀 정보는 입력하지 마십시오.{" "}
         {store === "local"
-          ? "이 개발 서버에만 저장돼요."
-          : "관리자에게 평점·직군·의견이 전달돼요. Slack 알림에서는 의견 본문을 제외해요."}{" "}
-        기획서 본문은 보내지 않아요.
+          ? "개발 서버에만 저장됩니다."
+          : "관리자는 평점, 직군, 의견을 확인할 수 있습니다. Slack 알림에는 의견 본문이 포함되지 않습니다."}{" "}
+        기획서 본문은 전송하지 않습니다.
       </p>
       {error && <p role="alert">{error}</p>}
-      <button className={s.primary} disabled={!rating || pending}>
+      <PillButton type="submit" disabled={!rating || pending}>
         {pending ? "저장 중…" : "의견 제출"}
-      </button>
+      </PillButton>
     </form>
   );
 }
@@ -159,19 +150,12 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
   const [error, setError] = useState("");
   const [dialogError, setDialogError] = useState("");
   const [shared, setShared] = useState("");
-  const [failedCover, setFailedCover] = useState<string | null>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const result = useRef<HTMLElement>(null);
   const { plan, mode } = doc;
   const readonly = mode === "shared";
   const selected = examples.find((ex) => ex.request === request.trim());
-  const sample = examples.find((ex) => ex.plan.title === plan.title);
-  const cover = coverImageUrl(
-    { asset: { _ref: photos[sample?.icon ?? "draft"] } },
-    1500,
-    750,
-  );
   useEffect(() => {
     function load() {
       if (!window.location.hash.startsWith("#brief=")) return;
@@ -179,7 +163,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
         setDoc({ plan: readShare(window.location.hash), mode: "shared" });
         setRevision((r) => r + 1);
       } catch {
-        setError("공유 링크가 불완전해요. 전체 링크를 다시 복사해 주세요.");
+        setError("공유 링크가 유효하지 않습니다. 전체 주소를 확인하십시오.");
       }
     }
     load();
@@ -206,7 +190,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
     setDoc(next);
     setRevision((r) => r + 1);
     setError("");
-    setNotice("기획서를 준비했어요.");
+    setNotice("기획서를 불러왔습니다.");
     result.current?.focus({ preventScroll: true });
     const top = result.current?.getBoundingClientRect().top;
     if (
@@ -232,10 +216,10 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
     try {
       await navigator.clipboard.writeText(value);
       if (dialog) close();
-      setNotice("클립보드에 복사했어요.");
+      setNotice("클립보드에 복사했습니다.");
     } catch {
-      if (dialog) setDialogError("브라우저의 클립보드 권한을 확인해 주세요.");
-      else setError("복사할 수 없어요. 내보내기에서 파일을 저장하세요.");
+      if (dialog) setDialogError("브라우저의 클립보드 권한을 확인하십시오.");
+      else setError("복사할 수 없습니다. 내보내기에서 파일을 저장하십시오.");
     }
   }
   function save() {
@@ -273,26 +257,29 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
             )}
           </div>
           <div className={s.tools}>
-            <button onClick={() => open("help")}>사용 가이드</button>
-            <button onClick={() => open("feedback")}>의견 보내기</button>
+            <PillButton onClick={() => open("help")}>사용 가이드</PillButton>
+            <PillButton onClick={() => open("feedback")}>
+              의견 보내기
+            </PillButton>
           </div>
         </div>
       </header>
       <main className={cn(monoContainer, s.main)}>
+        {!readonly && (
+          <header className={s.intro}>
+            <h1>웹 기능 기획서 생성 및 검토</h1>
+            <p>
+              AI가 요구사항과 POKIT 웹 디자인 시스템을 바탕으로 기능 명세, 화면
+              흐름, QA 체크리스트를 작성합니다.
+              <br />
+              기획·디자인·개발 담당자는 공유 링크에서 문서를 검토하고 운영자에게
+              의견을 제출할 수 있습니다.
+            </p>
+          </header>
+        )}
         <div className={readonly ? s.single : s.columns}>
           {!readonly && (
             <aside className={s.aside}>
-              <div className={s.intro}>
-                <DisplayHeading
-                  line1="아이디어를"
-                  accent="기획서로."
-                  className="text-[clamp(2.45rem,4.8vw,4.75rem)]"
-                />
-                <p>
-                  필요한 기능을 적으면 POKIT 웹 디자인 시스템에 맞춰 화면 흐름과
-                  QA 체크리스트까지 정리해요.
-                </p>
-              </div>
               <form
                 className={s.editor}
                 onSubmit={(e) => {
@@ -301,9 +288,8 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                 }}
               >
                 <div className={s.heading}>
-                  <label htmlFor="idea">어떤 기능이 필요한가요?</label>
-                  <button
-                    type="button"
+                  <label htmlFor="idea">기능 요구사항</label>
+                  <PillButton
                     disabled={pending}
                     onClick={() => {
                       setRequest("");
@@ -311,9 +297,8 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                       input.current?.focus();
                     }}
                   >
-                    <Icon name="reset" size={14} />
                     초기화
-                  </button>
+                  </PillButton>
                 </div>
                 <div className={s.field}>
                   <textarea
@@ -322,7 +307,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                     disabled={pending}
                     maxLength={800}
                     rows={4}
-                    placeholder="누가 어떤 상황에서 무엇을 하고 싶은지 적어 주세요."
+                    placeholder="대상 사용자, 사용 조건, 기대 결과를 입력하십시오."
                     value={request}
                     onChange={(e) => {
                       setRequest(e.target.value);
@@ -331,64 +316,59 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                   />
                   <span>{request.length} / 800</span>
                 </div>
-                <div className={s.presets}>
-                  <span>예시</span>
+                <div className={s.presets} role="group" aria-label="입력 예시">
+                  <span>입력 예시</span>
                   {examples.map((ex) => (
-                    <button
-                      type="button"
+                    <PillButton
                       key={ex.name}
                       aria-pressed={selected === ex}
                       disabled={pending}
                       onClick={() => {
                         setRequest(ex.request);
                         setError("");
-                        if (mode === "sample" && sample !== ex) {
+                        if (mode === "sample" && plan.title !== ex.plan.title) {
                           setDoc({ plan: ex.plan, mode: "sample" });
                           setRevision((r) => r + 1);
                         }
                       }}
                     >
                       {ex.name}
-                    </button>
+                    </PillButton>
                   ))}
                 </div>
                 <div className={s.submit}>
-                  <button
-                    className={s.primary}
+                  <PillButton
+                    type="submit"
                     disabled={pending || request.trim().length < 3}
                   >
                     {pending
                       ? "기획서 작성 중…"
                       : live
-                        ? "AI 기획서 만들기"
-                        : "기획서 만들기"}
-                    <Icon name="arrow" />
-                  </button>
+                        ? "AI 기획서 생성"
+                        : "기획서 작성"}
+                  </PillButton>
                   {live && (
-                    <button
-                      type="button"
-                      className={s.template}
+                    <PillButton
                       disabled={pending || request.trim().length < 3}
                       onClick={() => generate(true)}
                     >
                       템플릿으로 작성
-                    </button>
+                    </PillButton>
                   )}
                 </div>
                 <p className={s.note}>
                   {live
-                    ? "AI 작성 시 요청을 OpenAI로 보내요. 개인정보와 기밀은 제외해 주세요."
-                    : "데모에서는 템플릿으로 기획서를 작성해요."}
+                    ? "AI 생성 시 요구사항이 OpenAI로 전송됩니다. 개인정보와 기밀 정보는 제외하십시오."
+                    : "현재 템플릿 방식만 사용할 수 있습니다."}
                 </p>
               </form>
-              <button
+              <PillButton
                 className={s.codex}
                 disabled={pending}
                 onClick={() => open("codex")}
               >
                 Codex에서 작성한 기획서 가져오기
-                <span aria-hidden="true">↗</span>
-              </button>
+              </PillButton>
             </aside>
           )}
           <section
@@ -398,48 +378,27 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
             aria-label="기획서 미리보기"
             aria-busy={pending}
           >
-            {cover && cover !== failedCover && (
-              <div className={s.cover}>
-                <Image
-                  key={cover}
-                  onError={() => setFailedCover(cover)}
-                  src={cover}
-                  alt=""
-                  fill
-                  loading="eager"
-                  unoptimized
-                  className="object-cover"
-                />
-              </div>
-            )}
             <div className={s.heading}>
-              <p className={s.byline}>
-                {readonly ? "공유받은 기획서" : modes[mode]}
-                {mode === "sample" && sample && (
-                  <span>
-                    0{examples.indexOf(sample) + 1} / 0{examples.length}
-                  </span>
-                )}
-              </p>
+              <div className={s.byline}>
+                {readonly ? "공유받은 기획서" : "기획서 미리보기"}
+                {!readonly && <span>{modes[mode]}</span>}
+              </div>
               <div className={s.actions}>
-                <button
+                <PillButton
                   title="전체 복사"
                   aria-label="전체 복사"
                   onClick={() => copy(asText(plan))}
                 >
-                  <Icon name="copy" />
-                </button>
-                <button
+                  복사
+                </PillButton>
+                <PillButton
                   title="내보내기"
                   aria-label="내보내기"
                   onClick={() => open("export")}
                 >
-                  <Icon name="download" />
-                </button>
-                <button onClick={() => open("share")}>
-                  공유
-                  <span aria-hidden="true">↗</span>
-                </button>
+                  내보내기
+                </PillButton>
+                <PillButton onClick={() => open("share")}>공유</PillButton>
               </div>
             </div>
             {readonly ? (
@@ -451,25 +410,21 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
             )}
             {readonly && (
               <p className={s.note}>
-                링크로 공유받은 문서예요. 의견은 POKIT 운영자에게 전달돼요.
+                제출한 검토 의견은 POKIT 운영자가 확인합니다.
               </p>
             )}
             <Preview plan={plan} key={revision} />
             <div className={s.bottom}>
-              <span>이 기획서가 도움이 됐나요?</span>
-              <button className="button-pill" onClick={() => open("feedback")}>
+              <span>기획서 검토 의견</span>
+              <PillButton onClick={() => open("feedback")}>
                 의견 보내기
-              </button>
+              </PillButton>
             </div>
           </section>
           {readonly && (
-            <button
-              onClick={() => location.assign("/ko/ai-infra")}
-              className={s.primary}
-            >
-              새 기획서 만들기
-              <Icon name="arrow" />
-            </button>
+            <PillButton onClick={() => location.assign("/ko/ai-infra")}>
+              새 기획서 작성
+            </PillButton>
           )}
         </div>
       </main>
@@ -507,51 +462,52 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                 store={store}
                 done={() => {
                   close();
-                  setNotice("의견을 저장했어요. 고맙습니다!");
+                  setNotice("검토 의견을 제출했습니다.");
                 }}
               />
             )}
             {dialog === "help" && (
               <>
-                <h3>1. 필요한 기능을 설명하세요</h3>
+                <h3>1. 요구사항 입력</h3>
                 <p>
-                  예시를 선택하거나 직접 입력하고 기획서를 만드세요.{" "}
+                  기능 요구사항에 대상 사용자, 사용 조건, 기대 결과를
+                  입력합니다.{" "}
                   {live
-                    ? "AI 요청과 템플릿 중 선택할 수 있어요."
-                    : "데모에서는 예시에 준비된 문서를, 직접 입력한 내용에는 규칙 기반 초안을 제공해요."}
+                    ? "AI 생성 또는 템플릿 작성을 선택합니다."
+                    : "현재 입력 예시 또는 규칙 기반 템플릿으로 문서를 작성합니다."}
                 </p>
-                <h3>2. 팀과 함께 검토하세요</h3>
+                <h3>2. 산출물 검토</h3>
                 <p>
-                  화면 구성에서 버튼을 눌러 흐름을 따라가고, 디자인 시스템에서
-                  기존 요소를 확인하세요. QA 항목은 직접 체크할 수 있어요.
+                  화면 구성에서 단계별 동작을 확인합니다. 디자인 시스템에서 기존
+                  컴포넌트와 추가 개발 항목을 구분하고, QA 체크리스트에 검토
+                  결과를 표시합니다.
                 </p>
-                <h3>3. 의견을 나눠 보세요</h3>
+                <h3>3. 공유 및 의견 제출</h3>
                 <p>
-                  공유 링크를 보내거나 내보내기에서 PDF로 저장하세요. 의견은
-                  서비스 운영자에게 전달돼요.
+                  공유 링크로 문서를 전달하거나 PDF 또는 Markdown 파일로 내보낼
+                  수 있습니다. 검토자가 제출한 의견은 POKIT 운영자가 확인합니다.
                 </p>
                 <h3>개발자용 Codex 스킬</h3>
                 <p>
                   <a href="/downloads/web-brief.zip" download>
                     Web Brief v0.1.0 다운로드
                   </a>{" "}
-                  · 설치 안내가 포함돼요.
+                  · 설치 안내 포함
                 </p>
-                <button className={s.primary} onClick={close}>
-                  확인
-                </button>
+                <PillButton onClick={close}>확인</PillButton>
               </>
             )}
             {dialog === "share" && (
               <>
                 <p>
-                  링크를 가진 누구나 기획서를 볼 수 있고 공유를 취소할 수
-                  없어요. 개인정보와 기밀이 없는지 확인하세요.
+                  링크가 있는 사람은 누구나 기획서를 열람할 수 있습니다.
+                  만료일이 없으며, 공유 후에는 접근을 취소할 수 없습니다. 공유
+                  전에 개인정보와 기밀 정보를 삭제하십시오.
                 </p>
                 {/^localhost$|^127\./.test(location.hostname) && (
                   <p role="alert">
-                    로컬 주소라서 이 컴퓨터에서만 열려요. 다른 사람에게는 PDF를
-                    전달하세요.
+                    이 주소는 현재 컴퓨터에서만 열립니다. 외부 공유 시 PDF를
+                    사용하십시오.
                   </p>
                 )}
                 <input
@@ -560,25 +516,22 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                   value={shared}
                   onFocus={(e) => e.target.select()}
                 />
-                <button className={s.primary} onClick={() => copy(shared)}>
+                <PillButton onClick={() => copy(shared)}>
                   공유 링크 복사
-                </button>
+                </PillButton>
               </>
             )}
             {dialog === "export" && (
               <>
-                <button className={s.secondary} onClick={save}>
-                  Markdown 파일 저장
-                </button>
-                <button
-                  className={s.primary}
+                <PillButton onClick={save}>Markdown 파일 저장</PillButton>
+                <PillButton
                   onClick={() => {
                     close();
                     window.print();
                   }}
                 >
                   인쇄 또는 PDF 저장
-                </button>
+                </PillButton>
               </>
             )}
             {dialog === "codex" && (
@@ -597,18 +550,16 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                     show({ plan: next, mode: "imported" });
                   } catch {
                     setDialogError(
-                      "기획서 형식이 맞지 않아요. 요청문에 있는 JSON 예시와 길이 제한을 확인해 주세요.",
+                      "기획서 형식이 유효하지 않습니다. 요청문의 JSON 예시와 길이 제한을 확인하십시오.",
                     );
                   }
                 }}
               >
                 <p>
-                  요청문을 복사해 Codex에서 실행한 뒤 답변을 여기에 붙여
-                  넣으세요. 가져온 문서는 브라우저에서만 열려요.
+                  요청문을 복사해 Codex에서 실행한 후 JSON 응답을 아래에
+                  입력합니다. 가져온 문서는 현재 브라우저에서만 처리됩니다.
                 </p>
-                <button
-                  type="button"
-                  className={s.secondary}
+                <PillButton
                   disabled={request.trim().length < 3}
                   onClick={() =>
                     copy(
@@ -619,7 +570,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                   }
                 >
                   Codex 요청문 복사
-                </button>
+                </PillButton>
                 <textarea
                   name="json"
                   required
@@ -628,7 +579,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                   aria-label="Codex 응답"
                   placeholder="Codex에서 작성한 JSON 붙여넣기"
                 />
-                <button className={s.primary}>기획서 열기</button>
+                <PillButton type="submit">기획서 열기</PillButton>
               </form>
             )}
             {dialogError && <p role="alert">{dialogError}</p>}

@@ -93,14 +93,14 @@ export async function POST(req: Request) {
       new URL(origin).host !== req.headers.get("host") ||
       req.headers.get("sec-fetch-site") === "cross-site")
   )
-    return fail(403, "허용되지 않은 요청이에요.");
+    return fail(403, "허용되지 않은 요청입니다.");
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
-    return fail(415, "JSON 형식으로 보내 주세요.");
-  if (tooFrequent(req)) return fail(429, "잠시 후 다시 시도해 주세요.");
+    return fail(415, "JSON 형식으로 전송하십시오.");
+  if (tooFrequent(req)) return fail(429, "잠시 후 다시 시도하십시오.");
   const size = Number(req.headers.get("content-length"));
-  if (!req.body || size > 8192) return fail(413, "요청 크기를 확인해 주세요.");
+  if (!req.body || size > 8192) return fail(413, "요청 크기를 확인하십시오.");
   const parsed = input.safeParse(await readInput(req.body).catch(() => null));
-  if (!parsed.success) return fail(400, "입력 내용을 확인해 주세요.");
+  if (!parsed.success) return fail(400, "입력 내용을 확인하십시오.");
   const data = parsed.data;
   const config = workspaceConfig();
   const created_at = new Date().toISOString();
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
         expected.length !== actual.length ||
         !timingSafeEqual(expected, actual)
       )
-        return fail(401, "관리자 키를 확인해 주세요.");
+        return fail(401, "관리자 키를 확인하십시오.");
       return Response.json(
         { events: await recentEvents() },
         { headers: { "Cache-Control": "no-store" } },
@@ -123,7 +123,7 @@ export async function POST(req: Request) {
     }
     if (data.action === "feedback") {
       if (config.store === "off")
-        return fail(503, "의견 저장소가 아직 연결되지 않았어요.");
+        return fail(503, "의견 저장소가 연결되지 않았습니다.");
       const { role, comment, rating, mode } = data;
       await record({
         kind: "feedback",
@@ -153,11 +153,11 @@ export async function POST(req: Request) {
     let plan;
     if (mode === "ai") {
       if (!config.live)
-        return fail(503, "AI 연결을 확인하거나 템플릿으로 작성해 주세요.");
+        return fail(503, "AI 연결을 확인하거나 템플릿으로 작성하십시오.");
       if (!(await reserveGeneration()))
         return fail(
           429,
-          "오늘의 AI 체험 한도를 모두 사용했어요. 템플릿을 이용해 주세요.",
+          "일일 AI 생성 한도에 도달했습니다. 템플릿으로 작성할 수 있습니다.",
         );
       try {
         if (process.env.WORKSPACE_OPENAI_KEY) {
@@ -181,7 +181,7 @@ export async function POST(req: Request) {
       } catch {
         return fail(
           502,
-          "AI 기획서를 받지 못했어요. 다시 시도하거나 템플릿을 이용해 주세요.",
+          "AI 기획서 생성에 실패했습니다. 다시 시도하거나 템플릿으로 작성하십시오.",
         );
       }
     } else plan = template(data.request);
@@ -195,6 +195,9 @@ export async function POST(req: Request) {
     }
     return Response.json({ plan, mode });
   } catch {
-    return fail(503, "저장소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    return fail(
+      503,
+      "저장소에 연결하지 못했습니다. 잠시 후 다시 시도하십시오.",
+    );
   }
 }

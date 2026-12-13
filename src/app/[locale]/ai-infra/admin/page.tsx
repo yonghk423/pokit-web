@@ -27,12 +27,12 @@ export default function Page() {
           />
           POKIT AI Infra
         </Link>
-        <h1 className="mt-12 mb-3 text-[clamp(2rem,5vw,3.5rem)] font-medium tracking-[-0.05em]">
-          사용 현황과 <em className="display-serif-italic">의견</em>
+        <h1 className="mt-12 mb-3 text-[clamp(1.4rem,3vw,2rem)] font-semibold tracking-[-0.04em]">
+          기획서 생성 현황 및 검토 의견
         </h1>
         <p className="mb-10 text-sm text-muted">
-          최근 활동 500건 기준입니다. 작성 횟수는 웹에서 생성에 성공한 건만
-          셉니다.
+          최근 활동 500건을 기준으로 집계합니다. 생성 횟수에는 웹에서 기획서
+          작성이 완료된 건만 포함됩니다.
         </p>
         <Dashboard />
       </div>
