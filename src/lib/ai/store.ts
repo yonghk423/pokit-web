@@ -201,6 +201,46 @@ export async function deliverNotification() {
       : [];
   const pin = pinHash ? readUiPin(pinHash) : null;
   const document = pin ? summary.join("\n") : item.document;
+  const section = (text: string) => ({ type: "section", text: plain(text) });
+  const context = (text: string) => ({ type: "context", elements: [plain(text)] });
+  const pinLink = pin && {
+    type: "section",
+    text: {
+      type: "mrkdwn",
+      text: "<" + site.siteUrl + uiPinPath(pin) +
+        ("page" in pin ? "|운영 웹에서 핀 위치 열기>" : "|Storybook에서 핀 위치 열기>"),
+    },
+  };
+  const documentTitle = summary[0]?.match(/^제목 · (.+)$/)?.[1];
+  const documentFields = ["현재 문제", "개선 요청", "기대 효과"].map(
+    (label, index) => {
+      const prefix = label + " · ";
+      const line = summary[index + 1];
+      const value = line?.startsWith(prefix) ? line.slice(prefix.length) : "";
+      return { label, value };
+    },
+  );
+  const feedbackBlocks = pin && pinLink && documentTitle && summary.length === 4 &&
+    documentFields.every(({ value }) => value.trim()) ? [
+    documentTitle.length <= 150
+      ? { type: "header", text: plain(documentTitle) }
+      : section(documentTitle),
+    context(target + " · " + pin.label + ("page" in pin ? " · " + pin.page : "")),
+    ...documentFields.flatMap(({ label, value }) => [context(label), section(value)]),
+    pinLink,
+    { type: "divider" },
+    context("건의 원문"),
+    section(item.suggestion),
+  ] : [
+    { type: "header", text: plain("POKIT Web · 새 건의") },
+    {
+      type: "section",
+      fields: [plain("대상 · " + target), plain("직군 · " + item.role)],
+    },
+    ...(document ? [section("피드백 문서\n" + document)] : []),
+    ...(pinLink ? [pinLink] : []),
+    section(document ? "건의 원문\n" + item.suggestion : item.suggestion),
+  ];
   const message = await fetch(destination, {
     method: "POST",
     cache: "no-store",
@@ -220,24 +260,7 @@ export async function deliverNotification() {
         "\n<https://www.pokitstory.com/ko/ai-infra/admin|관리자 화면 열기>",
       ...(share && {
         blocks: [
-          { type: "header", text: plain("POKIT Web · 새 건의") },
-          {
-            type: "section",
-            fields: [plain("대상 · " + target), plain("직군 · " + item.role)],
-          },
-          ...(document
-            ? [{ type: "section", text: plain("피드백 문서\n" + document) }]
-            : []),
-          ...(pin ? [{
-            type: "section",
-            text: { type: "mrkdwn", text: "<" + site.siteUrl + uiPinPath(pin) + ("page" in pin ? "|운영 웹에서 핀 위치 열기>" : "|Storybook에서 핀 위치 열기>") },
-          }] : []),
-          {
-            type: "section",
-            text: plain(
-              document ? "건의 원문\n" + item.suggestion : item.suggestion,
-            ),
-          },
+          ...feedbackBlocks,
           {
             type: "section",
             text: {

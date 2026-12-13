@@ -426,7 +426,7 @@ test("Pinned feedback queues only the confirmed AI document and restores its exa
                 text: JSON.stringify({
                   title: "모바일 검색 버튼",
                   problem: "누르기 어렵습니다.",
-                  request: "버튼 높이 확대",
+                  request: "버튼 높이 확대 <!channel>",
                   benefit: "미기재",
                 }),
               },
@@ -495,7 +495,17 @@ test("Pinned feedback queues only the confirmed AI document and restores its exa
     }),
   );
   assert.deepEqual(await result.json(), { delivered: true });
-  assert.match(posted.blocks[2].text.text, /버튼 높이 확대/);
-  assert.ok(posted.blocks[3].text.text.includes(uiPinPath(pin)));
-  assert.equal(posted.blocks[4].text.text.includes(comment), true);
+  assert.deepEqual(posted.blocks[0], {
+    type: "header",
+    text: { type: "plain_text", text: "모바일 검색 버튼", emoji: false },
+  });
+  assert.deepEqual(
+    posted.blocks.slice(2, 8).map((block) => block.elements?.[0].text ?? block.text.text),
+    ["현재 문제", "누르기 어렵습니다.", "개선 요청", "버튼 높이 확대 <!channel>", "기대 효과", "미기재"],
+  );
+  assert.equal(posted.blocks[5].text.type, "plain_text");
+  assert.ok(posted.blocks[8].text.text.includes(uiPinPath(pin)));
+  assert.equal(posted.blocks[9].type, "divider");
+  assert.equal(posted.blocks[10].elements[0].text, "건의 원문");
+  assert.equal(posted.blocks[11].text.text, comment);
 });
