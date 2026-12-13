@@ -36,10 +36,10 @@ export function Dashboard() {
           }
         }}
       >
-        <label className="block text-sm font-bold">
+        <label className="block min-w-0 max-w-md flex-1 text-sm font-semibold">
           관리자 키
           <input
-            className="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3"
+            className="mt-2 block w-full rounded-xl border border-ink/15 bg-white/80 px-4 py-3"
             type="password"
             name="key"
             required
@@ -48,7 +48,7 @@ export function Dashboard() {
         </label>
         <button
           disabled={loading}
-          className="cursor-pointer rounded-xl bg-violet-700 px-5 py-3 text-sm font-semibold text-white"
+          className="cursor-pointer rounded-full bg-ink px-7 py-3 text-sm font-semibold text-white"
         >
           {loading ? "확인 중" : "조회"}
         </button>
@@ -76,11 +76,8 @@ export function Dashboard() {
           "받은 의견": feedback.length,
           "평균 평점 (5점)": mean,
         }).map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-slate-200 bg-white p-5"
-          >
-            <dt className="text-sm text-slate-500">{label}</dt>
+          <div key={label} className="border-t border-ink/15 py-5">
+            <dt className="text-sm text-muted">{label}</dt>
             <dd className="mt-1 text-3xl font-bold">{value}</dd>
           </div>
         ))}
@@ -96,13 +93,10 @@ export function Dashboard() {
       </div>
       {!feedback.length && <p>아직 받은 의견이 없습니다.</p>}
       {feedback.map((e, i) => (
-        <article
-          key={i}
-          className="mb-3 rounded-2xl border border-slate-200 bg-white p-5"
-        >
-          <p className="text-sm text-slate-600">
-            <strong className="text-violet-700">{e.rating}점</strong> · {e.role}{" "}
-            · {e.mode === "shared" ? "공유 문서" : modes[e.mode]} ·{" "}
+        <article key={i} className="mb-3 border-t border-ink/15 py-5">
+          <p className="text-sm text-muted">
+            <strong className="text-green">{e.rating}점</strong> · {e.role} ·{" "}
+            {e.mode === "shared" ? "공유 문서" : modes[e.mode]} ·{" "}
             {new Date(e.created_at).toLocaleString("ko-KR", {
               timeZone: "Asia/Seoul",
             })}

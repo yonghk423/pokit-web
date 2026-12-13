@@ -13,9 +13,22 @@ import {
   type Mode,
 } from "@/lib/ai/brief";
 import { readShare, shareHash } from "@/lib/ai/share";
-import { Icon, Logo } from "./artwork";
+import Image from "next/image";
+import Link from "next/link";
+import { DisplayHeading } from "@/components/display-heading";
+import { cn, monoContainer } from "@/lib/cn";
+import { coverImageUrl } from "@/sanity/image";
+import { Icon } from "./artwork";
 import { Preview } from "./preview";
 import s from "./workspace.module.css";
+
+// Published POKIT magazine covers. A shared document can never specify an image URL.
+const photos = {
+  bookmark: "image-d49ee92fab82a319cb27dda6f3955c12d8ad056c-1600x1067-jpg",
+  search: "image-b7afb827814bbf229456f9fe8af99edcb8fe928d-1600x1068-jpg",
+  calendar: "image-45967a56123ad99d987514edf11ed14b68c84714-1600x1071-jpg",
+  draft: "image-5c714fb61380e2c821cdad6730fa8d663dd05f1b-1600x2400-jpg",
+};
 
 const dialogs = {
   help: "사용 가이드",
@@ -61,11 +74,7 @@ function Feedback({
     return (
       <p>
         웹 의견함을 준비 중이에요.{" "}
-        <a
-          href={
-            "mailto:" + site.supportEmail + "?subject=POKIT%20AI%20Infra"
-          }
-        >
+        <a href={"mailto:" + site.supportEmail + "?subject=POKIT%20AI%20Infra"}>
           이메일로 의견 보내기
         </a>
       </p>
@@ -150,12 +159,19 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
   const [error, setError] = useState("");
   const [dialogError, setDialogError] = useState("");
   const [shared, setShared] = useState("");
+  const [failedCover, setFailedCover] = useState<string | null>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const result = useRef<HTMLElement>(null);
   const { plan, mode } = doc;
   const readonly = mode === "shared";
   const selected = examples.find((ex) => ex.request === request.trim());
+  const sample = examples.find((ex) => ex.plan.title === plan.title);
+  const cover = coverImageUrl(
+    { asset: { _ref: photos[sample?.icon ?? "draft"] } },
+    1500,
+    750,
+  );
   useEffect(() => {
     function load() {
       if (!window.location.hash.startsWith("#brief=")) return;
@@ -192,8 +208,13 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
     setError("");
     setNotice("기획서를 준비했어요.");
     result.current?.focus({ preventScroll: true });
-    if (window.matchMedia("(max-width: 840px)").matches)
+    const top = result.current?.getBoundingClientRect().top;
+    if (
+      top !== undefined &&
+      (top < 60 || window.matchMedia("(max-width: 900px)").matches)
+    ) {
       result.current?.scrollIntoView({ block: "start" });
+    }
   }
   async function generate(useTemplate: boolean) {
     setPending(true);
@@ -230,36 +251,48 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
   return (
     <div className={s.workspace}>
       <header className={s.header}>
-        <div className={s.bar}>
-          <button className={s.brand} onClick={() => location.assign("/ko/ai-infra")}>
-            <Logo />
-            <strong>POKIT</strong>
-            <span>AI Infra</span>
-          </button>
+        <div className={cn(monoContainer, s.bar)}>
+          <div className={s.brand}>
+            <Link href="/ko" aria-label="POKIT 홈">
+              <Image
+                src="/icon.png"
+                alt=""
+                width={32}
+                height={32}
+                loading="eager"
+              />
+              {site.name}
+            </Link>
+            <span aria-hidden="true">/</span>
+            {readonly ? (
+              <button onClick={() => location.assign("/ko/ai-infra")}>
+                AI Infra
+              </button>
+            ) : (
+              <span aria-current="page">AI Infra</span>
+            )}
+          </div>
           <div className={s.tools}>
-            <button onClick={() => open("help")}>
-              <Icon name="help" />
-              <span>사용 가이드</span>
-            </button>
-            <button onClick={() => open("feedback")}>
-              <Icon name="feedback" />
-              <span>의견 보내기</span>
-            </button>
+            <button onClick={() => open("help")}>사용 가이드</button>
+            <button onClick={() => open("feedback")}>의견 보내기</button>
           </div>
         </div>
       </header>
-      <main className={s.main}>
-        <div className={s.intro}>
-          <h1>{readonly ? "공유받은 기획서" : "기능 기획서 만들기"}</h1>
-          <p>
-            {readonly
-              ? "링크에 담긴 사용자 작성 문서예요. 내용을 검토하고 의견을 남겨 주세요."
-              : "아이디어를 입력하면 POKIT 웹 디자인 시스템에 맞춰 기획서와 화면 흐름, QA 항목을 정리해요."}
-          </p>
-        </div>
+      <main className={cn(monoContainer, s.main)}>
         <div className={readonly ? s.single : s.columns}>
           {!readonly && (
             <aside className={s.aside}>
+              <div className={s.intro}>
+                <DisplayHeading
+                  line1="아이디어를"
+                  accent="기획서로."
+                  className="text-[clamp(2.45rem,4.8vw,4.75rem)]"
+                />
+                <p>
+                  필요한 기능을 적으면 POKIT 웹 디자인 시스템에 맞춰 화면 흐름과
+                  QA 체크리스트까지 정리해요.
+                </p>
+              </div>
               <form
                 className={s.editor}
                 onSubmit={(e) => {
@@ -268,10 +301,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                 }}
               >
                 <div className={s.heading}>
-                  <h2>
-                    <Icon name="pen" size={21} />
-                    요구사항
-                  </h2>
+                  <label htmlFor="idea">어떤 기능이 필요한가요?</label>
                   <button
                     type="button"
                     disabled={pending}
@@ -281,18 +311,17 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                       input.current?.focus();
                     }}
                   >
-                    <Icon name="reset" size={15} />
+                    <Icon name="reset" size={14} />
                     초기화
                   </button>
                 </div>
-                <label htmlFor="idea">어떤 기능이 필요한가요?</label>
                 <div className={s.field}>
                   <textarea
                     id="idea"
                     ref={input}
                     disabled={pending}
                     maxLength={800}
-                    rows={6}
+                    rows={4}
                     placeholder="누가 어떤 상황에서 무엇을 하고 싶은지 적어 주세요."
                     value={request}
                     onChange={(e) => {
@@ -313,57 +342,52 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                       onClick={() => {
                         setRequest(ex.request);
                         setError("");
+                        if (mode === "sample" && sample !== ex) {
+                          setDoc({ plan: ex.plan, mode: "sample" });
+                          setRevision((r) => r + 1);
+                        }
                       }}
                     >
-                      <Icon name={ex.icon} size={14} />
                       {ex.name}
                     </button>
                   ))}
                 </div>
-                <div className={s.divider} />
-                <div className={s.method}>
-                  <Icon name="layers" size={19} />
-                  <div>
-                    <strong>POKIT 웹 디자인 시스템</strong>
-                    <p>매거진 컴포넌트 7개와 색상 기준 반영</p>
-                  </div>
-                </div>
-                <button
-                  className={s.primary}
-                  disabled={pending || request.trim().length < 3}
-                >
-                  <Icon name="sparkle" size={19} />
-                  {pending
-                    ? "기획서 작성 중…"
-                    : live
-                      ? "AI 기획서 만들기"
-                      : "기획서 만들기"}
-                </button>
-                <p className={s.note}>
-                  <Icon name="info" size={15} />
-                  {live
-                    ? "요청을 OpenAI로 보내요. 개인정보와 기밀은 제외하세요."
-                    : "데모 모드 · AI 연결 전에는 템플릿으로 작성해요."}
-                </p>
-                {live && (
+                <div className={s.submit}>
                   <button
-                    type="button"
-                    className={s.secondary}
+                    className={s.primary}
                     disabled={pending || request.trim().length < 3}
-                    onClick={() => generate(true)}
                   >
-                    템플릿으로 작성
+                    {pending
+                      ? "기획서 작성 중…"
+                      : live
+                        ? "AI 기획서 만들기"
+                        : "기획서 만들기"}
+                    <Icon name="arrow" />
                   </button>
-                )}
+                  {live && (
+                    <button
+                      type="button"
+                      className={s.template}
+                      disabled={pending || request.trim().length < 3}
+                      onClick={() => generate(true)}
+                    >
+                      템플릿으로 작성
+                    </button>
+                  )}
+                </div>
+                <p className={s.note}>
+                  {live
+                    ? "AI 작성 시 요청을 OpenAI로 보내요. 개인정보와 기밀은 제외해 주세요."
+                    : "데모에서는 템플릿으로 기획서를 작성해요."}
+                </p>
               </form>
               <button
                 className={s.codex}
                 disabled={pending}
                 onClick={() => open("codex")}
               >
-                <Icon name="sparkle" size={17} />
                 Codex에서 작성한 기획서 가져오기
-                <Icon name="next" size={15} />
+                <span aria-hidden="true">↗</span>
               </button>
             </aside>
           )}
@@ -374,11 +398,29 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
             aria-label="기획서 미리보기"
             aria-busy={pending}
           >
+            {cover && cover !== failedCover && (
+              <div className={s.cover}>
+                <Image
+                  key={cover}
+                  onError={() => setFailedCover(cover)}
+                  src={cover}
+                  alt=""
+                  fill
+                  loading="eager"
+                  unoptimized
+                  className="object-cover"
+                />
+              </div>
+            )}
             <div className={s.heading}>
-              <h2>
-                미리보기{" "}
-                <small>{mode === "shared" ? "공유 문서" : modes[mode]}</small>
-              </h2>
+              <p className={s.byline}>
+                {readonly ? "공유받은 기획서" : modes[mode]}
+                {mode === "sample" && sample && (
+                  <span>
+                    0{examples.indexOf(sample) + 1} / 0{examples.length}
+                  </span>
+                )}
+              </p>
               <div className={s.actions}>
                 <button
                   title="전체 복사"
@@ -395,16 +437,27 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                   <Icon name="download" />
                 </button>
                 <button onClick={() => open("share")}>
-                  <Icon name="share" size={16} />
                   공유
+                  <span aria-hidden="true">↗</span>
                 </button>
               </div>
             </div>
+            {readonly ? (
+              <h1 className={s.title}>{plan.title}</h1>
+            ) : (
+              <h2 className={s.title} aria-live="polite">
+                {plan.title}
+              </h2>
+            )}
+            {readonly && (
+              <p className={s.note}>
+                링크로 공유받은 문서예요. 의견은 POKIT 운영자에게 전달돼요.
+              </p>
+            )}
             <Preview plan={plan} key={revision} />
             <div className={s.bottom}>
-              <span>기획서가 도움이 됐나요?</span>
-              <button onClick={() => open("feedback")}>
-                <Icon name="feedback" size={16} />
+              <span>이 기획서가 도움이 됐나요?</span>
+              <button className="button-pill" onClick={() => open("feedback")}>
                 의견 보내기
               </button>
             </div>

@@ -2,26 +2,14 @@ import { useState } from "react";
 import type { Brief } from "@/lib/ai/brief";
 import { catalog, tokens } from "@/lib/ai/catalog";
 import { SectionHeading } from "@/components/section-heading";
-import { Cover, Icon } from "./artwork";
+import { Icon } from "./artwork";
 import s from "./workspace.module.css";
 
-const tabs = [
-  ["기획서", "file"],
-  ["화면 구성", "screen"],
-  ["디자인 시스템", "layers"],
-  ["QA 체크리스트", "check"],
-] as const;
+const tabs = ["기획서", "화면 구성", "디자인 시스템", "QA 체크리스트"];
 
 function Overview({ plan }: { plan: Brief }) {
   return (
-    <div className={s.overview}>
-      <div className={s.cover}>
-        <div>
-          <small>PRODUCT BRIEF</small>
-          <h3>{plan.title}</h3>
-        </div>
-        <Cover />
-      </div>
+    <>
       {[
         ["기획 배경과 목표", plan.goal],
         ["주요 사용자", plan.audience],
@@ -29,10 +17,10 @@ function Overview({ plan }: { plan: Brief }) {
         ["동작 규칙", plan.rules],
       ].map(([title, rows], i) => (
         <section key={i} className={s.section}>
-          <h4>
+          <h3>
             <b>0{i + 1}</b>
             {title}
-          </h4>
+          </h3>
           {Array.isArray(rows) ? (
             <ul>
               {rows.map((row, j) => (
@@ -44,7 +32,7 @@ function Overview({ plan }: { plan: Brief }) {
           )}
         </section>
       ))}
-    </div>
+    </>
   );
 }
 
@@ -140,7 +128,11 @@ function Checklist({ plan }: { plan: Brief }) {
       <h3>QA 체크리스트</h3>
       <p>검토한 항목을 표시하세요. 체크 상태는 이 화면에서만 유지돼요.</p>
       <div className={s.progress}>
-        <progress value={checked.length} max={plan.qa.length} />{" "}
+        <progress
+          aria-label="QA 검토 진행률"
+          value={checked.length}
+          max={plan.qa.length}
+        />{" "}
         {checked.length} / {plan.qa.length}
       </div>
       {plan.qa.map((row, i) => (
@@ -168,13 +160,12 @@ export function Preview({ plan }: { plan: Brief }) {
   return (
     <>
       <nav className={s.tabs} aria-label="문서 구성">
-        {tabs.map(([label, icon], i) => (
+        {tabs.map((label, i) => (
           <button
             key={label}
             onClick={() => setTab(i)}
             aria-pressed={tab === i}
           >
-            <Icon name={icon} size={16} />
             {label}
           </button>
         ))}
@@ -183,7 +174,7 @@ export function Preview({ plan }: { plan: Brief }) {
         {[Overview, Flow, Design, Checklist].map((Panel, i) => (
           <div
             key={i}
-            hidden={tab !== i}
+            data-active={tab === i}
             className={i === 1 ? s.noPrint : s.print}
           >
             <Panel plan={plan} />

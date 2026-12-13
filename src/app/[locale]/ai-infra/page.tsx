@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import { workspaceConfig } from "@/lib/ai/store";
 import { Workspace } from "./workspace";
 
@@ -10,16 +9,10 @@ export const metadata: Metadata = {
   other: {},
   robots: { index: false, follow: false },
 };
-const pretendard = localFont({
-  src: "../../../fonts/PretendardVariable.woff2",
-  weight: "100 900",
-  display: "swap",
-});
-
 export default function Page() {
   const { live, store } = workspaceConfig();
   return (
-    <div lang="ko" className={pretendard.className}>
+    <div lang="ko">
       <Workspace live={live} store={store} />
     </div>
   );
