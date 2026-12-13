@@ -39,7 +39,7 @@ export const guideCopy: Record<Locale, GuideCopy> = {
     answers: {
       find: "검색창에 제목이나 저자 이름을 적어 보세요. 아직 마음에 둔 책이 없다면 검색창 아래에서 끌리는 주제를 하나 골라 보세요.",
       save: "책 저장은 Daylight 앱에서 할 수 있어요. ‘책 추가’를 누르고 제목을 검색해 내 서재에 담아 보세요.",
-      log: "Daylight Pro에서 책을 고르고 ‘독서 기록’을 열어 보세요. 날짜를 누르면 읽은 쪽수와 한 줄 메모를 남길 수 있어요.",
+      log: "독서 기록은 Daylight Pro에서 이용할 수 있는 유료 기능이에요. 서재에서 책을 고르고 ‘독서 기록’을 열어 보세요. 날짜를 누르면 읽은 쪽수와 한 줄 메모를 남길 수 있어요.",
       daylight:
         "사진과 글로 하루를 남기는 일기 앱이에요. 내 서재에 책을 모으고 짧은 감상평도 적을 수 있어요.",
     },
@@ -64,7 +64,7 @@ export const guideCopy: Record<Locale, GuideCopy> = {
     answers: {
       find: "Search by title or author. If you’re still deciding what to read, pick a topic below the search bar and browse the books that come up.",
       save: "You can browse books here on the web. To save one for later, open Daylight, tap “Add book” and search for the title to add it to your library.",
-      log: "In Daylight Pro, pick a book in your library and open its reading log. Choose the date you read to save your page number and a note about a favorite passage.",
+      log: "The reading log is a paid feature of Daylight Pro. Pick a book in your library and open its reading log. Choose the date you read to save your page number and a note about a favorite passage.",
       daylight:
         "Daylight is a diary for your photos and stories. You can also keep a personal bookshelf and write a short review of each book you read.",
     },
@@ -89,7 +89,7 @@ export const guideCopy: Record<Locale, GuideCopy> = {
     answers: {
       find: "タイトルや著者名で検索できます。読む本がまだ決まっていなければ、検索欄の下から気になるテーマを選んでみてください。",
       save: "ウェブでは本を探せます。あとで読みたい本は、Daylightアプリで「本を追加」を押してタイトルを検索し、自分の本棚に入れておきましょう。",
-      log: "Daylight Proの本棚で本を選び、「読書記録」を開きます。読んだ日を選ぶと、読み進めたページと心に残った一節をメモできます。",
+      log: "読書記録はDaylight Proの有料機能です。本棚で本を選び、「読書記録」を開きます。読んだ日を選ぶと、読み進めたページと心に残った一節をメモできます。",
       daylight:
         "写真と言葉で一日を残す日記アプリです。自分の本棚に本を集めたり、読み終えた本の感想を書いたりできます。",
     },
@@ -114,7 +114,7 @@ export const guideCopy: Record<Locale, GuideCopy> = {
     answers: {
       find: "在搜尋欄輸入書名或作者姓名。還沒決定要讀哪本書的話，可以從搜尋欄下方挑一個感興趣的主題逛逛。",
       save: "網頁版可以瀏覽書籍。想留著之後讀的話，請在 Daylight App 點「新增書」，搜尋書名後加入自己的書櫃。",
-      log: "在 Daylight Pro 的書櫃選一本書，開啟「閱讀紀錄」。選擇閱讀日期，就能記下讀到哪一頁，順手寫下喜歡的句子。",
+      log: "「閱讀紀錄」是 Daylight Pro 的付費功能。請在書櫃選一本書，開啟「閱讀紀錄」。選擇閱讀日期，就能記下讀到哪一頁，順手寫下喜歡的句子。",
       daylight:
         "Daylight 是一款用照片和文字記錄日常的日記 App。你也可以在自己的書櫃裡收藏書籍，寫下讀後感想。",
     },
