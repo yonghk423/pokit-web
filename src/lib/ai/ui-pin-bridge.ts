@@ -1,11 +1,14 @@
 import { uiPinSchema, type UiPin } from "./ui-pin";
 
-function labelFor(element: Element) {
+function labelFor(element: Element, legacy = false) {
+  const heading = legacy ? null : element.querySelector("h1,h2,h3,h4,h5,h6");
   return (
     (
+      (!legacy && element.getAttribute("data-pokit-pin-label")) ||
       element.getAttribute("aria-label") ||
       element.getAttribute("alt") ||
       element.getAttribute("placeholder") ||
+      heading?.textContent ||
       element.textContent ||
       element.localName
     )
@@ -34,6 +37,7 @@ export function connectUiPins(surface: "site" | "storybook") {
   let pin: UiPin | null = null;
   let target: Element | null = null;
   let marker: HTMLDivElement | null = null;
+  let outline: HTMLDivElement | null = null;
   const root = () =>
     surface === "site"
       ? document.body
@@ -52,6 +56,8 @@ export function connectUiPins(surface: "site" | "storybook") {
   function clearMarker() {
     marker?.remove();
     marker = null;
+    outline?.remove();
+    outline = null;
     target = null;
   }
 
@@ -62,21 +68,13 @@ export function connectUiPins(surface: "site" | "storybook") {
       marker = document.createElement("div");
       marker.dataset.pokitPinMarker = "true";
       marker.setAttribute("aria-hidden", "true");
-      marker.textContent = "1";
-      Object.assign(marker.style, {
-        position: "fixed",
-        pointerEvents: "none",
-        zIndex: "2147483647",
-        padding: "0 7px",
-        minHeight: "24px",
-        border: "2px solid #fff",
-        borderRadius: "999px",
-        background: "#174d50",
-        color: "#fff",
-        boxShadow: "0 0 0 2px #174d50",
-        font: "bold 14px/21px system-ui",
-      });
-      document.body.append(marker);
+      marker.className = "button-pill";
+      const dot = document.createElement("span");
+      marker.append(dot, document.createTextNode("1"));
+      outline = document.createElement("div");
+      outline.dataset.pokitPinOutline = "true";
+      outline.setAttribute("aria-hidden", "true");
+      document.body.append(outline, marker);
     }
     marker.hidden =
       !rect.width ||
@@ -87,7 +85,19 @@ export function connectUiPins(surface: "site" | "storybook") {
       rect.left >= innerWidth;
     marker.style.top = Math.min(innerHeight - 25, Math.max(2, rect.top)) + "px";
     marker.style.left =
-      Math.min(innerWidth - 25, Math.max(2, rect.right - 12)) + "px";
+      Math.min(
+        innerWidth - marker.offsetWidth - 4,
+        Math.max(4, rect.right - 12),
+      ) + "px";
+    if (outline) {
+      outline.hidden = marker.hidden;
+      Object.assign(outline.style, {
+        top: rect.top + "px",
+        left: rect.left + "px",
+        width: rect.width + "px",
+        height: rect.height + "px",
+      });
+    }
   }
 
   function setSelecting(value: boolean) {
@@ -102,12 +112,13 @@ export function connectUiPins(surface: "site" | "storybook") {
     for (const index of pin.path)
       element = element?.children.item(index) ?? null;
     const { tag, label } = pin;
-    if (!element || element.localName !== tag || labelFor(element) !== label) {
+    const matches = (candidate: Element) =>
+      labelFor(candidate) === label || labelFor(candidate, true) === label;
+    if (!element || element.localName !== tag || !matches(element)) {
       const matching = Array.from(
         container?.getElementsByTagName(tag) ?? [],
       ).filter(
-        (candidate) =>
-          labelFor(candidate) === label && candidate.getClientRects().length,
+        (candidate) => matches(candidate) && candidate.getClientRects().length,
       );
       element = matching.length === 1 ? matching[0] : null;
     }
@@ -119,7 +130,7 @@ export function connectUiPins(surface: "site" | "storybook") {
     target = element;
     element.scrollIntoView({ block: "center", inline: "nearest" });
     draw();
-    send("restored");
+    send("restored", element.getBoundingClientRect().right);
   }
 
   function pick(event: MouseEvent | KeyboardEvent) {

@@ -93,6 +93,7 @@ function FeedCard({
   return (
     <a
       href={articlePath(locale, article.slug)}
+      data-pokit-pin-label={headline}
       className="group/feed relative block w-full cursor-pointer overflow-visible border-0 bg-transparent p-0 text-left"
       onClick={(event) =>
         openPreviewFromElement(preview, article, event, imageUrl)

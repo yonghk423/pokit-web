@@ -37,6 +37,19 @@ try {
   const home = canvas.getByRole("heading", { level: 1, name: /일상 루틴과 웰니스/ });
   await home.waitFor();
   assert.match(await home.innerText(), /일상 루틴과 웰니스/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const workspace = page.locator("[data-layout]");
+  const columns = () => workspace.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  assert.equal(await columns(), 1);
+  await page.getByRole("button", { name: "오른쪽", exact: true }).click();
+  assert.equal(await columns(), 2);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "오른쪽", exact: true, pressed: true }).waitFor();
+  assert.equal(await columns(), 2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await columns(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "모든 이야기", exact: true }).click();
   await canvas
     .getByRole("heading", { name: "모든 이야기", exact: true })
@@ -51,6 +64,7 @@ try {
   await page.getByRole("button", { name: "요소 선택 취소" }).waitFor();
   await canvas.getByRole("button", { name: "검색", exact: true }).click();
   await canvas.locator("[data-pokit-pin-marker]").waitFor();
+  await canvas.locator("[data-pokit-pin-outline]").waitFor();
   const share = await page.getByRole("link", { name: /핀 링크 열기/ }).getAttribute("href");
   const reviewer = await context.newPage();
   await reviewer.goto(share, { waitUntil: "domcontentloaded" });

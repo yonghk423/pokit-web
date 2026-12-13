@@ -2,14 +2,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { PillButton } from "@/components/pill-button";
-import {
-  describePin,
-  readUiPin,
-  uiPinPath,
-  uiPinSchema,
-  type UiPin,
-} from "@/lib/ai/ui-pin";
+import { PillButton, PillLink } from "@/components/pill-button";
+import { readUiPin, uiPinPath, uiPinSchema, type UiPin } from "@/lib/ai/ui-pin";
+
+import styles from "./ui-feedback.module.css";
 
 type Draft = {
   document: string;
@@ -32,11 +28,12 @@ function serverHash() {
   return "";
 }
 const reviewThemeKey = "pokit-ai-infra-theme";
-function subscribeTheme(callback: () => void) {
-  window.addEventListener("pokit-review-theme", callback);
+const reviewLayoutKey = "pokit-ai-infra-layout";
+function subscribePreferences(callback: () => void) {
+  window.addEventListener("pokit-review-preference", callback);
   window.addEventListener("storage", callback);
   return () => {
-    window.removeEventListener("pokit-review-theme", callback);
+    window.removeEventListener("pokit-review-preference", callback);
     window.removeEventListener("storage", callback);
   };
 }
@@ -47,15 +44,34 @@ function lightTheme() {
   return false;
 }
 
+function readLayout() {
+  return localStorage.getItem(reviewLayoutKey) === "right";
+}
+
+function savePreference(key: string, value: string) {
+  localStorage.setItem(key, value);
+  window.dispatchEvent(new Event("pokit-review-preference"));
+}
+
 export function UiFeedback() {
   const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
-  const dark = useSyncExternalStore(subscribeTheme, readTheme, lightTheme);
+  const dark = useSyncExternalStore(
+    subscribePreferences,
+    readTheme,
+    lightTheme,
+  );
+  const right = useSyncExternalStore(
+    subscribePreferences,
+    readLayout,
+    lightTheme,
+  );
   const shared = readUiPin(hash);
   const iframe = useRef<HTMLIFrameElement>(null);
+  const frameBounds = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const confirmation = useRef<HTMLHeadingElement>(null);
   const inFlight = useRef(false);
-  const currentStory = useRef<unknown>(null);
+  const [activePage, setActivePage] = useState<string | null>(null);
   const [selected, setSelected] = useState<UiPin | null>(null);
   const [comment, setComment] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -113,8 +129,11 @@ export function UiFeedback() {
       switch (event.data.type) {
         case "ready":
           setReady(true);
-          if (event.data.value !== currentStory.current) {
-            currentStory.current = event.data.value;
+          if (
+            typeof event.data.value === "string" &&
+            event.data.value !== activePage
+          ) {
+            setActivePage(event.data.value);
             setSelecting(false);
           }
           if (
@@ -124,6 +143,14 @@ export function UiFeedback() {
             command("restore", pin);
           break;
         case "restored":
+          if (typeof event.data.value === "number" && frameBounds.current) {
+            const frame = frameBounds.current;
+            if (event.data.value > frame.scrollLeft + frame.clientWidth - 32)
+              frame.scrollLeft = Math.max(
+                0,
+                event.data.value - frame.clientWidth / 2,
+              );
+          }
           setStatus("공유한 요소에 핀을 표시했어요.");
           break;
         case "missing":
@@ -157,7 +184,7 @@ export function UiFeedback() {
           if (!result.success) return;
           setSelecting(false);
           setSelected(result.data);
-          setStatus("핀을 찍었어요. 개선 의견을 적어 주세요.");
+          setStatus("");
           input.current?.focus();
           break;
         }
@@ -246,175 +273,222 @@ export function UiFeedback() {
     <main
       lang="ko"
       data-theme={dark ? "dark" : "light"}
-      className="flex min-h-dvh flex-col gap-3 bg-[color-mix(in_srgb,var(--color-brand)_30%,var(--color-paper))] p-3 text-ink data-[theme=dark]:bg-[#1b1d25] data-[theme=dark]:text-[#edf0f6] sm:p-5"
+      className={styles.page}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <PillButton disabled={locked} onClick={() => openPage("/ko")}>
-            메인 화면
-          </PillButton>
-          <PillButton
-            disabled={locked}
-            onClick={() => openPage("/ko/articles")}
-          >
-            모든 이야기
-          </PillButton>
-          <PillButton
-            aria-pressed={selecting}
-            disabled={locked || !ready}
-            onClick={() => {
-              const sent = command(selecting ? "cancel" : "select");
-              setSelecting(false);
-              if (!sent)
-                setStatus(
-                  "웹 화면을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.",
-                );
-              if (selecting) setStatus("요소 선택을 취소했어요.");
-            }}
-          >
-            {selecting ? "요소 선택 취소" : "UI 선택"}
-          </PillButton>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {!shared && pin && (
-            <a
-              className="underline underline-offset-4"
-              href={uiPinPath(pin)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              핀 링크 열기 ↗
-            </a>
-          )}
-          <PillButton
-            onClick={() => {
-              localStorage.setItem(reviewThemeKey, dark ? "light" : "dark");
-              window.dispatchEvent(new Event("pokit-review-theme"));
-            }}
-          >
-            {dark ? "라이트 모드" : "다크 모드"}
-          </PillButton>
-        </div>
-      </header>
-      <div
-        className="mx-auto w-full overflow-x-auto rounded-xl ring-1 ring-green/25"
-        style={shared ? { maxWidth: shared.width } : undefined}
-      >
-        <iframe
-          key={navigation.version}
-          ref={iframe}
-          title={storyQuery ? "POKIT Web Storybook" : "POKIT 운영 웹"}
-          src={storyQuery ? "/storybook/iframe.html?" + storyQuery : pageUrl}
-          className="mx-auto block h-[60dvh] min-h-80 w-full border-0"
-          style={shared ? { width: shared.width } : undefined}
-          onLoad={() => {
-            if (shared) command("restore", shared);
-          }}
-        />
-      </div>
-      <form onSubmit={onSubmit} className="grid gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <label
-            className="text-sm font-semibold"
-            htmlFor="ui-feedback-comment"
-          >
-            건의 내용
-          </label>
-          {pin && (
-            <span className="rounded-full border border-green/30 bg-brand-soft/60 px-2.5 py-1 text-xs text-green">
-              핀 1 · {describePin(pin)}
-            </span>
-          )}
-        </div>
-        <textarea
-          id="ui-feedback-comment"
-          ref={input}
-          value={comment}
-          maxLength={500}
-          readOnly={locked}
-          onChange={(event) => setComment(event.target.value)}
-          onKeyDown={onEnter}
-          aria-describedby="ui-feedback-help"
-          className="min-h-24 w-full resize-y rounded-xl border border-green/35 bg-brand-soft/40 px-4 py-3 text-base leading-7 text-inherit focus-visible:outline-2 focus-visible:outline-green in-data-[theme=dark]:border-[#5a6071] in-data-[theme=dark]:bg-[#262934] in-data-[theme=dark]:focus-visible:outline-brand"
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p
-            id="ui-feedback-help"
-            className="text-sm text-muted in-data-[theme=dark]:text-[#c8ccdb]"
-          >
-            UI를 선택한 뒤 Enter로 정리 · Shift+Enter로 줄바꿈
-          </p>
-          <PillButton
-            type="submit"
-            disabled={!pin || !comment.trim() || locked}
-          >
-            {busy === "draft" ? "정리 중…" : "문서로 정리"}
-          </PillButton>
-        </div>
-      </form>
-      <p
-        role="status"
-        className="text-sm text-green in-data-[theme=dark]:text-brand-soft"
-      >
-        {status}
-      </p>
-      {draft && (
-        <section
-          className="grid gap-3 rounded-xl border border-green/30 bg-brand-soft/40 p-4 in-data-[theme=dark]:border-[#5a6071] in-data-[theme=dark]:bg-[#262934]"
-          aria-labelledby="ui-confirmation"
-        >
-          <h2
-            id="ui-confirmation"
-            ref={confirmation}
-            tabIndex={-1}
-            className="font-semibold"
-          >
-            {draft.canSend
-              ? "이 피드백 문서를 Slack으로 보낼까요?"
-              : "피드백 문서 미리보기"}
-          </h2>
-          <div className="whitespace-pre-wrap break-words text-sm leading-7">
-            {draft.document}
+      <div className={styles.shell}>
+        <header className={styles.masthead}>
+          <div>
+            <p className={"label-caps " + styles.kicker}>POKIT Web</p>
+            <h1>웹 피드백</h1>
           </div>
-          {pin && (
-            <a
-              className="w-fit text-sm text-green underline underline-offset-4 in-data-[theme=dark]:text-brand-soft"
-              href={uiPinPath(pin)}
-              target="_blank"
-              rel="noreferrer"
+          <div className={styles.preferences}>
+            <div
+              className={styles.layoutChoice}
+              role="group"
+              aria-label="문서 위치"
             >
-              전송할 핀 위치 확인 ↗
-            </a>
-          )}
-          <p className="text-sm text-muted in-data-[theme=dark]:text-[#c8ccdb]">
-            {draft.canSend
-              ? "정리본, 의견 원문, 핀 링크가 공개 Slack 채널 #pokit-web-feedback에 전달됩니다."
-              : draft.formatted
-                ? "이 환경에는 Slack 전송 설정이 필요해요."
-                : "로컬 미리보기예요. AI와 Slack 키를 연결하면 전체 흐름을 사용할 수 있어요."}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <PillButton
-              disabled={Boolean(busy)}
-              onClick={() => {
-                setDraft(null);
-                setStatus("");
-                input.current?.focus();
-              }}
-            >
-              의견 다시 편집
-            </PillButton>
-            {draft.canSend && (
+              <span className="label-caps">문서 위치</span>
               <PillButton
-                disabled={Boolean(busy)}
-                onClick={() => void submit("ui-send")}
+                className={styles.option}
+                aria-pressed={!right}
+                onClick={() => savePreference(reviewLayoutKey, "below")}
               >
-                {busy === "send" ? "등록 중…" : "Slack으로 보내기"}
+                아래
               </PillButton>
+              <PillButton
+                className={styles.option}
+                aria-pressed={right}
+                onClick={() => savePreference(reviewLayoutKey, "right")}
+              >
+                오른쪽
+              </PillButton>
+            </div>
+            <PillButton
+              className={styles.action}
+              onClick={() =>
+                savePreference(reviewThemeKey, dark ? "light" : "dark")
+              }
+            >
+              {dark ? "라이트 모드" : "다크 모드"}
+            </PillButton>
+          </div>
+        </header>
+
+        <div
+          className={styles.workspace}
+          data-layout={right ? "right" : "below"}
+        >
+          <section className={styles.viewer} aria-label="운영 화면 검토">
+            <div className={styles.toolbar}>
+              <nav aria-label="검토 화면" className={styles.navigation}>
+                <PillButton
+                  className={styles.option}
+                  disabled={locked}
+                  aria-pressed={(ready ? activePage : pageUrl) === "/ko"}
+                  onClick={() => openPage("/ko")}
+                >
+                  메인 화면
+                </PillButton>
+                <PillButton
+                  className={styles.option}
+                  disabled={locked}
+                  aria-pressed={
+                    (ready ? activePage : pageUrl) === "/ko/articles"
+                  }
+                  onClick={() => openPage("/ko/articles")}
+                >
+                  모든 이야기
+                </PillButton>
+              </nav>
+              <PillButton
+                className={styles.option}
+                aria-pressed={selecting}
+                disabled={locked || !ready}
+                onClick={() => {
+                  const sent = command(selecting ? "cancel" : "select");
+                  setSelecting(false);
+                  if (!sent)
+                    setStatus(
+                      "웹 화면을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.",
+                    );
+                  if (selecting) setStatus("요소 선택을 취소했어요.");
+                }}
+              >
+                {selecting ? "요소 선택 취소" : "UI 선택"}
+              </PillButton>
+            </div>
+            <div
+              ref={frameBounds}
+              className={styles.frame}
+              style={shared ? { maxWidth: shared.width } : undefined}
+            >
+              <iframe
+                key={navigation.version}
+                ref={iframe}
+                title={storyQuery ? "POKIT Web Storybook" : "POKIT 운영 웹"}
+                src={
+                  storyQuery ? "/storybook/iframe.html?" + storyQuery : pageUrl
+                }
+                style={shared ? { width: shared.width } : undefined}
+                onLoad={() => {
+                  if (shared) command("restore", shared);
+                }}
+              />
+            </div>
+          </section>
+
+          <div className={styles.panel}>
+            <form onSubmit={onSubmit} className={styles.compose}>
+              <h2>
+                <label htmlFor="ui-feedback-comment">건의 내용</label>
+              </h2>
+              {pin && (
+                <div className={styles.selection}>
+                  <span aria-hidden="true" className={styles.pinNumber}>
+                    1
+                  </span>
+                  <div className={styles.pinDetails}>
+                    <p title={pin.label}>{pin.label}</p>
+                    <small>
+                      {"page" in pin ? pin.page + " · " : ""}
+                      {pin.width}px
+                    </small>
+                  </div>
+                  {!shared && (
+                    <PillLink
+                      className={styles.action}
+                      href={uiPinPath(pin)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      핀 링크 열기
+                    </PillLink>
+                  )}
+                </div>
+              )}
+              <textarea
+                id="ui-feedback-comment"
+                ref={input}
+                value={comment}
+                maxLength={500}
+                readOnly={locked}
+                onChange={(event) => setComment(event.target.value)}
+                onKeyDown={onEnter}
+                aria-describedby="ui-feedback-help"
+              />
+              <div className={styles.formActions}>
+                <p id="ui-feedback-help">
+                  {pin
+                    ? "Enter로 정리 · Shift+Enter로 줄바꿈"
+                    : "먼저 화면에서 건의할 요소를 선택하세요."}
+                </p>
+                <PillButton
+                  className={styles.action}
+                  type="submit"
+                  disabled={!pin || !comment.trim() || locked}
+                >
+                  {busy === "draft" ? "정리 중…" : "문서로 정리"}
+                </PillButton>
+              </div>
+            </form>
+            <p role="status" className={styles.status}>
+              {status}
+            </p>
+            {draft && (
+              <section
+                className={styles.document}
+                aria-labelledby="ui-confirmation"
+              >
+                <h2 id="ui-confirmation" ref={confirmation} tabIndex={-1}>
+                  {draft.canSend
+                    ? "이 피드백 문서를 Slack으로 보낼까요?"
+                    : "피드백 문서 미리보기"}
+                </h2>
+                <div className={styles.documentBody}>{draft.document}</div>
+                {pin && (
+                  <PillLink
+                    className={styles.action}
+                    href={uiPinPath(pin)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    전송할 핀 위치 확인
+                  </PillLink>
+                )}
+                <p className={styles.hint}>
+                  {draft.canSend
+                    ? "정리본, 의견 원문, 핀 링크가 공개 Slack 채널 #pokit-web-feedback에 전달됩니다."
+                    : draft.formatted
+                      ? "이 환경에는 Slack 전송 설정이 필요해요."
+                      : "로컬 미리보기예요. AI와 Slack 키를 연결하면 전체 흐름을 사용할 수 있어요."}
+                </p>
+                <div className={styles.formActions}>
+                  <PillButton
+                    className={styles.action}
+                    disabled={Boolean(busy)}
+                    onClick={() => {
+                      setDraft(null);
+                      setStatus("");
+                      input.current?.focus();
+                    }}
+                  >
+                    의견 다시 편집
+                  </PillButton>
+                  {draft.canSend && (
+                    <PillButton
+                      className={styles.action}
+                      disabled={Boolean(busy)}
+                      onClick={() => void submit("ui-send")}
+                    >
+                      {busy === "send" ? "등록 중…" : "Slack으로 보내기"}
+                    </PillButton>
+                  )}
+                </div>
+              </section>
             )}
           </div>
-        </section>
-      )}
+        </div>
+      </div>
     </main>
   );
 }
