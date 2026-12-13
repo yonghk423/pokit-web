@@ -56,6 +56,8 @@ test("Generation, limits, feedback privacy and dashboard authorization", async (
   let quota = 2,
     calls = 0;
   t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.includes("rpc/pokit_claim_notification_v2"))
+      return Response.json([]);
     if (url.includes("rpc/pokit_reserve_generation"))
       return Response.json(quota-- > 0);
     if (url.includes("/pokit_workspace_events")) {
@@ -170,6 +172,19 @@ test("Generation, limits, feedback privacy and dashboard authorization", async (
   assert.equal(events.at(-1).review_target, "general");
   assert.equal(events.at(-1).rating, undefined);
   assert.equal(notifications.at(-1).comment, undefined);
+  assert.equal(events.at(-1).share_suggestion, false);
+  assert.equal((await send({ ...feedback, shareWithSlack: true })).status, 400);
+  process.env.WORKSPACE_SLACK_WEBHOOK =
+    "https://hooks.slack.com/services/test-only";
+  try {
+    assert.equal(
+      (await send({ ...suggestion, shareWithSlack: true })).status,
+      200,
+    );
+    assert.equal(events.at(-1).share_suggestion, true);
+  } finally {
+    delete process.env.WORKSPACE_SLACK_WEBHOOK;
+  }
 });
 
 test("Direct generation uses the Responses API schema and rejects refusals", async (t) => {
