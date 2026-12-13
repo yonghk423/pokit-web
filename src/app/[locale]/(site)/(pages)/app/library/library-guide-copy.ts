@@ -37,11 +37,10 @@ export const guideCopy: Record<Locale, GuideCopy> = {
       daylight: "Daylight는 어떤 앱인가요?",
     },
     answers: {
-      find: "검색창에 제목이나 저자 이름을 적어 보세요. 아직 마음에 둔 책이 없다면 검색창 아래에서 끌리는 주제를 하나 골라 보세요.",
-      save: "책 저장은 Daylight 앱에서 할 수 있어요. ‘책 추가’를 누르고 제목을 검색해 내 서재에 담아 보세요.",
-      log: "독서 기록은 Daylight Pro에서 이용할 수 있는 유료 기능이에요. 서재에서 책을 고르고 ‘독서 기록’을 열어 보세요. 날짜를 누르면 읽은 쪽수와 한 줄 메모를 남길 수 있어요.",
-      daylight:
-        "사진과 글로 하루를 남기는 일기 앱이에요. 내 서재에 책을 모으고 짧은 감상평도 적을 수 있어요.",
+      find: "책 제목이나 저자 이름으로 무료로 검색할 수 있어요. 아직 고른 책이 없다면 검색창 아래에서 관심 있는 주제를 눌러 보세요.",
+      save: "Daylight 앱에서 무료로 저장할 수 있어요. Library 탭의 ‘책 둘러보기’에서 원하는 책을 열고 ‘이 책 선택’을 눌러 주세요.",
+      log: "날짜별 독서 기록은 Daylight Pro 유료 기능이에요. Library 탭에서 책을 열고 ‘독서 히스토리’를 눌러 주세요. 월간 달력에서 오늘을 선택한 뒤 아래 기록 카드를 누르면 읽은 분량과 메모를 입력해 저장할 수 있어요.",
+      daylight: "Daylight는 사진과 글로 하루를 남기는 일기 앱이에요. 서재에 책을 담고 감상평을 쓰는 건 무료예요. 날짜별로 읽은 분량을 기록하려면 유료 구독인 Daylight Pro가 필요해요.",
     },
   },
   en: {
@@ -62,11 +61,10 @@ export const guideCopy: Record<Locale, GuideCopy> = {
       daylight: "What is Daylight?",
     },
     answers: {
-      find: "Search by title or author. If you’re still deciding what to read, pick a topic below the search bar and browse the books that come up.",
-      save: "You can browse books here on the web. To save one for later, open Daylight, tap “Add book” and search for the title to add it to your library.",
-      log: "The reading log is a paid feature of Daylight Pro. Pick a book in your library and open its reading log. Choose the date you read to save your page number and a note about a favorite passage.",
-      daylight:
-        "Daylight is a diary for your photos and stories. You can also keep a personal bookshelf and write a short review of each book you read.",
+      find: "Search for free by title or author. If you’re looking for ideas, try a topic below the search bar.",
+      save: "You can save books for free in the Daylight app. Go to Library and tap “Book Picks”, choose a book, then tap “Select this book”.",
+      log: "Daily reading logs require a paid Daylight Pro subscription. Open a book in your library and tap “Reading history”. Select today’s date in the monthly view, tap the entry card below the calendar, then enter how many pages you read, add an optional note and tap Save.",
+      daylight: "Daylight is a diary app for photos and stories. Saving books and writing reviews are free. Tracking how many pages you read each day requires a paid Daylight Pro subscription.",
     },
   },
   ja: {
@@ -87,11 +85,10 @@ export const guideCopy: Record<Locale, GuideCopy> = {
       daylight: "Daylightはどんなアプリですか？",
     },
     answers: {
-      find: "タイトルや著者名で検索できます。読む本がまだ決まっていなければ、検索欄の下から気になるテーマを選んでみてください。",
-      save: "ウェブでは本を探せます。あとで読みたい本は、Daylightアプリで「本を追加」を押してタイトルを検索し、自分の本棚に入れておきましょう。",
-      log: "読書記録はDaylight Proの有料機能です。本棚で本を選び、「読書記録」を開きます。読んだ日を選ぶと、読み進めたページと心に残った一節をメモできます。",
-      daylight:
-        "写真と言葉で一日を残す日記アプリです。自分の本棚に本を集めたり、読み終えた本の感想を書いたりできます。",
+      find: "タイトルや著者名で無料で検索できます。読む本がまだ決まっていなければ、検索欄の下から気になるテーマを選んでみてください。",
+      save: "Daylightアプリでは無料で本を保存できます。「Library」タブの「本を探す」から気になる本を開き、「この本を選ぶ」をタップしてください。",
+      log: "日ごとの読書記録はDaylight Proの有料機能です。本棚で本を開き、「読書履歴」をタップします。月間カレンダーで今日の日付を選び、カレンダーの下のカードをタップすると、読んだページ数やメモを入力して保存できます。",
+      daylight: "Daylightは写真と言葉で日々を綴る日記アプリです。本棚への本の追加や感想の記入は無料です。日ごとの読書量を記録するには、有料のDaylight Proへの登録が必要です。",
     },
   },
   "zh-TW": {
@@ -112,11 +109,10 @@ export const guideCopy: Record<Locale, GuideCopy> = {
       daylight: "Daylight 是什麼樣的 App？",
     },
     answers: {
-      find: "在搜尋欄輸入書名或作者姓名。還沒決定要讀哪本書的話，可以從搜尋欄下方挑一個感興趣的主題逛逛。",
-      save: "網頁版可以瀏覽書籍。想留著之後讀的話，請在 Daylight App 點「新增書」，搜尋書名後加入自己的書櫃。",
-      log: "「閱讀紀錄」是 Daylight Pro 的付費功能。請在書櫃選一本書，開啟「閱讀紀錄」。選擇閱讀日期，就能記下讀到哪一頁，順手寫下喜歡的句子。",
-      daylight:
-        "Daylight 是一款用照片和文字記錄日常的日記 App。你也可以在自己的書櫃裡收藏書籍，寫下讀後感想。",
+      find: "可以免費用書名或作者姓名搜尋。還沒決定要讀哪本書的話，可以點選搜尋欄下方感興趣的主題。",
+      save: "可以在 Daylight App 免費收藏書籍。在「Library」分頁點選「找書」，開啟喜歡的書，再點「選擇此書」。",
+      log: "每日閱讀紀錄是 Daylight Pro 的付費功能。在書櫃開啟一本書，點選「閱讀紀錄」。在月曆上選擇今天的日期，點一下月曆下方的紀錄卡片，就能輸入閱讀頁數和筆記並儲存。",
+      daylight: "Daylight 是一款用照片和文字記錄日常的日記 App。收藏書籍和撰寫感想都是免費的。若要記錄每天讀了幾頁，則需付費訂閱 Daylight Pro。",
     },
   },
 };
