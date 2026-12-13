@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 32" width="168" height="32">
+  <title>POKIT Web</title>
+  <g fill="#181a2e" font-family="Arial, sans-serif">
+    <text x="0" y="25" font-size="26" font-weight="900" letter-spacing="-1.5">POKIT</text>
+    <circle cx="88" cy="16" r="5" fill="#a8dadc"/>
+    <text x="101" y="23" font-size="18" font-weight="500">Web</text>
+  </g>
+</svg>

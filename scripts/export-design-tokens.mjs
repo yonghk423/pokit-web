@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
-const theme = css.match(/@theme\s*\{([^}]+)\}/)?.[1];
+const theme = css.match(/@theme(?:\s+static)?\s*\{([^}]+)\}/)?.[1];
 if (!theme) throw new Error("POKIT @theme block is missing.");
 
 const groups = { color: {}, breakpoint: {}, font: {} };

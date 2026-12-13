@@ -7,7 +7,11 @@ const meta = {
   title: "컴포넌트/편집/관련 글 모음",
   component: RelatedArticles,
   args: {
-    related: { articles, label: "루틴", viewAllHref: archiveHref },
+    related: {
+      articles,
+      label: "이번 주",
+      viewAllHref: archiveHref + "?category=Weekly",
+    },
     locale: "ko",
     categoryLabels,
     heading: "관련 글",
@@ -37,8 +41,8 @@ export const Single: Story = {
   args: {
     related: {
       articles: [articles[1]],
-      label: "루틴",
-      viewAllHref: archiveHref,
+      label: "이번 주",
+      viewAllHref: archiveHref + "?category=Weekly",
     },
   },
 };

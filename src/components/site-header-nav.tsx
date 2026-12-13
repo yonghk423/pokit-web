@@ -104,7 +104,7 @@ export function SiteHeaderNav({
                 priority
                 className="size-8 rounded-lg object-cover max-[760px]:size-7"
               />
-              <span className="font-sans text-[1.15rem] font-extrabold tracking-[-0.04em] max-[760px]:text-[0.98rem]">
+              <span className="font-sans text-[1.15rem] font-extrabold tracking-[-0.04em] max-[760px]:text-[0.98rem] max-[380px]:hidden">
                 {brandName}
               </span>
             </Link>
@@ -159,7 +159,10 @@ export function SiteHeaderNav({
               {contact}
             </SupportEmailLink>
           )}
-          <LanguageSwitcher locale={locale} labels={languageLabels} dropdown={hideLibraryNav} />
+          {!hideLibraryNav && (
+            <LanguageSwitcher locale={locale} labels={languageLabels} className="max-archive:hidden" />
+          )}
+          <LanguageSwitcher locale={locale} labels={languageLabels} dropdown className={hideLibraryNav ? undefined : "archive:hidden"} />
         </div>
       </div>
     </header>

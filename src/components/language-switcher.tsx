@@ -75,12 +75,12 @@ export function LanguageSwitcher({ locale, labels, className, dropdown = false }
             <path d="M3 12h18" />
           </svg>
           <span className="sr-only">{labels.label} </span>
-          {labels[locale]}
+          <span className="max-[440px]:sr-only">{labels[locale]}</span>
           <svg aria-hidden="true" className="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <div id={menuId} popover="auto" aria-label={labels.label} className="fixed inset-auto top-[var(--site-header-height)] right-[clamp(1rem,1.8vw,1.5rem)] m-0 w-40 rounded-xl border border-ink/10 bg-white p-1.5 text-sm text-ink shadow-lg open:grid">
+        <div id={menuId} popover="auto" aria-label={labels.label} className="fixed inset-auto top-[var(--site-header-height,3.75rem)] right-[clamp(1rem,1.8vw,1.5rem)] m-0 w-40 rounded-xl border border-ink/10 bg-white p-1.5 text-sm text-ink shadow-lg open:grid">
           {links}
         </div>
       </div>
@@ -94,6 +94,7 @@ export function LanguageSwitcher({ locale, labels, className, dropdown = false }
         className,
       )}
       aria-label={labels.label}
+      role="group"
     >
       {links}
     </div>

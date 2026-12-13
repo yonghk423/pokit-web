@@ -387,3 +387,115 @@ test("Storybook suggestions wait for n8n and retain the original on quota exhaus
   assert.equal(calls, 1);
   delete process.env.WORKSPACE_OPENAI_KEY;
 });
+
+test("Pinned feedback queues only the confirmed AI document and restores its exact share link", async (t) => {
+  const { POST } = require("../src/app/api/ai/route.ts");
+  const { POST: notify } = require("../src/app/api/ai/notify/route.ts");
+  const { readUiPin, uiPinPath } = require("../src/lib/ai/ui-pin.ts");
+  const pin = {
+    story: "pokit-archive--browse",
+    path: [0, 1, 4],
+    tag: "button",
+    label: "검색",
+    width: 390,
+    state: "q=%EC%82%AC%EC%A7%84&view=list",
+  };
+  const comment = "모바일에서 검색 버튼을 누르기 쉽게 높이를 늘려 주세요.";
+  process.env.WORKSPACE_OPENAI_KEY = "test-ui-key";
+  const previousVercel = process.env.VERCEL;
+  process.env.VERCEL = "1";
+  t.after(() => {
+    delete process.env.WORKSPACE_OPENAI_KEY;
+    if (previousVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = previousVercel;
+  });
+  let queued;
+  let posted;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.endsWith("rpc/pokit_reserve_generation"))
+      return Response.json(true);
+    if (url.startsWith("https://api.openai.com/")) {
+      return Response.json({
+        status: "completed",
+        output: [
+          {
+            type: "message",
+            content: [
+              {
+                type: "output_text",
+                text: JSON.stringify({
+                  title: "모바일 검색 버튼",
+                  problem: "누르기 어렵습니다.",
+                  request: "버튼 높이 확대",
+                  benefit: "미기재",
+                }),
+              },
+            ],
+          },
+        ],
+      });
+    }
+    if (url.endsWith("pokit_workspace_events?on_conflict=id")) {
+      assert.equal(init.headers.Prefer, "resolution=ignore-duplicates");
+      queued ??= JSON.parse(init.body);
+      return new Response(null, { status: 201 });
+    }
+    if (url.endsWith("rpc/pokit_claim_notification_v3")) {
+      return Response.json([
+        {
+          ...queued,
+          suggestion: queued.comment,
+          document: queued.suggestion_document,
+        },
+      ]);
+    }
+    if (init.method === "PATCH") return new Response(null, { status: 204 });
+    assert.equal(url, process.env.WORKSPACE_SLACK_WEBHOOK);
+    posted = JSON.parse(init.body);
+    return new Response("ok");
+  });
+  const send = (body) =>
+    POST(
+      new Request("https://example.com/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-vercel-forwarded-for": "192.0.2.41" },
+        body: JSON.stringify(body),
+      }),
+    );
+  const preview = await (
+    await send({ action: "ui-draft", pin, comment })
+  ).json();
+  assert.equal(preview.canSend, true, preview.error);
+  assert.match(preview.document, /버튼 높이 확대/);
+  assert.equal(queued, undefined);
+  const { document, id, expires, signature } = preview;
+  const confirmation = {
+    action: "ui-send",
+    pin,
+    comment,
+    document,
+    id,
+    expires,
+    signature,
+  };
+  assert.equal(
+    (await send({ ...confirmation, document: "바꾼 내용" })).status,
+    403,
+  );
+  assert.equal(queued, undefined);
+  assert.deepEqual(await (await send(confirmation)).json(), { queued: true });
+  assert.deepEqual(await (await send(confirmation)).json(), { queued: true });
+  assert.equal(queued.id, id);
+  assert.equal(posted, undefined);
+  assert.deepEqual(readUiPin(queued.suggestion_document.split("\n")[0]), pin);
+  const result = await notify(
+    new Request("https://example.com/api/ai/notify", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.WORKSPACE_RETRY_TOKEN },
+    }),
+  );
+  assert.deepEqual(await result.json(), { delivered: true });
+  assert.match(posted.blocks[2].text.text, /버튼 높이 확대/);
+  assert.ok(posted.blocks[3].text.text.includes(uiPinPath(pin)));
+  assert.equal(posted.blocks[4].text.text.includes(comment), true);
+});

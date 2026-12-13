@@ -1,5 +1,5 @@
 import { reviewName } from "@/lib/ai/reviews";
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { generateBrief, formatSuggestion } from "@/lib/ai/openai";
 import {
@@ -11,14 +11,30 @@ import {
 } from "@/lib/ai/brief";
 import {
   record,
+  queueUiReview,
   recentEvents,
   updateReview,
   reserveGeneration,
   workspaceConfig,
 } from "@/lib/ai/store";
+import { describePin, uiPinHash, uiPinSchema, uiReviewTarget } from "@/lib/ai/ui-pin";
 
 export const maxDuration = 60;
 const input = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("ui-draft"),
+    pin: uiPinSchema,
+    comment: z.string().trim().min(1).max(500),
+  }),
+  z.strictObject({
+    action: z.literal("ui-send"),
+    pin: uiPinSchema,
+    comment: z.string().trim().min(1).max(500),
+    document: z.string().min(1).max(1800),
+    id: z.uuid(),
+    expires: z.number().int(),
+    signature: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
   z.strictObject({
     action: z.literal("generate"),
     request: z.string().trim().min(3).max(800),
@@ -54,6 +70,12 @@ const input = z.discriminatedUnion("action", [
     status: z.enum(["received", "reviewing", "resolved"]),
   }),
 ]);
+
+function signUiDraft(key: string, id: string, expires: number, hash: string, comment: string, document: string) {
+  return createHmac("sha256", key)
+    .update(JSON.stringify(["pokit-ui-feedback", id, expires, hash, comment, document]))
+    .digest("hex");
+}
 
 function fail(status: number, error: string) {
   return Response.json({ error }, { status });
@@ -127,6 +149,58 @@ export async function POST(req: Request) {
   const config = workspaceConfig();
   const created_at = new Date().toISOString();
   try {
+    if (data.action === "ui-draft" || data.action === "ui-send") {
+      const hash = uiPinHash(data.pin);
+      // Leave room for the generated document within the existing feedback column.
+      if (hash.length > 1000) return fail(400, "선택한 화면 정보가 너무 깁니다. 다른 예시에서 다시 선택해 주세요.");
+      const apiKey = process.env.WORKSPACE_OPENAI_KEY;
+      if (data.action === "ui-draft") {
+        let document: string;
+        if (apiKey && config.store !== "off") {
+          if (!(await reserveGeneration()))
+            return fail(429, "일일 AI 생성 한도에 도달했습니다.");
+          try {
+            document = await formatSuggestion(describePin(data.pin), data.comment, apiKey);
+          } catch {
+            return fail(502, "AI 문서를 만들지 못했습니다. 다시 시도해 주세요.");
+          }
+        } else if (config.store === "local") {
+          document = "대상 · " + describePin(data.pin) + "\n개선 의견 · " + data.comment;
+        } else {
+          return fail(503, "UI 피드백용 AI 연결을 확인해 주세요.");
+        }
+        if (hash.length + 1 + document.length > 1800)
+          return fail(502, "정리한 문서가 너무 깁니다. 의견을 줄여 다시 시도해 주세요.");
+        const canSend = Boolean(apiKey && config.slack);
+        const id = randomUUID();
+        const expires = Date.now() + 30 * 60 * 1000;
+        return Response.json({
+          document, canSend, formatted: Boolean(apiKey), id, expires,
+          signature: canSend && apiKey
+            ? signUiDraft(apiKey, id, expires, hash, data.comment, document)
+            : null,
+        });
+      }
+      if (!config.slack || !apiKey)
+        return fail(503, "Slack 전송 연결을 확인해 주세요.");
+      const expected = signUiDraft(apiKey, data.id, data.expires, hash, data.comment, data.document);
+      if (data.expires <= Date.now() ||
+          !timingSafeEqual(Buffer.from(data.signature), Buffer.from(expected)))
+        return fail(403, "정리본 확인이 만료되었거나 내용이 변경됐습니다. 다시 정리해 주세요.");
+      await queueUiReview({
+        id: data.id,
+        created_at,
+        kind: "feedback",
+        mode: "shared",
+        role: "선택 안 함",
+        review_target: uiReviewTarget,
+        review_status: "received",
+        comment: data.comment,
+        share_suggestion: true,
+        suggestion_document: hash + "\n" + data.document,
+      });
+      return Response.json({ queued: true });
+    }
     if (data.action === "stats" || data.action === "status") {
       const secret = process.env.WORKSPACE_ADMIN_TOKEN;
       const expected = Buffer.from("Bearer " + secret);

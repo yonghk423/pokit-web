@@ -1,4 +1,6 @@
 import { reviewName, type Status } from "./reviews";
+import { readUiPin, uiPinPath, uiReviewTarget } from "./ui-pin";
+import { site } from "../../config/site";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -56,6 +58,9 @@ async function database(
         ...(method === "PATCH" && resource.includes("select=id")
           ? { Prefer: "return=representation" }
           : {}),
+        ...(method === "POST" && resource.endsWith("?on_conflict=id")
+          ? { Prefer: "resolution=ignore-duplicates" }
+          : {}),
         apikey: key,
         ...(!key.startsWith("sb_secret_") && {
           Authorization: "Bearer " + key,
@@ -105,6 +110,14 @@ export async function record(event: WorkspaceEvent) {
       ? { ...event, slack_due_at: event.created_at }
       : event,
   );
+}
+
+export async function queueUiReview(event: WorkspaceEvent & { id: string }) {
+  if (!workspaceConfig().slack) throw new Error("Slack is not configured");
+  await database("pokit_workspace_events?on_conflict=id", {
+    ...event,
+    slack_due_at: event.created_at,
+  });
 }
 
 export async function recentEvents(): Promise<WorkspaceEvent[]> {
@@ -182,6 +195,12 @@ export async function deliverNotification() {
     item.suggestion;
   const plain = (text: string) => ({ type: "plain_text", text, emoji: false });
   const admin = "https://www.pokitstory.com/ko/ai-infra/admin";
+  const [pinHash, ...summary] =
+    item.review_target === uiReviewTarget && share
+      ? String(item.document ?? "").split("\n")
+      : [];
+  const pin = pinHash ? readUiPin(pinHash) : null;
+  const document = pin ? summary.join("\n") : item.document;
   const message = await fetch(destination, {
     method: "POST",
     cache: "no-store",
@@ -206,13 +225,17 @@ export async function deliverNotification() {
             type: "section",
             fields: [plain("대상 · " + target), plain("직군 · " + item.role)],
           },
-          ...(item.document
-            ? [{ type: "section", text: plain("AI 정리본\n" + item.document) }]
+          ...(document
+            ? [{ type: "section", text: plain("피드백 문서\n" + document) }]
             : []),
+          ...(pin ? [{
+            type: "section",
+            text: { type: "mrkdwn", text: "<" + site.siteUrl + uiPinPath(pin) + "|Storybook에서 핀 위치 열기>" },
+          }] : []),
           {
             type: "section",
             text: plain(
-              item.document ? "건의 원문\n" + item.suggestion : item.suggestion,
+              document ? "건의 원문\n" + item.suggestion : item.suggestion,
             ),
           },
           {

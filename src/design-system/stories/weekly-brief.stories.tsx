@@ -56,3 +56,12 @@ export const Empty: Story = {
     ).not.toBeInTheDocument();
   },
 };
+export const Dedicated: Story = {
+  name: "전용 페이지 · 제목과 출처",
+  args: {
+    ...Full.args,
+    titleAs: "h1",
+    kicker: "주간 브리핑",
+    digest: { ...digest, title: "이번 주 웰니스 브리핑" },
+  },
+};

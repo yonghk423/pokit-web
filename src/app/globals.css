@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-@theme {
+/* Catalog and MCP consumers address palette names dynamically. */
+@theme static {
   /* City Pop Minimalist — Retro Pastels */
   --color-paper: #f0f0f0;
   --color-panel: #fbf8ff;

@@ -30,23 +30,47 @@ try {
     console.log(result.url());
   };
   await navigate("/ko/ai-infra");
-  await page
-    .frameLocator("iframe")
-    .locator("#storybook-root > *")
+  const field = page.getByRole("textbox", { name: "건의 내용" });
+  await field.waitFor();
+  await page.getByRole("button", { name: "UI 선택" }).waitFor();
+  const embedded = page.frameLocator('iframe[title="POKIT Web Storybook"]');
+  const canvas = embedded.frameLocator("#storybook-preview-iframe");
+  await canvas
+    .locator("#storybook-docs h1, #storybook-root > *")
     .first()
     .waitFor();
-  await page.getByLabel("건의 내용", { exact: true }).waitFor();
-  assert.equal(await page.getByText("개선 건의", { exact: true }).count(), 0);
-  assert.equal(await page.locator("textarea[name=comment]").count(), 0);
+  assert.equal(await field.inputValue(), "");
+  await page.getByRole("button", { name: "UI 선택" }).click();
+  await page.getByRole("button", { name: "요소 선택 취소" }).waitFor();
+  await canvas.getByRole("button", { name: "검색", exact: true }).click();
+  await canvas.locator("[data-pokit-pin-marker]").waitFor();
+  const share = await page.getByRole("link", { name: /핀 링크 열기/ }).getAttribute("href");
+  const reviewer = await context.newPage();
+  await reviewer.goto(share, { waitUntil: "domcontentloaded" });
+  await reviewer.getByRole("status").filter({ hasText: "공유한 요소에 핀을 표시했어요" }).waitFor();
+  await reviewer.close();
+  const actions = [];
+  const feedbackRoute = (route) => {
+    const data = route.request().postDataJSON();
+    actions.push(data.action);
+    return route.fulfill({
+      json: data.action === "ui-draft"
+        ? { document: "개선 요청 · 검색 버튼 높이 확대", canSend: true, formatted: true, id: "mock", expires: 1, signature: "mock" }
+        : { queued: true },
+    });
+  };
+  await page.route(origin + "/api/ai", feedbackRoute);
+  await field.fill("검색 버튼 높이를 높여 주세요.");
+  await field.press("Enter");
+  await page.getByRole("heading", { name: "이 피드백 문서를 Slack으로 보낼까요?" }).waitFor();
+  assert.deepEqual(actions, ["ui-draft"]);
+  await page.getByRole("button", { name: "Slack으로 보내기" }).click();
+  await page.getByRole("status").filter({ hasText: "전송 대기열에 등록했어요" }).waitFor();
+  assert.deepEqual(actions, ["ui-draft", "ui-send"]);
+  await page.unroute(origin + "/api/ai", feedbackRoute);
 
-  const tools = page.getByRole("navigation", { name: "기획 도구" });
-  await tools.waitFor();
-  const install = await tools
-    .getByRole("link", { name: "Codex 스킬 설치" })
-    .getAttribute("href");
-  const storybook = await tools
-    .getByRole("link", { name: "Storybook" })
-    .getAttribute("href");
+  const install = "/ko/ai-infra/marketplace";
+  const storybook = "/storybook";
   await navigate(install);
   await page.getByText("ZIP 파일로 설치하기", { exact: true }).click();
   await page

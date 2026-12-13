@@ -70,3 +70,11 @@ export const Navigation: Story = {
     ).toHaveAttribute("href", archiveHref);
   },
 };
+export const Busy: Story = {
+  name: "처리 중",
+  args: { children: "저장 중…", disabled: true, "aria-busy": true },
+};
+export const LongLabel: Story = {
+  name: "긴 동작 레이블",
+  args: { children: "이번 주에 읽은 모든 이야기 확인하기" },
+};

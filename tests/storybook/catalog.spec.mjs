@@ -96,6 +96,8 @@ for (const locale of ["ko", "en", "ja", "zh-TW"]) {
 
 test("공통 버튼과 링크의 배경, 민트색 점, 모양 및 포커스", async ({ page }) => {
   for (const variant of ["default", "navigation"]) {
+    // The preceding hover can otherwise carry over to the next example.
+    await page.mouse.move(0, 0);
     const entry = entries.find((item) =>
       item.id.endsWith("공통-버튼--" + variant),
     );

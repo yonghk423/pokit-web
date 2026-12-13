@@ -8,7 +8,12 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
   framework: "@storybook/nextjs-vite",
   // The production output itself lives under public/. Do not copy it back in.
-  staticDirs: ["./static"],
+  staticDirs: [
+    "./static",
+    { from: "../public/icon.png", to: "/icon.png" },
+    { from: "../public/apple-logo.png", to: "/apple-logo.png" },
+    { from: "../public/daylight/promotion", to: "/daylight/promotion" },
+  ],
   core: { disableTelemetry: true },
 };
 

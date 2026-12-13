@@ -52,3 +52,24 @@ export const Fallback: Story = {
   name: "표지 데이터 없음",
   args: { article: articles[1] },
 };
+export const LongTitle: Story = {
+  name: "긴 제목과 설명",
+  args: {
+    variant: "feature",
+    article: {
+      ...articles[0],
+      title:
+        "하루를 마치고 나서도 머릿속에 남아 있는 할 일을 내일 아침에 다시 찾으려면?",
+      description:
+        "책상에 앉은 뒤 가장 먼저 해야 할 일을 기억하려고 몇 가지 단서를 남겨 보았습니다. 사진 한 장과 짧은 기록으로 일과를 마감해 보세요.",
+    },
+  },
+};
+export const NoDate: Story = {
+  name: "날짜와 표지 생략",
+  args: {
+    variant: "mini",
+    hideImage: true,
+    article: { ...articles[2], publishedAt: undefined },
+  },
+};

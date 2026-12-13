@@ -35,6 +35,7 @@ export const statuses = {
 } as const;
 export type Status = keyof typeof statuses;
 export function reviewName(target: string) {
+  if (target === "ui-review") return "Storybook UI 개선";
   if(target==="general")return "기타·새 기능";
   for (const f of features) {
     if (target === f.id) return f.title + " · 기능";

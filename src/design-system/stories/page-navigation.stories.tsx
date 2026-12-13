@@ -78,3 +78,13 @@ export const Single: Story = {
     await expect(canvas.queryByRole("navigation")).not.toBeInTheDocument();
   },
 };
+export const Many: Story = {
+  name: "20페이지 · 줄바꿈",
+  args: {
+    page: 10,
+    totalPages: 20,
+    q: "기록",
+    category: "Routine",
+    sort: "oldest",
+  },
+};

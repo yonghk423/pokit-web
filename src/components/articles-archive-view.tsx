@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { ArticleArchiveListItem } from "@/components/article-archive-list-item";
 import { ArticleCard } from "@/components/article-card";
@@ -33,11 +33,14 @@ type Props = {
   sort: ArchiveSort;
   newestHref: string;
   oldestHref: string;
+  /** Embedded previews must not overwrite a reader’s archive preference. */
+  storageKey?: string | null;
+  defaultView?: ViewMode;
 };
 
-function getSnapshot(): ViewMode {
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  return stored === "list" ? "list" : "grid";
+function getSnapshot(storageKey: string, defaultView: ViewMode): ViewMode {
+  const stored = window.localStorage.getItem(storageKey);
+  return stored === "list" || stored === "grid" ? stored : defaultView;
 }
 
 function getServerSnapshot(): ViewMode {
@@ -53,8 +56,8 @@ function subscribe(onStoreChange: () => void) {
   };
 }
 
-function selectView(next: ViewMode) {
-  window.localStorage.setItem(STORAGE_KEY, next);
+function selectView(storageKey: string, next: ViewMode) {
+  window.localStorage.setItem(storageKey, next);
   window.dispatchEvent(new Event(STORAGE_EVENT));
 }
 
@@ -90,8 +93,19 @@ export function ArticlesArchiveView({
   sort,
   newestHref,
   oldestHref,
+  storageKey = STORAGE_KEY,
+  defaultView = "grid",
 }: Props) {
-  const view = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [previewView, setPreviewView] = useState(defaultView);
+  const view = useSyncExternalStore(
+    subscribe,
+    () => storageKey === null ? previewView : getSnapshot(storageKey, defaultView),
+    getServerSnapshot,
+  );
+  function changeView(next: ViewMode) {
+    if (storageKey === null) setPreviewView(next);
+    else selectView(storageKey, next);
+  }
 
   return (
     <>
@@ -144,8 +158,9 @@ export function ArticlesArchiveView({
                 ? "button-selected"
                 : "bg-[#f6f5f2] text-ink/75 shadow-[0_1px_4px_rgba(24,26,46,0.12)] hover:bg-white hover:text-ink hover:shadow-[0_2px_6px_rgba(24,26,46,0.16)]",
             )}
-            aria-pressed={view === "grid"}
-            onClick={() => selectView("grid")}
+              aria-pressed={view === "grid"}
+              data-pokit-view="grid"
+              onClick={() => changeView("grid")}
           >
             <GridIcon />
             {labels.viewGrid}
@@ -158,8 +173,9 @@ export function ArticlesArchiveView({
                 ? "button-selected"
                 : "bg-[#f6f5f2] text-ink/75 shadow-[0_1px_4px_rgba(24,26,46,0.12)] hover:bg-white hover:text-ink hover:shadow-[0_2px_6px_rgba(24,26,46,0.16)]",
             )}
-            aria-pressed={view === "list"}
-            onClick={() => selectView("list")}
+              aria-pressed={view === "list"}
+              data-pokit-view="list"
+              onClick={() => changeView("list")}
           >
             <ListIcon />
             {labels.viewList}
