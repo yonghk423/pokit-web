@@ -1,3 +1,4 @@
+import type { Status } from "./reviews";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -5,6 +6,9 @@ export type WorkspaceEvent = {
   created_at: string;
   kind: "generation" | "feedback";
   mode: "sample" | "template" | "ai" | "imported" | "shared";
+  id?: string;
+  review_target?: string | null;
+  review_status?: Status | null;
   rating?: number;
   role?: string;
   comment?: string;
@@ -47,6 +51,9 @@ async function database(
     {
       method,
       headers: {
+        ...(method === "PATCH" && resource.includes("select=id")
+          ? { Prefer: "return=representation" }
+          : {}),
         apikey: key,
         ...(!key.startsWith("sb_secret_") && {
           Authorization: "Bearer " + key,
@@ -63,10 +70,31 @@ async function database(
   return response;
 }
 
+export async function updateReview(id: string, status: Status) {
+  if (local) {
+    await writeFile(path.join(directory, id + ".status"), status, {
+      mode: 0o600,
+    });
+    return;
+  }
+  const res = await database(
+    "pokit_workspace_events?kind=eq.feedback&id=eq." +
+      encodeURIComponent(id) +
+      "&select=id",
+    { review_status: status },
+    "PATCH",
+  );
+  if (!(await res.json()).length) throw new Error("Missing review");
+}
+
 export async function record(event: WorkspaceEvent) {
   if (local) {
     await mkdir(directory, { recursive: true, mode: 0o700 });
-    await appendFile(eventsPath, JSON.stringify(event) + "\n", { mode: 0o600 });
+    await appendFile(
+      eventsPath,
+      JSON.stringify({ ...event, id: crypto.randomUUID() }) + "\n",
+      { mode: 0o600 },
+    );
     return;
   }
   await database(
@@ -88,13 +116,25 @@ export async function recentEvents(): Promise<WorkspaceEvent[]> {
       throw error;
     },
   );
-  return raw
+  const rows: WorkspaceEvent[] = raw
     .trim()
     .split("\n")
     .filter(Boolean)
     .slice(-500)
     .reverse()
     .map((line) => JSON.parse(line));
+  return Promise.all(
+    rows.map(async (row) => {
+      if (row.kind === "feedback" && row.id) {
+        const status = await readFile(
+          path.join(directory, row.id + ".status"),
+          "utf8",
+        ).catch(() => null);
+        if (status) row.review_status = status as Status;
+      }
+      return row;
+    }),
+  );
 }
 
 // Reserve before calling the generation provider. Failed provider requests also consume a slot.

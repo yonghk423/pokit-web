@@ -83,9 +83,10 @@ export default function Marketplace() {
           value="$web-brief 글을 저장하고 다시 읽는 기능을 기획해 줘. 기존 컴포넌트와 새 작업을 구분하고 저장 실패 시 복구 방법을 포함해 줘."
         />
         <p>
-          POKIT에서 결과를 검토하려면 AI Infra의 ‘Codex에서 작성한 기획서
-          가져오기’에서 요청문을 복사해 <code>$web-brief</code> 뒤에 붙여
-          넣으세요. 응답을 확인하고 JSON을 직접 가져옵니다.
+          POKIT에서 결과를 검토하려면 AI Infra에서 ‘AI 기획서’를 선택하고 ‘Codex
+          및 디자인 자료’를 펼치세요. ‘Codex에서 작성한 기획서 가져오기’에서
+          요청문을 복사해 <code>$web-brief</code> 뒤에 붙여 넣으세요. 응답을
+          확인하고 JSON을 직접 가져옵니다.
         </p>
         <p className="text-sm text-muted">
           이 스킬은 POKIT으로 코드를 자동 전송하지 않습니다. Codex에는 사용 중인

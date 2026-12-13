@@ -60,6 +60,11 @@ test("Generation, limits, feedback privacy and dashboard authorization", async (
       return Response.json(quota-- > 0);
     if (url.includes("/pokit_workspace_events")) {
       if (init.method === "GET") return Response.json(events);
+      if (init.method === "PATCH") {
+        assert.match(url, /kind=eq.feedback&id=eq./);
+        assert.deepEqual(JSON.parse(init.body), { review_status: "reviewing" });
+        return Response.json([{ id: crypto.randomUUID() }]);
+      }
       events.push(JSON.parse(init.body));
       return new Response(null, { status: 201 });
     }
@@ -123,9 +128,28 @@ test("Generation, limits, feedback privacy and dashboard authorization", async (
     rating: 5,
     role: "기획",
     comment: "피드백 예시",
+    target: "search-design",
   };
   assert.equal((await send({ ...feedback, rating: 9 })).status, 400);
   assert.equal((await send(feedback)).status, 200);
+  assert.equal(events.at(-1).review_target, "search-design");
+  assert.equal(events.at(-1).review_status, "received");
+  assert.equal(notifications[0].target, undefined);
+  assert.equal((await send({ ...feedback, target: "invalid" })).status, 400);
+  const change = {
+    action: "status",
+    id: crypto.randomUUID(),
+    status: "reviewing",
+  };
+  assert.equal((await send(change)).status, 401);
+  assert.equal(
+    (
+      await send(change, {
+        Authorization: "Bearer " + process.env.WORKSPACE_ADMIN_TOKEN,
+      })
+    ).status,
+    200,
+  );
   assert.equal(notifications.length, 1);
   assert.equal(notifications[0].comment, undefined);
   assert.equal((await send({ action: "stats" })).status, 401);
@@ -193,7 +217,9 @@ test("Slack retry only operates on leased rows and never exposes comments", asyn
       ]);
     if (url === process.env.WORKSPACE_SLACK_WEBHOOK) {
       assert.ok(!init.body.includes("private"));
-      assert.ok(init.body.includes("https://www.pokitstory.com/ko/ai-infra/admin"));
+      assert.ok(
+        init.body.includes("https://www.pokitstory.com/ko/ai-infra/admin"),
+      );
       return ++attempts === 1
         ? new Response("try again", { status: 503 })
         : new Response("ok");

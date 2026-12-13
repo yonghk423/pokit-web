@@ -565,3 +565,45 @@
   .print, .printOnly { margin-bottom: 16px; }
   .section { padding-block: 12px; }
 }
+
+@media screen {
+  .hub, .navigation { max-width: 1160px; margin: auto; }
+  .navigation { display:flex; gap:26px; border-bottom:1px solid var(--line); margin-bottom:32px; }
+  .navigation a, .switcher a { padding: 0 0 14px; font-weight:600; color:var(--color-muted); border-bottom:2px solid transparent; }
+  .navigation a[aria-current], .switcher a[aria-current] {color:var(--color-green);border-color:currentColor}
+  .board { display:grid; grid-template-columns: minmax(220px, 27%) 1fr; gap:32px; align-items:start; }
+  .index {display:grid;gap:6px}
+  .workspace .index a {justify-content:flex-start; padding:18px 16px; border-radius:12px;gap:14px;font-weight:600;}
+  .index a:hover,.index a[aria-current] {background:var(--tint);}
+  .index a[aria-current], .index small,.inlineLink {color:var(--color-green)}
+  .index svg {margin-left:auto}
+  .review {min-width:0;border-radius:20px; background:var(--surface); border:1px solid var(--line);padding:clamp(22px,3vw,38px);}
+  .reviewTitle,.response,.library nav, .switcher {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .reviewTitle,.response {justify-content:space-between}
+  .review p,.library {color:var(--color-muted);font-size:.93rem;line-height:1.8}
+  .review > p,.library p {margin-top:9px}
+  .switcher {margin:28px 0 24px;gap:28px;border-bottom:1px solid var(--line)}
+  .review h3 {font-size:1.07rem;font-weight:650}
+  .demo {width:100%;height:300px;background:#f0f0f0;border-radius:10px;margin:18px 0 10px;color-scheme:light;}
+  .inlineLink,.library {font-size:.86rem}
+  .workspace .launch {margin-top:20px;background:var(--color-brand);color:#102528;padding:12px 22px;font-size:.9rem}
+  .launch span {background:#286163}
+  .response {border-top:1px solid var(--line);padding-top:20px;margin-top:28px;}
+  .response p {font-size:.84rem;flex:1 1 260px}
+  .library {margin-top:34px;border-top:1px solid var(--line);padding-top:20px}
+  .library nav {gap:12px 26px;margin-bottom:16px}
+  .library summary {cursor:pointer;padding:6px 0}
+  .library a:hover,.inlineLink:hover {text-decoration:underline}
+  @media(max-width:800px){
+    .board {grid-template-columns:minmax(0,1fr);gap:16px}
+    .index {grid-template-columns:1fr 1fr;}
+    .workspace .index a {font-size:.86rem;padding:12px 8px;gap:8px;}
+    .index svg {display:none}
+    .navigation {margin-bottom:22px}
+    .review {padding:18px}
+    .reviewTitle {gap:8px}
+    .reviewTitle h2 {font-size:1.22rem}
+    .reviewTitle button {padding-inline:10px}
+  }
+}
+@media print { .navigation {display:none} }

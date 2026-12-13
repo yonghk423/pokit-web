@@ -1,3 +1,4 @@
+import { reviewName } from "@/lib/ai/reviews";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { generateBrief } from "@/lib/ai/openai";
@@ -12,6 +13,7 @@ import {
   deliverNotification,
   record,
   recentEvents,
+  updateReview,
   reserveGeneration,
   workspaceConfig,
 } from "@/lib/ai/store";
@@ -25,12 +27,22 @@ const input = z.discriminatedUnion("action", [
   }),
   z.strictObject({
     action: z.literal("feedback"),
+    target: z
+      .string()
+      .max(96)
+      .refine((value) => !!reviewName(value))
+      .optional(),
     rating: z.number().int().min(1).max(5),
     role: z.enum(roles),
     comment: z.string().trim().max(500),
     mode: z.enum(["ai", "sample", "template", "imported", "shared"]),
   }),
   z.strictObject({ action: z.literal("stats") }),
+  z.strictObject({
+    action: z.literal("status"),
+    id: z.uuid(),
+    status: z.enum(["received", "reviewing", "resolved"]),
+  }),
 ]);
 
 function fail(status: number, error: string) {
@@ -105,7 +117,7 @@ export async function POST(req: Request) {
   const config = workspaceConfig();
   const created_at = new Date().toISOString();
   try {
-    if (data.action === "stats") {
+    if (data.action === "stats" || data.action === "status") {
       const secret = process.env.WORKSPACE_ADMIN_TOKEN;
       const expected = Buffer.from("Bearer " + secret);
       const actual = Buffer.from(req.headers.get("authorization") ?? "");
@@ -116,6 +128,7 @@ export async function POST(req: Request) {
         !timingSafeEqual(expected, actual)
       )
         return fail(401, "관리자 키를 확인하십시오.");
+      if (data.action === "status") await updateReview(data.id, data.status);
       return Response.json(
         { events: await recentEvents() },
         { headers: { "Cache-Control": "no-store" } },
@@ -127,6 +140,8 @@ export async function POST(req: Request) {
       const { role, comment, rating, mode } = data;
       await record({
         kind: "feedback",
+        review_target: data.target,
+        review_status: "received",
         created_at,
         rating,
         role,

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { WorkspaceEvent } from "@/lib/ai/store";
+import { statuses, reviewName } from "@/lib/ai/reviews";
 import { modes, roles } from "@/lib/ai/brief";
 import manifest from "../../../../../plugins/web-brief/.codex-plugin/plugin.json";
 import { PillButton } from "@/components/pill-button";
@@ -9,6 +10,9 @@ import { PillButton } from "@/components/pill-button";
 const { version } = manifest;
 
 export function Dashboard() {
+  const credential = useRef("");
+  const [target, setTarget] = useState("");
+  const [status, setStatus] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -37,8 +41,10 @@ export function Dashboard() {
               body: JSON.stringify({ action: "stats" }),
             });
             const data = await res.json();
-            if (res.ok) setEvents(data.events);
-            else setError(data.error);
+            if (res.ok) {
+              credential.current = key;
+              setEvents(data.events);
+            } else setError(data.error);
           } catch {
             setError("조회에 실패했습니다. 다시 시도하십시오.");
           } finally {
@@ -68,6 +74,16 @@ export function Dashboard() {
       </form>
     );
   const feedback = events.filter((e) => e.kind === "feedback");
+  const filtered = feedback.filter(
+    (e) =>
+      (!target || target === e.review_target) &&
+      (!status || status === (e.review_status ?? "received")),
+  );
+  const targets = [
+    ...new Set(
+      feedback.map((e) => e.review_target).filter((t): t is string => !!t),
+    ),
+  ];
   const mean = feedback.length
     ? (
         feedback.reduce((sum, e) => sum + (e.rating ?? 0), 0) / feedback.length
@@ -104,8 +120,15 @@ export function Dashboard() {
         </dl>
         <p className="mt-3 text-sm text-muted">
           공유 문서에 제출된 의견{" "}
-          {feedback.filter((item) => item.mode === "shared").length}건 · 가져온
-          문서에 제출된 의견{" "}
+          {
+            feedback.filter(
+              (item) =>
+                item.mode === "shared" &&
+                (!item.review_target ||
+                  item.review_target.startsWith("brief-")),
+            ).length
+          }
+          건 · 가져온 문서에 제출된 의견{" "}
           {feedback.filter((item) => item.mode === "imported").length}건
         </p>
       </section>
@@ -150,14 +173,112 @@ export function Dashboard() {
       </section>
       <div className="mt-9 mb-4 flex justify-between">
         <h2 className="text-xl font-bold">최근 의견</h2>
-        <PillButton onClick={() => setEvents(null)}>화면 잠그기</PillButton>
+        <PillButton
+          disabled={loading}
+          onClick={() => {
+            credential.current = "";
+            setEvents(null);
+            setError("");
+            setTarget("");
+            setStatus("");
+          }}
+        >
+          화면 잠그기
+        </PillButton>
       </div>
-      {!feedback.length && <p>아직 받은 의견이 없습니다.</p>}
-      {feedback.map((e, i) => (
-        <article key={i} className="mb-3 border-t border-ink/15 py-5">
+      <div className="flex gap-4 flex-wrap mb-4">
+        <select
+          aria-label="검토 대상"
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+        >
+          <option value="">모든 검토 대상</option>
+          {targets.map((t) => (
+            <option key={t} value={t}>
+              {reviewName(t)}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="처리 상태 필터"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">모든 상태</option>
+          {Object.entries(statuses).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <span>{filtered.length}건</span>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {!filtered.length && <p>조건에 맞는 의견이 없습니다.</p>}
+      {filtered.map((e, i) => (
+        <article key={e.id ?? i} className="mb-3 border-t border-ink/15 py-5">
+          <div className="mb-3 flex justify-between flex-wrap gap-3">
+            <strong>
+              {e.review_target ? (
+                e.review_target.startsWith("brief-") ? (
+                  reviewName(e.review_target)
+                ) : (
+                  <a
+                    className="underline"
+                    href={"/ko/ai-infra#review=" + e.review_target}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {reviewName(e.review_target)} ↗
+                  </a>
+                )
+              ) : (
+                "기존 기획서 · 대상 미기록"
+              )}
+            </strong>
+            {e.id && (
+              <select
+                aria-label="처리 상태"
+                value={e.review_status ?? "received"}
+                disabled={loading}
+                onChange={async (event) => {
+                  const status = event.target.value;
+                  setLoading(true);
+                  setError("");
+                  try {
+                    const response = await fetch("/api/ai", {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + credential.current,
+                      },
+                      body: JSON.stringify({
+                        action: "status",
+                        id: e.id,
+                        status,
+                      }),
+                    });
+                    if (!response.ok) throw new Error();
+                    setEvents((await response.json()).events);
+                  } catch {
+                    setError("상태를 저장하지 못했습니다. 다시 시도하세요.");
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              >
+                {Object.entries(statuses).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
           <p className="text-sm text-muted">
             <strong className="text-green">{e.rating}점</strong> · {e.role} ·{" "}
-            {e.mode === "shared" ? "공유 문서" : modes[e.mode]} ·{" "}
+            {(!e.review_target || e.review_target.startsWith("brief-")) &&
+              (e.mode === "shared" ? "공유 문서 · " : modes[e.mode] + " · ")}
             {new Date(e.created_at).toLocaleString("ko-KR", {
               timeZone: "Asia/Seoul",
             })}

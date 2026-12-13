@@ -19,6 +19,8 @@ import { cn, monoContainer } from "@/lib/cn";
 import { Icon } from "./artwork";
 import { PillButton } from "@/components/pill-button";
 import { Preview } from "./preview";
+import { Hub } from "./hub";
+import { features, reviewName } from "@/lib/ai/reviews";
 import s from "./workspace.module.css";
 
 const dialogs = {
@@ -49,11 +51,40 @@ function errorText(error: unknown) {
     : "연결 상태를 확인한 후 다시 시도하십시오.";
 }
 
+async function documentKey(plan: Brief) {
+  const bytes = new TextEncoder().encode(shareHash(plan));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return (
+    "brief-" +
+    Array.from(new Uint8Array(digest).slice(0, 12), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("")
+  );
+}
+function DocumentNumber({ plan }: { plan: Brief }) {
+  const [id, setId] = useState("");
+  useEffect(() => {
+    let active = true;
+    documentKey(plan)
+      .then((value) => {
+        if (active) setId(value.slice(6, 16));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [plan]);
+  return id ? <p className={s.note}>검토용 문서 번호 · {id}</p> : null;
+}
 function Feedback({
+  target,
+  plan,
   mode,
   store,
   done,
 }: {
+  target?: string;
+  plan: Brief;
   mode: DocumentState["mode"];
   store: Store;
   done: () => void;
@@ -79,6 +110,7 @@ function Feedback({
         try {
           await send({
             action: "feedback",
+            target: target ?? (await documentKey(plan)),
             rating,
             role: data.get("role"),
             comment: data.get("comment"),
@@ -91,7 +123,10 @@ function Feedback({
         }
       }}
     >
-      <p>기획서의 업무 활용도 (필수, 5점 만점)</p>
+      <p>
+        {target ? reviewName(target) + " 만족도" : "기획서의 업무 활용도"}{" "}
+        (필수, 5점 만점)
+      </p>
       <div className={s.stars}>
         {[1, 2, 3, 4, 5].map((i) => (
           <button
@@ -155,14 +190,35 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
   const modal = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const result = useRef<HTMLElement>(null);
-  const { plan, mode } = doc;
-  const readonly = mode === "shared";
+  const [sharedPlan, setSharedPlan] = useState<Brief | null>(null);
+  const [route, setRoute] = useState<string>(features[0].id);
+  const readonly = route === "brief" && !!sharedPlan;
+  const { plan, mode } = readonly
+    ? { plan: sharedPlan, mode: "shared" as const }
+    : doc;
+  const hub = route !== "planning" && !readonly;
   const selected = examples.find((ex) => ex.request === request.trim());
   useEffect(() => {
     function load() {
-      if (!window.location.hash.startsWith("#brief=")) return;
+      modal.current?.close();
+      setDialog(null);
+      setError("");
+      const hash = location.hash;
+      if (!hash.startsWith("#brief=")) {
+        const slug = hash.replace(/^#review=/, "");
+        setRoute(
+          hash === "#planning"
+            ? "planning"
+            : features.some((f) => slug === f.id || slug === f.id + "-design")
+              ? slug
+              : features[0].id,
+        );
+        return;
+      }
       try {
-        setDoc({ plan: readShare(window.location.hash), mode: "shared" });
+        const sharedPlan = readShare(hash);
+        setRoute("brief");
+        setSharedPlan(sharedPlan);
         setRevision((r) => r + 1);
       } catch {
         setError("공유 링크가 유효하지 않습니다. 전체 주소를 확인하십시오.");
@@ -274,202 +330,228 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
       </header>
       <main className={cn(monoContainer, s.main)}>
         {!readonly && (
-          <header className={s.intro}>
-            <h1>웹 기능 기획서</h1>
-            <p>
-              요구사항을 입력하면 POKIT 웹 디자인 시스템을 바탕으로 화면 흐름과
-              QA 체크리스트를 포함한 기획서를 작성합니다.
-            </p>
-          </header>
+          <nav aria-label="작업 선택" className={s.navigation}>
+            <a href="#review=search" aria-current={hub ? "page" : undefined}>
+              기능 및 디자인
+            </a>
+            <a href="#planning" aria-current={!hub ? "page" : undefined}>
+              AI 기획서
+            </a>
+          </nav>
         )}
-        <div className={readonly ? s.single : s.columns}>
-          {!readonly && (
-            <aside className={s.aside}>
-              <form
-                className={s.editor}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void generate(!live);
-                }}
+        {hub ? (
+          <Hub route={route} feedback={() => open("feedback")} copy={copy} />
+        ) : (
+          <>
+            {!readonly && (
+              <header className={s.intro}>
+                <h1>웹 기능 기획서</h1>
+                <p>
+                  요구사항을 입력하면 POKIT 웹 디자인 시스템을 바탕으로 화면
+                  흐름과 QA 체크리스트를 포함한 기획서를 작성합니다.
+                </p>
+              </header>
+            )}
+            <div className={readonly ? s.single : s.columns}>
+              {!readonly && (
+                <aside className={s.aside}>
+                  <form
+                    className={s.editor}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void generate(!live);
+                    }}
+                  >
+                    <div className={s.heading}>
+                      <label htmlFor="idea">기능 요구사항</label>
+                      <button
+                        type="button"
+                        className={s.reset}
+                        disabled={pending}
+                        onClick={() => {
+                          setRequest("");
+                          setError("");
+                          input.current?.focus();
+                        }}
+                      >
+                        입력 지우기
+                      </button>
+                    </div>
+                    <p id="hint" className={s.hint}>
+                      누가, 언제, 무엇을 할 수 있어야 하는지 적어 주세요.
+                    </p>
+                    <div className={s.field}>
+                      <textarea
+                        id="idea"
+                        aria-describedby="hint"
+                        ref={input}
+                        disabled={pending}
+                        maxLength={800}
+                        rows={5}
+                        placeholder="대상 사용자, 사용 조건, 기대 결과를 입력하십시오."
+                        value={request}
+                        onChange={(e) => {
+                          setRequest(e.target.value);
+                          setError("");
+                        }}
+                      />
+                      <span>{request.length} / 800</span>
+                    </div>
+                    <div
+                      className={s.presets}
+                      role="group"
+                      aria-label="입력 예시"
+                    >
+                      <span>입력 예시</span>
+                      {examples.map((ex) => (
+                        <PillButton
+                          key={ex.name}
+                          aria-pressed={selected === ex}
+                          disabled={pending}
+                          onClick={() => {
+                            setRequest(ex.request);
+                            setError("");
+                            if (
+                              mode === "sample" &&
+                              plan.title !== ex.plan.title
+                            ) {
+                              setSource(ex.request);
+                              setDoc({ plan: ex.plan, mode: "sample" });
+                              setRevision((r) => r + 1);
+                            }
+                          }}
+                        >
+                          {ex.name}
+                        </PillButton>
+                      ))}
+                    </div>
+                    <div className={s.submit}>
+                      <PillButton
+                        type="submit"
+                        disabled={pending || request.trim().length < 3}
+                      >
+                        {pending
+                          ? "기획서 작성 중…"
+                          : live
+                            ? "AI 기획서 생성"
+                            : "기획서 작성"}
+                      </PillButton>
+                      {live && (
+                        <PillButton
+                          disabled={pending || request.trim().length < 3}
+                          onClick={() => generate(true)}
+                        >
+                          템플릿으로 작성
+                        </PillButton>
+                      )}
+                    </div>
+                    <p className={s.note}>
+                      {live
+                        ? "AI 생성 시 입력 내용이 OpenAI로 전송됩니다. 개인정보와 기밀은 제외해 주세요. 템플릿은 AI 없이 정해진 양식으로 작성합니다."
+                        : "현재는 AI 없이 정해진 양식으로 기획서를 작성합니다."}
+                    </p>
+                  </form>
+                  <details className={s.resources}>
+                    <summary>Codex 및 디자인 자료</summary>
+                    <p className={s.note}>
+                      Codex에서 작업 중이라면 Web Brief로 만든 기획서 JSON을
+                      가져와 검토할 수 있습니다.
+                    </p>
+                    <PillButton
+                      className={s.codex}
+                      disabled={pending}
+                      onClick={() => open("codex")}
+                    >
+                      Codex에서 작성한 기획서 가져오기
+                    </PillButton>
+                    <nav aria-label="기획 도구">
+                      {[
+                        ["Codex 스킬 설치", "/ko/ai-infra/marketplace"],
+                        ["디자인 시스템", "/ko/ai-infra/design-system"],
+                        ["Storybook", "/storybook"],
+                      ].map(([label, href]) => (
+                        <a
+                          key={href}
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {label} ↗
+                        </a>
+                      ))}
+                    </nav>
+                  </details>
+                </aside>
+              )}
+              <section
+                className={s.preview}
+                ref={result}
+                tabIndex={-1}
+                aria-label="기획서 미리보기"
+                aria-busy={pending}
               >
                 <div className={s.heading}>
-                  <label htmlFor="idea">기능 요구사항</label>
-                  <button
-                    type="button"
-                    className={s.reset}
-                    disabled={pending}
-                    onClick={() => {
-                      setRequest("");
-                      setError("");
-                      input.current?.focus();
-                    }}
-                  >
-                    입력 지우기
-                  </button>
-                </div>
-                <p id="hint" className={s.hint}>
-                  누가, 언제, 무엇을 할 수 있어야 하는지 적어 주세요.
-                </p>
-                <div className={s.field}>
-                  <textarea
-                    id="idea"
-                    aria-describedby="hint"
-                    ref={input}
-                    disabled={pending}
-                    maxLength={800}
-                    rows={5}
-                    placeholder="대상 사용자, 사용 조건, 기대 결과를 입력하십시오."
-                    value={request}
-                    onChange={(e) => {
-                      setRequest(e.target.value);
-                      setError("");
-                    }}
-                  />
-                  <span>{request.length} / 800</span>
-                </div>
-                <div className={s.presets} role="group" aria-label="입력 예시">
-                  <span>입력 예시</span>
-                  {examples.map((ex) => (
+                  <div className={s.byline}>
+                    {readonly ? "공유받은 기획서" : "기획서 미리보기"}
+                    {mode !== "shared" && <span>{modes[mode]}</span>}
+                  </div>
+                  <div className={s.actions}>
                     <PillButton
-                      key={ex.name}
-                      aria-pressed={selected === ex}
-                      disabled={pending}
-                      onClick={() => {
-                        setRequest(ex.request);
-                        setError("");
-                        if (mode === "sample" && plan.title !== ex.plan.title) {
-                          setSource(ex.request);
-                          setDoc({ plan: ex.plan, mode: "sample" });
-                          setRevision((r) => r + 1);
-                        }
-                      }}
+                      title="전체 복사"
+                      aria-label="전체 복사"
+                      onClick={() => copy(asText(plan))}
                     >
-                      {ex.name}
+                      복사
                     </PillButton>
-                  ))}
+                    <PillButton
+                      title="내보내기"
+                      aria-label="내보내기"
+                      onClick={() => open("export")}
+                    >
+                      내보내기
+                    </PillButton>
+                    <PillButton onClick={() => open("share")}>공유</PillButton>
+                  </div>
                 </div>
-                <div className={s.submit}>
-                  <PillButton
-                    type="submit"
-                    disabled={pending || request.trim().length < 3}
-                  >
+                {!readonly && (pending || source.trim() !== request.trim()) && (
+                  <p role="status" className={s.warning}>
                     {pending
-                      ? "기획서 작성 중…"
-                      : live
-                        ? "AI 기획서 생성"
-                        : "기획서 작성"}
+                      ? "새 기획서를 작성하고 있습니다. 완료되면 아래 문서가 바뀝니다."
+                      : "아래 문서에는 변경한 입력이 반영되지 않았습니다. 작성 버튼을 눌러 새 기획서를 만들어 주세요."}
+                  </p>
+                )}
+                {readonly ? (
+                  <h1 className={s.title}>{plan.title}</h1>
+                ) : (
+                  <h2 className={s.title} aria-live="polite">
+                    {plan.title}
+                  </h2>
+                )}
+                {readonly && (
+                  <p className={s.note}>
+                    공유된 문서는 읽기 전용입니다. 아래 탭에서 화면 구성과 검토
+                    항목을 확인한 뒤 문서 하단에서 의견을 보내세요.
+                  </p>
+                )}
+                <DocumentNumber plan={plan} key={"id-" + revision} />
+                <Preview plan={plan} key={revision} />
+                <div className={s.bottom}>
+                  <span>검토 의견은 POKIT 운영자에게 전달됩니다.</span>
+                  <PillButton onClick={() => open("feedback")}>
+                    의견 보내기
                   </PillButton>
-                  {live && (
-                    <PillButton
-                      disabled={pending || request.trim().length < 3}
-                      onClick={() => generate(true)}
-                    >
-                      템플릿으로 작성
-                    </PillButton>
-                  )}
                 </div>
-                <p className={s.note}>
-                  {live
-                    ? "AI 생성 시 입력 내용이 OpenAI로 전송됩니다. 개인정보와 기밀은 제외해 주세요. 템플릿은 AI 없이 정해진 양식으로 작성합니다."
-                    : "현재는 AI 없이 정해진 양식으로 기획서를 작성합니다."}
-                </p>
-              </form>
-              <details className={s.resources}>
-                <summary>Codex 및 디자인 자료</summary>
-                <p className={s.note}>
-                  Codex에서 작업 중이라면 Web Brief로 만든 기획서 JSON을 가져와
-                  검토할 수 있습니다.
-                </p>
+              </section>
+              {readonly && (
                 <PillButton
-                  className={s.codex}
-                  disabled={pending}
-                  onClick={() => open("codex")}
+                  onClick={() => location.assign("/ko/ai-infra#planning")}
                 >
-                  Codex에서 작성한 기획서 가져오기
+                  새 기획서 작성
                 </PillButton>
-                <nav aria-label="기획 도구">
-                  {[
-                    ["Codex 스킬 설치", "/ko/ai-infra/marketplace"],
-                    ["디자인 시스템", "/ko/ai-infra/design-system"],
-                    ["Storybook", "/storybook"],
-                  ].map(([label, href]) => (
-                    <a
-                      key={href}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {label} ↗
-                    </a>
-                  ))}
-                </nav>
-              </details>
-            </aside>
-          )}
-          <section
-            className={s.preview}
-            ref={result}
-            tabIndex={-1}
-            aria-label="기획서 미리보기"
-            aria-busy={pending}
-          >
-            <div className={s.heading}>
-              <div className={s.byline}>
-                {readonly ? "공유받은 기획서" : "기획서 미리보기"}
-                {!readonly && <span>{modes[mode]}</span>}
-              </div>
-              <div className={s.actions}>
-                <PillButton
-                  title="전체 복사"
-                  aria-label="전체 복사"
-                  onClick={() => copy(asText(plan))}
-                >
-                  복사
-                </PillButton>
-                <PillButton
-                  title="내보내기"
-                  aria-label="내보내기"
-                  onClick={() => open("export")}
-                >
-                  내보내기
-                </PillButton>
-                <PillButton onClick={() => open("share")}>공유</PillButton>
-              </div>
+              )}
             </div>
-            {!readonly && (pending || source.trim() !== request.trim()) && (
-              <p role="status" className={s.warning}>
-                {pending
-                  ? "새 기획서를 작성하고 있습니다. 완료되면 아래 문서가 바뀝니다."
-                  : "아래 문서에는 변경한 입력이 반영되지 않았습니다. 작성 버튼을 눌러 새 기획서를 만들어 주세요."}
-              </p>
-            )}
-            {readonly ? (
-              <h1 className={s.title}>{plan.title}</h1>
-            ) : (
-              <h2 className={s.title} aria-live="polite">
-                {plan.title}
-              </h2>
-            )}
-            {readonly && (
-              <p className={s.note}>
-                공유된 문서는 읽기 전용입니다. 아래 탭에서 화면 구성과 검토
-                항목을 확인한 뒤 문서 하단에서 의견을 보내세요.
-              </p>
-            )}
-            <Preview plan={plan} key={revision} />
-            <div className={s.bottom}>
-              <span>검토 의견은 POKIT 운영자에게 전달됩니다.</span>
-              <PillButton onClick={() => open("feedback")}>
-                의견 보내기
-              </PillButton>
-            </div>
-          </section>
-          {readonly && (
-            <PillButton onClick={() => location.assign("/ko/ai-infra")}>
-              새 기획서 작성
-            </PillButton>
-          )}
-        </div>
+          </>
+        )}{" "}
       </main>
       {notice && (
         <div role="status" className={s.toast}>
@@ -494,14 +576,18 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
         {dialog && (
           <>
             <div className={s.heading}>
-              <h2 id="modalTitle">{dialogs[dialog]}</h2>
+              <h2 id="modalTitle">
+                {hub && dialog === "feedback" ? "검토 의견" : dialogs[dialog]}
+              </h2>
               <button aria-label="닫기" onClick={close}>
                 <Icon name="close" size={22} />
               </button>
             </div>
             {dialog === "feedback" && (
               <Feedback
-                mode={mode}
+                target={hub ? route : undefined}
+                plan={plan}
+                mode={hub ? "shared" : mode}
                 store={store}
                 done={() => {
                   close();
@@ -509,7 +595,28 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                 }}
               />
             )}
-            {dialog === "help" && (
+            {dialog === "help" && hub && (
+              <>
+                <h3>1. 기능 선택</h3>
+                <p>
+                  서비스 기능 목록에서 하나를 고르고 ‘실제 서비스 열기’를 눌러
+                  새 탭에서 사용해 보세요.
+                </p>
+                <h3>2. 디자인 확인</h3>
+                <p>
+                  ‘디자인 검토’에서 해당 기능에 쓰이는 UI 예시를 살펴보세요.
+                  ‘링크 복사’로 같은 검토 화면을 다른 사람에게 보낼 수 있습니다.
+                </p>
+                <h3>3. 의견 전달</h3>
+                <p>
+                  검토한 탭에서 평점과 개선 의견을 제출하세요. 의견은 운영자만
+                  볼 수 있습니다. 개선안을 문서로 만들려면 상단 ‘AI 기획서’를
+                  선택하세요.
+                </p>
+                <PillButton onClick={close}>확인</PillButton>
+              </>
+            )}
+            {dialog === "help" && !hub && (
               <>
                 <h3>1. 요구사항 입력</h3>
                 <p>
