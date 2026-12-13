@@ -46,3 +46,8 @@ next-env.d.ts
 
 # Storybook build output
 /storybook-static/
+/public/storybook/
+/.pokit-releases/
+
+/test-results/
+/playwright-report/

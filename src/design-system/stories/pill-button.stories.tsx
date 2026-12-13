@@ -1,0 +1,72 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, fn } from "storybook/test";
+import { PillButton, PillLink } from "@/components/pill-button";
+import { catalog } from "../catalog";
+import { archiveHref } from "./fixtures";
+
+const meta = {
+  title: "컴포넌트/입력 및 작업/공통 버튼",
+  component: PillButton,
+  args: {
+    children: "기획서 생성",
+    disabled: false,
+    type: "button",
+    onClick: fn(),
+  },
+  argTypes: {
+    children: { description: "라벨", control: "text" },
+    disabled: { description: "비활성", control: "boolean" },
+    type: {
+      description: "동작 유형",
+      options: ["button", "submit", "reset"],
+      control: "select",
+    },
+  },
+  parameters: {
+    controls: { include: ["children", "disabled", "type"] },
+    docs: {
+      description: {
+        component:
+          catalog.PillButton[1] +
+          " 라벨에는 사용자에게 일어날 동작을 적습니다. 입력 조건을 충족할 때까지 기다리는 작업에는 비활성 상태를 사용합니다.",
+      },
+    },
+  },
+} satisfies Meta<typeof PillButton>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = { name: "기본" };
+
+export const Disabled: Story = {
+  name: "비활성",
+  args: { children: "제출 대기", disabled: true },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "제출 대기" }),
+    ).toBeDisabled();
+  },
+};
+
+export const Keyboard: Story = {
+  name: "키보드 포커스와 실행",
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.tab();
+    await expect(
+      canvas.getByRole("button", { name: "기획서 생성" }),
+    ).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+  },
+};
+
+export const Navigation: Story = {
+  name: "페이지 이동",
+  render: () => <PillLink href={archiveHref}>모두 보기</PillLink>,
+  parameters: { controls: { disable: true } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("link", { name: "모두 보기" }),
+    ).toHaveAttribute("href", archiveHref);
+  },
+};

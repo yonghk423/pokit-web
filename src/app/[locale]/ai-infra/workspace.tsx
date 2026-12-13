@@ -17,7 +17,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn, monoContainer } from "@/lib/cn";
 import { Icon } from "./artwork";
-import { PillButton } from "@/components/pill-button";
+import { PillButton, PillLink } from "@/components/pill-button";
 import { Preview } from "./preview";
 import s from "./workspace.module.css";
 
@@ -275,6 +275,30 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
               기획·디자인·개발 담당자는 공유 링크에서 문서를 검토하고 운영자에게
               의견을 제출할 수 있습니다.
             </p>
+            <nav aria-label="기획 도구" className="mt-5 flex flex-wrap gap-3">
+              <PillLink
+                href="/ko/ai-infra/marketplace"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Codex 스킬 설치
+              </PillLink>
+              <PillLink
+                href="/ko/ai-infra/design-system"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                디자인 시스템
+              </PillLink>
+              <PillLink
+                href="/storybook"
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Storybook
+              </PillLink>
+            </nav>
           </header>
         )}
         <div className={readonly ? s.single : s.columns}>
@@ -489,10 +513,13 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                 </p>
                 <h3>개발자용 Codex 스킬</h3>
                 <p>
-                  <a href="/downloads/web-brief.zip" download>
-                    Web Brief v0.1.0 다운로드
-                  </a>{" "}
-                  · 설치 안내 포함
+                  <a
+                    href="/ko/ai-infra/marketplace"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Web Brief 설치 및 업데이트 안내
+                  </a>
                 </p>
                 <PillButton onClick={close}>확인</PillButton>
               </>

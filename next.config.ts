@@ -14,8 +14,15 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  async headers() {
+    return [{
+      source: "/storybook/:path*",
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    }];
+  },
   async redirects() {
     return [
+      { source: "/storybook", destination: "/storybook/index.html", permanent: false },
       {
         source: "/:locale(ko|en|ja|zh-TW)/ai/:path*",
         destination: "/:locale/ai-infra/:path*",

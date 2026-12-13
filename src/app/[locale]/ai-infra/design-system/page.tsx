@@ -18,7 +18,18 @@ export default function DesignSystemPage() {
       className={cn(monoContainer, "max-w-6xl space-y-12 py-10 sm:py-14")}
     >
       <header className="space-y-4">
-        <PillLink href="/ko/ai-infra">AI Infra</PillLink>
+        <nav className="flex flex-wrap gap-3" aria-label="기획 도구">
+          <PillLink href="/ko/ai-infra">AI Infra</PillLink>
+          <PillLink
+            href="/storybook"
+            prefetch={false}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Storybook 열기
+          </PillLink>
+          <PillLink href="/ko/ai-infra/marketplace">Codex 스킬 설치</PillLink>
+        </nav>
         <h1 className="text-[clamp(1.5rem,4vw,2.4rem)] font-semibold tracking-tight">
           POKIT 웹 디자인 시스템
         </h1>

@@ -59,7 +59,7 @@
 
 ## 개발자 배포와 검사
 
-[설치 방법](web-brief-install.md)을 참고한다. 저장소의 `.agents/plugins/marketplace.json`은 직접 추가하는 로컬 목록이다. 공개 플러그인 디렉터리에는 등록하지 않았다. 스킬을 수정하면 버전과 안내를 맞추고 다음 명령으로 허용된 파일만 다시 묶는다.
+[설치 방법](web-brief-install.md)을 참고한다. 저장소의 `.agents/plugins/marketplace.json`은 GitHub로 배포하는 POKIT 마켓플레이스다. OpenAI 공식 디렉터리 심사는 별도 절차이다. 공개 ZIP에는 마켓플레이스와 설치 안내가 있고, `.pokit-releases/web-brief-review-<버전>.zip`은 심사용 단일 플러그인이다. GitHub 릴리스 태그는 `web-brief-v<버전>`으로 지정하고 검증한 `public/downloads/web-brief.zip`을 첨부한다. 관리 화면의 다운로드 조회는 해당 버전의 GitHub 릴리스 파일 횟수만 표시한다. 설치 수, 외부인 수나 조직 도입 실적을 의미하지 않는다. 스킬을 수정하면 버전과 안내를 맞추고 다음 명령으로 허용된 파일만 다시 묶는다.
 
 ```sh
 sh scripts/package-web-brief.sh
@@ -70,3 +70,7 @@ npm run build
 ```
 
 테스트에서는 가짜 n8n 및 Supabase 응답으로 요청 제한, 응답 검증, 알림에서 자유 입력 제외, 관리자 권한을 점검한다. 실서비스 연동 검증은 별도로 필요하다.
+
+## 배포 확인
+
+`npm run test:distribution -- https://www.pokitstory.com`은 설치 명령 복사, 좁은 화면, 설치 안내 접근성, 운영 ZIP의 소스 일치, Storybook 첫 화면과 공통 버튼 예제를 실제 브라우저에서 확인한다. 설치된 Chrome은 `PLAYWRIGHT_CHANNEL=chrome`을 지정한다. AI 생성과 피드백 제출은 실행하지 않는다.

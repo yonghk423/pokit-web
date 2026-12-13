@@ -61,10 +61,8 @@ export function ArticlePagination({
         </Link>
       ) : (
         <span
-          className={cn(
-            navBtn,
-            "pointer-events-none border-ink/8 text-muted/50",
-          )}
+          aria-disabled="true"
+          className={cn(navBtn, "border-ink/8 text-muted/80")}
         >
           {t("← 이전")}
         </span>
@@ -120,10 +118,8 @@ export function ArticlePagination({
         </Link>
       ) : (
         <span
-          className={cn(
-            navBtn,
-            "pointer-events-none border-ink/8 text-muted/50",
-          )}
+          aria-disabled="true"
+          className={cn(navBtn, "border-ink/8 text-muted/80")}
         >
           {t("다음 →")}
         </span>

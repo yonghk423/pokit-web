@@ -3,7 +3,7 @@ import { catalog } from "./catalog";
 import { examples } from "./examples";
 
 const meta = {
-  title: "컴포넌트/POKIT 웹",
+  title: "사용 안내/빠른 예제",
   id: "pokit-components",
 } satisfies Meta;
 export default meta;

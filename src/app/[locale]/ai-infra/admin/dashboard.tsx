@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import type { WorkspaceEvent } from "@/lib/ai/store";
-import { modes } from "@/lib/ai/brief";
+import { modes, roles } from "@/lib/ai/brief";
+import manifest from "../../../../../plugins/web-brief/.codex-plugin/plugin.json";
 import { PillButton } from "@/components/pill-button";
+
+const { version } = manifest;
 
 export function Dashboard() {
   const [events, setEvents] = useState<WorkspaceEvent[] | null>(null);
   const [error, setError] = useState("");
+  const [downloads, setDownloads] = useState<string>("조회 전");
   const [loading, setLoading] = useState(false);
   if (!events)
     return (
@@ -80,6 +84,64 @@ export function Dashboard() {
           </div>
         ))}
       </dl>
+      <section className="mt-6 border-t border-ink/15 pt-5">
+        <h2 className="text-xl font-bold">직군별 의견</h2>
+        <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
+          {roles.map((role) => (
+            <div key={role}>
+              <dt className="text-sm text-muted">{role}</dt>
+              <dd className="font-semibold">
+                {feedback.filter((item) => item.role === role).length}건
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-sm text-muted">
+          공유 문서에 제출된 의견{" "}
+          {feedback.filter((item) => item.mode === "shared").length}건 · 가져온
+          문서에 제출된 의견{" "}
+          {feedback.filter((item) => item.mode === "imported").length}건
+        </p>
+      </section>
+      <section className="mt-6 space-y-4 border-t border-ink/15 pt-5">
+        <h2 className="text-xl font-bold">Web Brief v{version} 배포 현황</h2>
+        <div className="flex flex-wrap items-center gap-4">
+          <PillButton
+            disabled={downloads === "조회 중"}
+            onClick={async () => {
+              setDownloads("조회 중");
+              try {
+                const response = await fetch(
+                  "https://api.github.com/repos/yonghk423/pokit-web/releases/tags/web-brief-v" +
+                    version,
+                  {
+                    credentials: "omit",
+                    referrerPolicy: "no-referrer",
+                    signal: AbortSignal.timeout(6000),
+                  },
+                );
+                if (!response.ok) throw new Error();
+                const release = await response.json();
+                const count = release.assets.find(
+                  (asset: { name: string }) => asset.name === "web-brief.zip",
+                )?.download_count;
+                if (!Number.isSafeInteger(count)) throw new Error();
+                setDownloads(count + "회");
+              } catch {
+                setDownloads("GitHub 조회 실패 · 잠시 후 다시 시도하세요.");
+              }
+            }}
+          >
+            GitHub 다운로드 조회
+          </PillButton>
+          <span role="status">{downloads}</span>
+        </div>
+        <p className="text-sm text-muted">
+          이 버전의 GitHub ZIP 다운로드 누계입니다. 반복 다운로드가 포함되며,
+          Codex 설치 횟수와 POKIT 직접 다운로드, 고유 사용자 수는 집계하지
+          않습니다.
+        </p>
+      </section>
       <div className="mt-9 mb-4 flex justify-between">
         <h2 className="text-xl font-bold">최근 의견</h2>
         <PillButton onClick={() => setEvents(null)}>화면 잠그기</PillButton>
