@@ -86,7 +86,7 @@ export function SiteHeaderNav({
         <div className="flex min-w-0 items-center gap-2 max-[760px]:gap-1.5">
           {hideLibraryNav && (
             <>
-              <Image unoptimized loading="eager" src="/daylight/promotion/daylight-photo-calendar-icon.jpg" alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
+              <Image unoptimized loading="eager" src="/daylight/promotion/daylight-calendar-pink-112.webp" alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
               <span className="text-base font-bold tracking-tight text-ink">Daylight</span>
             </>
           )}
