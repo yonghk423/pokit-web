@@ -33,12 +33,14 @@ try {
   const field = page.getByRole("textbox", { name: "건의 내용" });
   await field.waitFor();
   await page.getByRole("button", { name: "UI 선택" }).waitFor();
-  const embedded = page.frameLocator('iframe[title="POKIT Web Storybook"]');
-  const canvas = embedded.frameLocator("#storybook-preview-iframe");
+  const canvas = page.frameLocator('iframe[title="POKIT 운영 웹"]');
   await canvas
-    .locator("#storybook-docs h1, #storybook-root > *")
-    .first()
+    .getByRole("heading", { name: "모든 이야기", exact: true })
     .waitFor();
+  await page.getByRole("button", { name: "다크 모드" }).click();
+  assert.equal(await page.locator("main").getAttribute("data-theme"), "dark");
+  await page.getByRole("button", { name: "라이트 모드" }).click();
+  assert.equal(await page.locator("main").getAttribute("data-theme"), "light");
   assert.equal(await field.inputValue(), "");
   await page.getByRole("button", { name: "UI 선택" }).click();
   await page.getByRole("button", { name: "요소 선택 취소" }).waitFor();

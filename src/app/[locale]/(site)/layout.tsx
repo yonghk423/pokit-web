@@ -1,4 +1,5 @@
 import { SiteFooter } from "@/components/site-footer";
+import { PokitUiReviewBridge } from "@/components/pokit-ui-review-bridge";
 import { notFound } from "next/navigation";
 
 import { PokitAppDocumentFlag } from "@/components/pokit-app-chrome";
@@ -24,6 +25,7 @@ export default async function SiteLayout({ children, params }: Props) {
   return (
     <>
       <PokitAppDocumentFlag />
+      <PokitUiReviewBridge />
       <SiteHeader locale={locale} messages={messages} />
       {children}
       <SiteFooter locale={locale} messages={messages} />

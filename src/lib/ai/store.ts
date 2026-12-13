@@ -230,7 +230,7 @@ export async function deliverNotification() {
             : []),
           ...(pin ? [{
             type: "section",
-            text: { type: "mrkdwn", text: "<" + site.siteUrl + uiPinPath(pin) + "|Storybook에서 핀 위치 열기>" },
+            text: { type: "mrkdwn", text: "<" + site.siteUrl + uiPinPath(pin) + ("page" in pin ? "|운영 웹에서 핀 위치 열기>" : "|Storybook에서 핀 위치 열기>") },
           }] : []),
           {
             type: "section",

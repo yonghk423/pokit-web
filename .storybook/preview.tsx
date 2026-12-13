@@ -115,8 +115,9 @@ if (browserTest) {
 
 if (typeof window !== "undefined") {
   void import("./ui-pin").then(({ connectUiPins }) => {
-    const ready = connectUiPins();
-    if (!ready) return;
+    const bridge = connectUiPins("storybook");
+    if (!bridge) return;
+    const { ready } = bridge;
     const channel = addons.getChannel();
     channel.on("storyRendered", ready);
     channel.on("docsRendered", ready);

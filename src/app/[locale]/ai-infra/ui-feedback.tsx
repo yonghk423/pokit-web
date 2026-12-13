@@ -32,9 +32,25 @@ function readHash() {
 function serverHash() {
   return "";
 }
+const reviewThemeKey = "pokit-ai-infra-theme";
+function subscribeTheme(callback: () => void) {
+  window.addEventListener("pokit-review-theme", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("pokit-review-theme", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+function readTheme() {
+  return localStorage.getItem(reviewThemeKey) === "dark";
+}
+function lightTheme() {
+  return false;
+}
 
 export function UiFeedback() {
   const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
+  const dark = useSyncExternalStore(subscribeTheme, readTheme, lightTheme);
   const shared = readUiPin(hash);
   const iframe = useRef<HTMLIFrameElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -52,23 +68,20 @@ export function UiFeedback() {
   const locked = Boolean(busy || draft);
   const storyQuery =
     shared &&
+    "story" in shared &&
     new URLSearchParams({
       id: shared.story,
       viewMode: "story",
       ...(shared.state ? { pinState: shared.state } : {}),
     });
 
-  function previewWindow() {
-    const outer = iframe.current;
-    return shared
-      ? outer?.contentWindow
-      : outer?.contentDocument?.querySelector<HTMLIFrameElement>(
-          "#storybook-preview-iframe",
-        )?.contentWindow;
-  }
+  const pageUrl =
+    shared && "page" in shared
+      ? shared.page + (shared.state ? "?" + shared.state : "")
+      : "/ko/articles";
 
   function command(type: string, value?: UiPin) {
-    const preview = previewWindow();
+    const preview = iframe.current?.contentWindow;
     if (!preview) return false;
     preview.postMessage(
       { source: "pokit-pin-host", type, value },
@@ -81,7 +94,7 @@ export function UiFeedback() {
     function onMessage(event: MessageEvent) {
       if (
         event.origin !== location.origin ||
-        event.source !== previewWindow() ||
+        event.source !== iframe.current?.contentWindow ||
         event.data?.source !== "pokit-ui-pin"
       )
         return;
@@ -92,14 +105,18 @@ export function UiFeedback() {
             currentStory.current = event.data.value;
             setSelecting(false);
           }
-          if (pin && pin.story === event.data.value) command("restore", pin);
+          if (
+            pin &&
+            ("story" in pin ? pin.story : pin.page) === event.data.value
+          )
+            command("restore", pin);
           break;
         case "restored":
           setStatus("공유한 요소에 핀을 표시했어요.");
           break;
         case "missing":
           setStatus(
-            "예시가 달라져 핀을 다시 표시할 수 없어요. 아래에 원래 요소 이름을 표시했어요.",
+            "화면이 달라져 핀을 다시 표시할 수 없어요. 아래에서 원래 요소 이름을 확인할 수 있어요.",
           );
           break;
         case "docs":
@@ -147,7 +164,7 @@ export function UiFeedback() {
     if (!pin || !comment.trim()) {
       setStatus(
         !pin
-          ? "Storybook에서 고치고 싶은 요소를 먼저 선택해 주세요."
+          ? "운영 화면에서 고치고 싶은 요소를 먼저 선택해 주세요."
           : "개선 의견을 적어 주세요.",
       );
       return;
@@ -216,9 +233,10 @@ export function UiFeedback() {
   return (
     <main
       lang="ko"
-      className="flex min-h-dvh flex-col gap-3 bg-[color-mix(in_srgb,var(--color-brand)_30%,var(--color-paper))] p-3 text-ink sm:p-5"
+      data-theme={dark ? "dark" : "light"}
+      className="flex min-h-dvh flex-col gap-3 bg-[color-mix(in_srgb,var(--color-brand)_30%,var(--color-paper))] p-3 text-ink data-[theme=dark]:bg-[#173234] data-[theme=dark]:text-[#edf8f6] sm:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <header className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex flex-wrap items-center gap-3">
           <PillButton
             aria-pressed={selecting}
@@ -228,7 +246,7 @@ export function UiFeedback() {
               setSelecting(false);
               if (!sent)
                 setStatus(
-                  "Storybook을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.",
+                  "웹 화면을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.",
                 );
               if (selecting) setStatus("요소 선택을 취소했어요.");
             }}
@@ -236,35 +254,41 @@ export function UiFeedback() {
             {selecting ? "요소 선택 취소" : "UI 선택"}
           </PillButton>
         </div>
-        {shared ? (
-          <Link className="underline underline-offset-4" href="/ko/ai-infra">
-            전체 Storybook 열기
-          </Link>
-        ) : (
-          pin && (
-            <a
-              className="underline underline-offset-4"
-              href={uiPinPath(pin)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              핀 링크 열기 ↗
-            </a>
-          )
-        )}
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {shared ? (
+            <Link className="underline underline-offset-4" href="/ko/ai-infra">
+              운영 웹 열기
+            </Link>
+          ) : (
+            pin && (
+              <a
+                className="underline underline-offset-4"
+                href={uiPinPath(pin)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                핀 링크 열기 ↗
+              </a>
+            )
+          )}
+          <PillButton
+            onClick={() => {
+              localStorage.setItem(reviewThemeKey, dark ? "light" : "dark");
+              window.dispatchEvent(new Event("pokit-review-theme"));
+            }}
+          >
+            {dark ? "라이트 모드" : "다크 모드"}
+          </PillButton>
+        </div>
+      </header>
       <div
         className="mx-auto w-full overflow-x-auto rounded-xl ring-1 ring-green/25"
         style={shared ? { maxWidth: shared.width } : undefined}
       >
         <iframe
           ref={iframe}
-          title="POKIT Web Storybook"
-          src={
-            storyQuery
-              ? "/storybook/iframe.html?" + storyQuery
-              : "/storybook/index.html?path=/story/pokit-archive--browse"
-          }
+          title={storyQuery ? "POKIT Web Storybook" : "POKIT 운영 웹"}
+          src={storyQuery ? "/storybook/iframe.html?" + storyQuery : pageUrl}
           className="mx-auto block h-[60dvh] min-h-80 w-full border-0"
           style={shared ? { width: shared.width } : undefined}
           onLoad={() => {
@@ -274,7 +298,10 @@ export function UiFeedback() {
       </div>
       <form onSubmit={onSubmit} className="grid gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="text-sm font-semibold" htmlFor="ui-feedback-comment">
+          <label
+            className="text-sm font-semibold"
+            htmlFor="ui-feedback-comment"
+          >
             건의 내용
           </label>
           {pin && (
@@ -291,12 +318,14 @@ export function UiFeedback() {
           readOnly={locked}
           onChange={(event) => setComment(event.target.value)}
           onKeyDown={onEnter}
-          placeholder="예: 모바일에서 검색 버튼을 누르기 쉽게 높이를 늘려 주세요."
           aria-describedby="ui-feedback-help"
-          className="min-h-24 w-full resize-y rounded-xl border border-green/35 bg-brand-soft/40 px-4 py-3 text-base leading-7 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-green"
+          className="min-h-24 w-full resize-y rounded-xl border border-green/35 bg-brand-soft/40 px-4 py-3 text-base leading-7 text-inherit focus-visible:outline-2 focus-visible:outline-green in-data-[theme=dark]:border-brand/35 in-data-[theme=dark]:bg-[#203f41] in-data-[theme=dark]:focus-visible:outline-brand"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p id="ui-feedback-help" className="text-sm text-muted">
+          <p
+            id="ui-feedback-help"
+            className="text-sm text-muted in-data-[theme=dark]:text-brand-soft/85"
+          >
             UI를 선택한 뒤 Enter로 정리 · Shift+Enter로 줄바꿈
           </p>
           <PillButton
@@ -307,12 +336,15 @@ export function UiFeedback() {
           </PillButton>
         </div>
       </form>
-      <p role="status" className="text-sm text-green">
+      <p
+        role="status"
+        className="text-sm text-green in-data-[theme=dark]:text-brand-soft"
+      >
         {status}
       </p>
       {draft && (
         <section
-          className="grid gap-3 rounded-xl border border-green/30 bg-brand-soft/40 p-4"
+          className="grid gap-3 rounded-xl border border-green/30 bg-brand-soft/40 p-4 in-data-[theme=dark]:border-brand/35 in-data-[theme=dark]:bg-[#203f41]"
           aria-labelledby="ui-confirmation"
         >
           <h2
@@ -330,7 +362,7 @@ export function UiFeedback() {
           </div>
           {pin && (
             <a
-              className="w-fit text-sm text-green underline underline-offset-4"
+              className="w-fit text-sm text-green underline underline-offset-4 in-data-[theme=dark]:text-brand-soft"
               href={uiPinPath(pin)}
               target="_blank"
               rel="noreferrer"
@@ -338,9 +370,9 @@ export function UiFeedback() {
               전송할 핀 위치 확인 ↗
             </a>
           )}
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted in-data-[theme=dark]:text-brand-soft/85">
             {draft.canSend
-              ? "정리본, 의견 원문, 핀 링크가 POKIT 웹 피드백 채널에 전달됩니다."
+              ? "정리본, 의견 원문, 핀 링크가 공개 Slack 채널 #pokit-web-feedback에 전달됩니다."
               : draft.formatted
                 ? "이 환경에는 Slack 전송 설정이 필요해요."
                 : "로컬 미리보기예요. AI와 Slack 키를 연결하면 전체 흐름을 사용할 수 있어요."}

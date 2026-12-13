@@ -393,7 +393,7 @@ test("Pinned feedback queues only the confirmed AI document and restores its exa
   const { POST: notify } = require("../src/app/api/ai/notify/route.ts");
   const { readUiPin, uiPinPath } = require("../src/lib/ai/ui-pin.ts");
   const pin = {
-    story: "pokit-archive--browse",
+    page: "/ko/articles",
     path: [0, 1, 4],
     tag: "button",
     label: "검색",

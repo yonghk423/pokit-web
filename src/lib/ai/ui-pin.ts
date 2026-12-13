@@ -1,23 +1,35 @@
 import { z } from "zod";
 
 export const uiReviewTarget = "ui-review";
-export const uiPinSchema = z.strictObject({
-  story: z
-    .string()
-    .min(3)
-    .max(140)
-    .regex(/^[\p{L}\p{N}-]+--[\p{L}\p{N}-]+$/u),
+const anchor = {
   path: z.array(z.number().int().min(0).max(1000)).min(1).max(24),
   tag: z.string().regex(/^[a-z][a-z0-9-]{0,23}$/),
   label: z.string().min(1).max(100),
   width: z.number().int().min(1).max(3840),
-  // The published Storybook path and the element are linked independently of the feedback text.
   state: z.string().max(140).optional(),
-});
+};
+export const uiPinSchema = z.union([
+  z.strictObject({
+    ...anchor,
+    page: z
+      .string()
+      .max(160)
+      .regex(/^\/(?:ko|en|ja|zh-TW)(?:\/[a-zA-Z0-9_-]+)*\/?$/)
+      .refine((page) => !/\/(ai|ai-infra)(?:\/|$)/.test(page)),
+  }),
+  z.strictObject({
+    ...anchor,
+    story: z
+      .string()
+      .min(3)
+      .max(140)
+      .regex(/^[\p{L}\p{N}-]+--[\p{L}\p{N}-]+$/u),
+  }),
+]);
 export type UiPin = z.infer<typeof uiPinSchema>;
 
 export function uiPinHash(pin: UiPin) {
-  const bytes = new TextEncoder().encode(JSON.stringify(pin));
+  const bytes = new TextEncoder().encode(JSON.stringify(uiPinSchema.parse(pin)));
   return (
     "#pin=" +
     btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
@@ -46,5 +58,11 @@ export function uiPinPath(pin: UiPin) {
 }
 
 export function describePin(pin: UiPin) {
-  return pin.label + " · " + pin.width + "px";
+  return (
+    pin.label +
+    " · " +
+    ("page" in pin ? pin.page + " · " : "") +
+    pin.width +
+    "px"
+  );
 }
