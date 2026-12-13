@@ -1,3 +1,4 @@
+import s from "./workspace.module.css";
 import type { Metadata } from "next";
 import { workspaceConfig } from "@/lib/ai/store";
 import { Workspace } from "./workspace";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default function Page() {
   const { live, store } = workspaceConfig();
   return (
-    <div lang="ko">
+    <div lang="ko" className={s.scope}>
       <Workspace live={live} store={store} />
     </div>
   );

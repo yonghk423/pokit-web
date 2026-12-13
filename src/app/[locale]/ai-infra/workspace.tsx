@@ -17,7 +17,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn, monoContainer } from "@/lib/cn";
 import { Icon } from "./artwork";
-import { PillButton, PillLink } from "@/components/pill-button";
+import { PillButton } from "@/components/pill-button";
 import { Preview } from "./preview";
 import s from "./workspace.module.css";
 
@@ -138,6 +138,8 @@ function Feedback({
 }
 
 export function Workspace({ live, store }: { live: boolean; store: Store }) {
+  const [dark, setDark] = useState(true);
+  const [source, setSource] = useState<string>(examples[0].request);
   const [request, setRequest] = useState<string>(examples[0].request);
   const [doc, setDoc] = useState<DocumentState>({
     plan: examples[0].plan,
@@ -187,6 +189,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
     setDialog(null);
   }
   function show(next: DocumentState) {
+    setSource(request);
     setDoc(next);
     setRevision((r) => r + 1);
     setError("");
@@ -233,7 +236,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
     close();
   }
   return (
-    <div className={s.workspace}>
+    <div className={s.workspace} data-dark={dark}>
       <header className={s.header}>
         <div className={cn(monoContainer, s.bar)}>
           <div className={s.brand}>
@@ -258,47 +261,25 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
           </div>
           <div className={s.tools}>
             <PillButton onClick={() => open("help")}>사용 가이드</PillButton>
-            <PillButton onClick={() => open("feedback")}>
-              의견 보내기
-            </PillButton>
+            <button
+              className={s.theme}
+              onClick={() => setDark(!dark)}
+              aria-label={dark ? "라이트 모드로 전환" : "다크 모드로 전환"}
+              title={dark ? "라이트 모드" : "다크 모드"}
+            >
+              <Icon name={dark ? "sun" : "moon"} size={20} />
+            </button>
           </div>
         </div>
       </header>
       <main className={cn(monoContainer, s.main)}>
         {!readonly && (
           <header className={s.intro}>
-            <h1>웹 기능 기획서 생성 및 검토</h1>
+            <h1>웹 기능 기획서</h1>
             <p>
-              AI가 요구사항과 POKIT 웹 디자인 시스템을 바탕으로 기능 명세, 화면
-              흐름, QA 체크리스트를 작성합니다.
-              <br />
-              기획·디자인·개발 담당자는 공유 링크에서 문서를 검토하고 운영자에게
-              의견을 제출할 수 있습니다.
+              요구사항을 입력하면 POKIT 웹 디자인 시스템을 바탕으로 화면 흐름과
+              QA 체크리스트를 포함한 기획서를 작성합니다.
             </p>
-            <nav aria-label="기획 도구" className="mt-5 flex flex-wrap gap-3">
-              <PillLink
-                href="/ko/ai-infra/marketplace"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Codex 스킬 설치
-              </PillLink>
-              <PillLink
-                href="/ko/ai-infra/design-system"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                디자인 시스템
-              </PillLink>
-              <PillLink
-                href="/storybook"
-                prefetch={false}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Storybook
-              </PillLink>
-            </nav>
           </header>
         )}
         <div className={readonly ? s.single : s.columns}>
@@ -313,7 +294,9 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
               >
                 <div className={s.heading}>
                   <label htmlFor="idea">기능 요구사항</label>
-                  <PillButton
+                  <button
+                    type="button"
+                    className={s.reset}
                     disabled={pending}
                     onClick={() => {
                       setRequest("");
@@ -321,16 +304,20 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                       input.current?.focus();
                     }}
                   >
-                    초기화
-                  </PillButton>
+                    입력 지우기
+                  </button>
                 </div>
+                <p id="hint" className={s.hint}>
+                  누가, 언제, 무엇을 할 수 있어야 하는지 적어 주세요.
+                </p>
                 <div className={s.field}>
                   <textarea
                     id="idea"
+                    aria-describedby="hint"
                     ref={input}
                     disabled={pending}
                     maxLength={800}
-                    rows={4}
+                    rows={5}
                     placeholder="대상 사용자, 사용 조건, 기대 결과를 입력하십시오."
                     value={request}
                     onChange={(e) => {
@@ -351,6 +338,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                         setRequest(ex.request);
                         setError("");
                         if (mode === "sample" && plan.title !== ex.plan.title) {
+                          setSource(ex.request);
                           setDoc({ plan: ex.plan, mode: "sample" });
                           setRevision((r) => r + 1);
                         }
@@ -382,17 +370,40 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                 </div>
                 <p className={s.note}>
                   {live
-                    ? "AI 생성 시 요구사항이 OpenAI로 전송됩니다. 개인정보와 기밀 정보는 제외하십시오."
-                    : "현재 템플릿 방식만 사용할 수 있습니다."}
+                    ? "AI 생성 시 입력 내용이 OpenAI로 전송됩니다. 개인정보와 기밀은 제외해 주세요. 템플릿은 AI 없이 정해진 양식으로 작성합니다."
+                    : "현재는 AI 없이 정해진 양식으로 기획서를 작성합니다."}
                 </p>
               </form>
-              <PillButton
-                className={s.codex}
-                disabled={pending}
-                onClick={() => open("codex")}
-              >
-                Codex에서 작성한 기획서 가져오기
-              </PillButton>
+              <details className={s.resources}>
+                <summary>Codex 및 디자인 자료</summary>
+                <p className={s.note}>
+                  Codex에서 작업 중이라면 Web Brief로 만든 기획서 JSON을 가져와
+                  검토할 수 있습니다.
+                </p>
+                <PillButton
+                  className={s.codex}
+                  disabled={pending}
+                  onClick={() => open("codex")}
+                >
+                  Codex에서 작성한 기획서 가져오기
+                </PillButton>
+                <nav aria-label="기획 도구">
+                  {[
+                    ["Codex 스킬 설치", "/ko/ai-infra/marketplace"],
+                    ["디자인 시스템", "/ko/ai-infra/design-system"],
+                    ["Storybook", "/storybook"],
+                  ].map(([label, href]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {label} ↗
+                    </a>
+                  ))}
+                </nav>
+              </details>
             </aside>
           )}
           <section
@@ -425,6 +436,13 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                 <PillButton onClick={() => open("share")}>공유</PillButton>
               </div>
             </div>
+            {!readonly && (pending || source.trim() !== request.trim()) && (
+              <p role="status" className={s.warning}>
+                {pending
+                  ? "새 기획서를 작성하고 있습니다. 완료되면 아래 문서가 바뀝니다."
+                  : "아래 문서에는 변경한 입력이 반영되지 않았습니다. 작성 버튼을 눌러 새 기획서를 만들어 주세요."}
+              </p>
+            )}
             {readonly ? (
               <h1 className={s.title}>{plan.title}</h1>
             ) : (
@@ -434,12 +452,13 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
             )}
             {readonly && (
               <p className={s.note}>
-                제출한 검토 의견은 POKIT 운영자가 확인합니다.
+                공유된 문서는 읽기 전용입니다. 아래 탭에서 화면 구성과 검토
+                항목을 확인한 뒤 문서 하단에서 의견을 보내세요.
               </p>
             )}
             <Preview plan={plan} key={revision} />
             <div className={s.bottom}>
-              <span>기획서 검토 의견</span>
+              <span>검토 의견은 POKIT 운영자에게 전달됩니다.</span>
               <PillButton onClick={() => open("feedback")}>
                 의견 보내기
               </PillButton>
@@ -509,7 +528,9 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                 <h3>3. 공유 및 의견 제출</h3>
                 <p>
                   공유 링크로 문서를 전달하거나 PDF 또는 Markdown 파일로 내보낼
-                  수 있습니다. 검토자가 제출한 의견은 POKIT 운영자가 확인합니다.
+                  수 있습니다. 공유 링크에는 현재 문서가 담기며 이후 변경 사항은
+                  반영되지 않습니다. 링크는 만료되지 않고 회수할 수 없습니다.
+                  검토자가 제출한 의견은 POKIT 운영자가 확인합니다.
                 </p>
                 <h3>개발자용 Codex 스킬</h3>
                 <p>
