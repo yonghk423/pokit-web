@@ -251,3 +251,36 @@ test("Slack retry only operates on leased rows and never exposes comments", asyn
   );
   assert.equal(confirmed, 1);
 });
+
+test("Only disclosed suggestions are posted as plain text to Slack, including retries", async (t) => {
+  const { deliverNotification } = require("../src/lib/ai/store.ts");
+  const suggestion = "검색 개선 <!channel> <@U123> *제안*";
+  const row = {
+    id: "example",
+    mode: "shared",
+    role: "기획",
+    rating: null,
+    review_target: "search-design",
+    suggestion,
+  };
+  let payload;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.endsWith("rpc/pokit_claim_notification_v2"))
+      return Response.json([row]);
+    if (init.method === "PATCH") return new Response(null, { status: 204 });
+    assert.equal(url, process.env.WORKSPACE_SLACK_WEBHOOK);
+    payload = JSON.parse(init.body);
+    return new Response("ok");
+  });
+  await deliverNotification();
+  assert.deepEqual(payload.blocks[2].text, {
+    type: "plain_text",
+    text: suggestion,
+    emoji: false,
+  });
+  assert.match(payload.blocks[1].fields[0].text, /매거진 검색 · 디자인/);
+  assert.ok(!payload.text.includes(suggestion));
+  row.suggestion = null;
+  await deliverNotification();
+  assert.equal(payload.blocks, undefined);
+});

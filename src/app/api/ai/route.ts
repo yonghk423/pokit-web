@@ -39,6 +39,7 @@ const input = z.discriminatedUnion("action", [
   }),
   z.strictObject({
     action: z.literal("suggest"),
+    shareWithSlack: z.literal(true).optional(),
     target: z
       .string()
       .max(96)
@@ -151,6 +152,10 @@ export async function POST(req: Request) {
       const mode = data.action === "feedback" ? data.mode : "shared";
       await record({
         kind: "feedback",
+        share_suggestion:
+          data.action === "suggest" &&
+          data.shareWithSlack === true &&
+          config.slack,
         review_target: data.target,
         review_status: "received",
         created_at,
@@ -164,7 +169,7 @@ export async function POST(req: Request) {
           console.warn("[workspace] Slack alert queued for retry"),
         );
       } else if (config.notify) {
-        // Free text stays in the private dashboard and is never posted to Slack.
+        // The optional n8n webhook receives metadata only.
         await webhook(
           process.env.WORKSPACE_FEEDBACK_URL!,
           { role, rating, mode, created_at },

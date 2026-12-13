@@ -98,7 +98,13 @@ function Suggestion({ target, store }: { target: string; store: Store }) {
         setPending(true);
         setError("");
         try {
-          await send({ action: "suggest", target, comment, role });
+          await send({
+            action: "suggest",
+            target,
+            comment,
+            role,
+            shareWithSlack: true,
+          });
           setDone(true);
           setComment("");
         } catch (err) {
@@ -141,7 +147,7 @@ function Suggestion({ target, store }: { target: string; store: Store }) {
         개인정보와 기밀 정보는 제외해 주세요.{" "}
         {store === "local"
           ? "개발 서버에만 저장됩니다."
-          : "Slack 알림에 건의 본문은 포함되지 않습니다."}
+          : "‘건의 보내기’를 누르면 건의 내용, 대상, 직군이 운영팀의 비공개 Slack 채널 #pokit-web-feedback에 공유됩니다."}
       </p>
       {store === "off" && <p role="alert">현재 건의를 접수할 수 없습니다.</p>}
       {error && <p role="alert">{error}</p>}

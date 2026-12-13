@@ -44,7 +44,7 @@
 
 생성 요청은 서버가 `gpt-4.1-mini`로 직접 전송한다. 결과는 JSON Schema와 컴포넌트 허용 목록으로 확인한다. 서버가 요청문을 통계에 남기지 않으며 모델 호출 시 `store: false`를 지정한다.
 
-의견이 저장되면 서버가 Slack으로 평점, 직군, 문서 종류와 관리자 링크를 보낸다. [재시도 워크플로](../automation/n8n/workspace-retry.json)는 5분 간격으로 `/api/ai/notify`에 POST한다. Header Auth 이름은 `Authorization`, 값은 `Bearer <WORKSPACE_RETRY_TOKEN>`이다. n8n은 재전송 여부만 받으며 DB 키, Slack 주소, 의견 본문을 받지 않는다. 서버가 DB에서 한 건씩 예약하고 Slack 성공 응답 후 처리 완료로 표시한다. 총 5번까지 시도한다. 전송 성공 직후 DB 기록만 실패하면 같은 알림이 반복될 수 있다. Mac이 꺼져 있으면 재시도만 지연된다.
+공유 안내가 표시된 건의 폼에서 제출하면 서버가 Slack 비공개 채널로 대상, 직군, 건의 본문과 관리자 링크를 보낸다. 기존 기록과 기획서 검토 의견은 본문을 보내지 않는다. 웹 DB에 202612130003_suggestion_slack.sql을 먼저 적용한다. [재시도 워크플로](../automation/n8n/workspace-retry.json)는 5분 간격으로 `/api/ai/notify`에 POST한다. Header Auth 이름은 `Authorization`, 값은 `Bearer <WORKSPACE_RETRY_TOKEN>`이다. n8n은 재전송 여부만 받으며 DB 키, Slack 주소, 의견 본문을 받지 않는다. 서버가 DB에서 한 건씩 예약하고 Slack 성공 응답 후 처리 완료로 표시한다. 총 5번까지 시도한다. 전송 성공 직후 DB 기록만 실패하면 같은 알림이 반복될 수 있다. Mac이 꺼져 있으면 재시도만 지연된다.
 
 ### 대체 구성 · 공개 HTTPS n8n 서버 사용 시
 

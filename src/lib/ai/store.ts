@@ -1,4 +1,4 @@
-import type { Status } from "./reviews";
+import { reviewName, type Status } from "./reviews";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -7,6 +7,7 @@ export type WorkspaceEvent = {
   kind: "generation" | "feedback";
   mode: "sample" | "template" | "ai" | "imported" | "shared";
   id?: string;
+  share_suggestion?: boolean;
   review_target?: string | null;
   review_status?: Status | null;
   rating?: number;
@@ -168,9 +169,18 @@ export async function deliverNotification() {
   )
     throw new Error("Invalid Slack configuration");
   const [item] = await (
-    await database("rpc/pokit_claim_notification", {})
+    await database("rpc/pokit_claim_notification_v2", {})
   ).json();
   if (!item) return false;
+  const target = reviewName(item.review_target ?? "");
+  const share =
+    item.rating == null &&
+    item.mode === "shared" &&
+    target &&
+    !item.review_target.startsWith("brief-") &&
+    item.suggestion;
+  const plain = (text: string) => ({ type: "plain_text", text, emoji: false });
+  const admin = "https://www.pokitstory.com/ko/ai-infra/admin";
   const message = await fetch(destination, {
     method: "POST",
     cache: "no-store",
@@ -188,6 +198,23 @@ export async function deliverNotification() {
             " · " +
             item.mode) +
         "\n<https://www.pokitstory.com/ko/ai-infra/admin|관리자 화면 열기>",
+      ...(share && {
+        blocks: [
+          { type: "header", text: plain("POKIT Web · 새 건의") },
+          {
+            type: "section",
+            fields: [plain("대상 · " + target), plain("직군 · " + item.role)],
+          },
+          { type: "section", text: plain(item.suggestion) },
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: "<" + admin + "|관리자 화면에서 처리하기>",
+            },
+          },
+        ],
+      }),
       unfurl_links: false,
       unfurl_media: false,
     }),
