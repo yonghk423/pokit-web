@@ -26,7 +26,7 @@ type Copy = {
 
 export const chatCopy: Record<Locale, Copy> = {
   ko: {
-    title: "운영자에게 직접 건의하기",
+    title: "운영자에게 피드백 보내기",
     country: "국적",
     gender: "성별",
     age: "연령대",
@@ -72,7 +72,7 @@ export const chatCopy: Record<Locale, Copy> = {
     waiting: "Check back in this browser or app on this device for a reply. It may take a while.",
   },
   ja: {
-    title: "運営に直接意見を送る",
+    title: "運営にフィードバックを送る",
     country: "国籍",
     gender: "性別",
     age: "年代",
@@ -95,7 +95,7 @@ export const chatCopy: Record<Locale, Copy> = {
     waiting: "返信には時間がかかる場合があります。この端末の同じブラウザまたはアプリでご確認ください。",
   },
   "zh-TW": {
-    title: "直接向團隊提建議",
+    title: "向團隊傳送意見回饋",
     country: "國籍",
     gender: "性別",
     age: "年齡層",

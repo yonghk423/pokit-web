@@ -72,14 +72,6 @@ function AnswerAction({ topic, locale, onSearch }: { topic: Topic; locale: Local
       </button>
     );
   }
-  if (topic === "support") {
-    return (
-      <Link href={withLocale(locale, "/support")} className={style}>
-        {t.help}
-        <Icon name="next" className="size-4" />
-      </Link>
-    );
-  }
   return (
     <div className="flex flex-wrap items-center gap-x-3">
       <a
@@ -307,7 +299,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
                     <p className="m-0 rounded-2xl rounded-tl-sm bg-[#f6f5f3] px-4 py-3 leading-relaxed">
                       {t.answers[topic]}
                     </p>
-                    {(!inApp || topic === "find" || topic === "support") && (
+                    {(!inApp || topic === "find") && (
                       <AnswerAction
                         topic={topic}
                         locale={locale}
@@ -346,10 +338,13 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
                 ))}
                 <button
                   type="button"
-                  onClick={() => setTopic("chat")}
-                  className="my-2 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl bg-[#fae8ec] px-3 py-2 text-left text-[#782d44] hover:bg-[#f7dae1]"
+                  onClick={() => {
+                    trackLibraryQuestion("feedback", locale);
+                    setTopic("chat");
+                  }}
+                  className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-2 py-3 text-left font-semibold text-[#8b3449] hover:text-[#682335]"
                 >
-                  <Icon name="support" />
+                  <Icon name="support" className="size-5" />
                   {chat.unread ? chatText.reply : chat.messages.length ? chatText.resume : chatText.title}
                   <Icon name="next" className="ml-auto size-4" />
                 </button>
