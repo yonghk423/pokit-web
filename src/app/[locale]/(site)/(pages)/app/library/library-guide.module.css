@@ -2,8 +2,34 @@
   overflow: hidden;
 }
 
-button:has(+ .panel[open]) {
+.guide {
+  --color-ink: #496660;
+  --color-muted: #586f69;
+  --guide-accent: #387263;
+  --guide-mint: #dcf1e7;
+  --guide-cream: #fff5dc;
+  --guide-surface: #f7fbf7;
+  --guide-icon: #608d80;
+  color: var(--color-ink);
+}
+
+.guide :focus-visible {
+  outline-color: var(--guide-accent);
+}
+
+.launcher {
+  background: var(--guide-mint);
+  box-shadow: 0 4px 18px #345d5029, 0 0 0 1px #b6d6c9;
+}
+
+.launcher:has(+ .panel[open]) {
   opacity: 0;
+}
+
+.hint {
+  border: 1px solid #c3dfd2;
+  background: var(--guide-surface);
+  box-shadow: 0 5px 24px #345d501c;
 }
 
 .panel {
@@ -18,15 +44,98 @@ button:has(+ .panel[open]) {
   overflow: hidden;
   border: none;
   border-radius: 1.5rem;
-  background: white;
+  background: var(--guide-surface);
   color: var(--color-ink);
   box-shadow:
-    0 10px 54px #33172b30,
-    0 0 0 1px #51283212;
+    0 12px 48px #244b402b,
+    0 0 0 1px #345d5014;
+  transform-origin: right bottom;
 }
 
 .panel::backdrop {
-  background: rgb(24 26 46 / 20%);
+  background: rgb(36 63 56 / 16%);
+}
+
+.panel :global(.library-scrollbar) {
+  --scroll-thumb: #a8c6ba;
+}
+
+.panel :global(.library-scrollbar):is(:hover, :focus-within) {
+  --scroll-thumb: var(--guide-icon);
+}
+
+.header {
+  background: linear-gradient(115deg, var(--guide-cream), var(--guide-mint) 80%);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 1rem;
+}
+
+.choice svg {
+  color: var(--guide-icon);
+}
+
+.feedback {
+  background: var(--guide-mint);
+  color: var(--guide-accent);
+  font-weight: 600;
+}
+
+.choice:is(:focus-visible, :active) {
+  background: #cce9dc;
+  color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .choice:hover {
+    background: #e7f4eb;
+    color: var(--guide-accent);
+  }
+
+  .feedback:hover {
+    background: #cce9dc;
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel[open] {
+    animation: openGuide 320ms cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+
+  .panel[open]::backdrop {
+    animation: fadeIn 260ms ease-out;
+  }
+
+  .launcher {
+    transition: opacity 140ms ease, translate 180ms ease;
+  }
+
+  .choice {
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+}
+
+@keyframes openGuide {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (min-width: 40rem) {
@@ -36,7 +145,7 @@ button:has(+ .panel[open]) {
   }
 
   .panel::backdrop {
-    background: rgb(24 26 46 / 10%);
+    background: rgb(36 63 56 / 9%);
   }
 }
 

@@ -195,7 +195,7 @@ export function OperatorChat({
   return (
     <div className="px-4 pt-3 text-[0.95em]">
       {status === "error" && (
-        <div role="alert" className="py-2 text-sm text-[#8b3449]">
+        <div role="alert" className="mb-2 rounded-xl bg-(--guide-cream) p-2 text-sm text-[#755930]">
           {t.sync}{" "}
           <button className="underline" onClick={chat.refresh}>
             {t.retry}
@@ -216,7 +216,7 @@ export function OperatorChat({
                     <select
                       name={name}
                       defaultValue=""
-                      className="mt-1 block min-h-10 w-full rounded-xl border border-ink/15 bg-[#f9f7f5] px-2 text-base"
+                      className="mt-1 block min-h-10 w-full rounded-xl border border-ink/20 bg-white/75 px-2 text-base"
                     >
                       <option value="">{t.skip}</option>
                       {name === "country"
@@ -240,7 +240,7 @@ export function OperatorChat({
               <label className="flex items-start gap-2 text-sm leading-snug">
                 <input
                   type="checkbox"
-                  className="mt-0.5 size-4 shrink-0 accent-[#91455a]"
+                  className="mt-0.5 size-4 shrink-0 accent-(--guide-accent)"
                   required
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
@@ -288,8 +288,8 @@ export function OperatorChat({
                       className={
                         "m-0 rounded-2xl px-3 py-2 text-left whitespace-pre-wrap [overflow-wrap:anywhere] " +
                         (item.sender === "operator"
-                          ? "rounded-tl-sm bg-[#f6f5f3]"
-                          : "rounded-tr-sm bg-[#fae8ec]")
+                          ? "rounded-tl-sm bg-(--guide-cream)"
+                          : "rounded-tr-sm bg-(--guide-mint)")
                       }
                     >
                       {item.body}
@@ -299,10 +299,10 @@ export function OperatorChat({
               </div>
             </>
           )}
-          <div className="mt-3 flex items-end gap-2 rounded-2xl border border-ink/20 bg-white p-2 focus-within:border-[#995465]">
+          <div className="mt-3 flex items-end gap-2 rounded-2xl border border-ink/20 bg-white p-2 focus-within:border-(--guide-accent)">
             <textarea
               rows={2}
-              className="min-w-0 flex-1 resize-none px-1 text-base outline-none"
+              className="min-w-0 flex-1 resize-none px-1 text-base outline-none placeholder:text-muted"
               maxLength={messageLimit}
               required
               aria-label={t.placeholder}
@@ -314,13 +314,13 @@ export function OperatorChat({
             <button
               type="submit"
               disabled={sending || status !== "ready" || !draft.trim() || (first && !consent)}
-              className="min-h-10 cursor-pointer rounded-full bg-ink px-3 text-sm text-white disabled:cursor-default disabled:opacity-50"
+              className="min-h-10 shrink-0 cursor-pointer rounded-full bg-(--guide-accent) px-3 text-sm text-white disabled:cursor-default disabled:bg-(--guide-mint) disabled:text-muted"
             >
               {sending ? "…" : t.send}
             </button>
           </div>
           {error && (
-            <p role="alert" className="my-2 text-sm text-[#8b3449]">
+            <p role="alert" className="my-2 rounded-xl bg-(--guide-cream) p-2 text-sm text-[#755930]">
               {t[error]} <SupportEmailLink />
             </p>
           )}
