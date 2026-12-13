@@ -121,7 +121,7 @@ export function AppPromotion({
     <aside
       aria-label="Daylight"
       data-hide-in-pokit-app
-      className="my-6 grid items-center gap-4 rounded-xl border border-[#d9a0af] bg-[#fae8ec] px-4 py-5 text-ink sm:my-8 sm:grid-cols-[minmax(12rem,1fr)_minmax(0,auto)] sm:gap-6 sm:px-6"
+      className={`my-6 grid items-center gap-4 rounded-xl border border-[#d9a0af] bg-[#fae8ec] px-4 py-5 text-ink sm:my-8 sm:gap-6 sm:px-6 ${expanded ? "sm:grid-cols-[minmax(12rem,1fr)_minmax(0,28rem)]" : "sm:grid-cols-[minmax(12rem,1fr)_minmax(0,auto)]"}`}
     >
       <div className="min-w-0">
         <p className="m-0 font-sans text-xs font-semibold text-muted">Daylight</p>
