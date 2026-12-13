@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { yourdayFont } from "@/lib/yourday-font";
 import { useEffect, useRef, useState } from "react";
 
 import book from "@/assets/daylight/library-book.webp";
@@ -93,7 +95,24 @@ function AnswerAction({ topic, locale, onSearch }: { topic: Topic; locale: Local
   );
 }
 
-export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewOpen: boolean }) {
+// The library mounts its own instance so it can hide Nana during book previews.
+export function SiteGuide({ locale }: { locale: Locale }) {
+  const pathname = usePathname();
+  if (pathname.replace(/\/$/, "") === withLocale(locale, "/app/library")) return null;
+  return <LibraryGuide locale={locale} previewOpen={false} compact />;
+}
+
+const siteTopics: readonly Topic[] = ["daylight"];
+
+export function LibraryGuide({
+  locale,
+  previewOpen,
+  compact = false,
+}: {
+  locale: Locale;
+  previewOpen: boolean;
+  compact?: boolean;
+}) {
   const t = guideCopy[locale];
   const launcher = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -111,7 +130,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
         new URLSearchParams(location.search).get("picker") === "1",
     );
     try {
-      if (sessionStorage.getItem(dismissedKey)) {
+      if (compact || sessionStorage.getItem(dismissedKey)) {
         setHint("dismissed");
         return;
       }
@@ -119,7 +138,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
       /* Storage may be disabled. */
     }
     setHint("waiting");
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     if (!hint || hint === "dismissed") return;
@@ -142,6 +161,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
   function dismiss() {
     launcher.current?.focus({ preventScroll: true });
     setHint("dismissed");
+    if (compact) return;
     try {
       sessionStorage.setItem(dismissedKey, "1");
     } catch {
@@ -167,7 +187,8 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
       data-library-guide=""
       className={cn(
         styles.guide,
-        "fixed right-4 z-30 flex max-w-[calc(100vw-2rem)] items-center gap-3 font-sans sm:right-7",
+        locale === "ko" && yourdayFont.className,
+        "fixed right-4 z-30 flex max-w-[calc(100vw-2rem)] items-center gap-3 sm:right-7",
         inApp
           ? "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]"
           : "bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-7",
@@ -321,7 +342,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
               </div>
             ) : (
               <div className="px-3 pt-2 pb-3">
-                {topics.map((key) => (
+                {(compact ? siteTopics : topics).map((key) => (
                   <button
                     type="button"
                     key={key}
@@ -342,7 +363,7 @@ export function LibraryGuide({ locale, previewOpen }: { locale: Locale; previewO
                   className={cn(styles.choice, styles.feedback, "mt-1")}
                 >
                   <Icon name="support" className="size-5" />
-                  {chat.messages.length ? chatText.resume : chatText.title}
+                  {!compact && chat.messages.length ? chatText.resume : chatText.title}
                   <Icon name="next" className="ml-auto size-4" />
                 </button>
               </div>

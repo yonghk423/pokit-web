@@ -1,3 +1,4 @@
+import { SiteGuide } from "../(site)/(pages)/app/library/library-guide";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -184,6 +185,7 @@ export default async function SupportPage({ params }: Props) {
 
         <AppPromotion locale={locale} />
       </div>
+      <SiteGuide locale={locale} />
     </main>
   );
 }
