@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run test:workspace
+      - run: npm run test:web-brief-mcp
       - run: npx playwright install --with-deps chromium
       - run: npm run test:storybook
       - uses: actions/upload-artifact@v6

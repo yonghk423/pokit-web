@@ -22,7 +22,9 @@
     "build:catalog": "storybook build --disable-telemetry -o public/storybook",
     "test:plugin": "node --test scripts/web-brief.test.mjs",
     "package:plugin": "sh scripts/package-web-brief.sh && npm run test:plugin",
-    "test:distribution": "node scripts/check-web-distribution.mjs"
+    "test:distribution": "node scripts/check-web-distribution.mjs",
+    "test:web-brief-mcp": "node --import tsx --test scripts/web-brief-mcp.test.mjs",
+    "package:web-brief-mcp": "node scripts/package-web-brief-mcp.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
