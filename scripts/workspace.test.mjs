@@ -159,6 +159,17 @@ test("Generation, limits, feedback privacy and dashboard authorization", async (
   );
   assert.equal(stats.headers.get("cache-control"), "no-store");
   assert.equal((await stats.json()).events.at(-1).comment, feedback.comment);
+  const suggestion = {
+    action: "suggest",
+    target: "general",
+    role: "선택 안 함",
+    comment: "새 기능을 제안합니다.",
+  };
+  assert.equal((await send({ ...suggestion, comment: "  " })).status, 400);
+  assert.equal((await send(suggestion)).status, 200);
+  assert.equal(events.at(-1).review_target, "general");
+  assert.equal(events.at(-1).rating, undefined);
+  assert.equal(notifications.at(-1).comment, undefined);
 });
 
 test("Direct generation uses the Responses API schema and rejects refusals", async (t) => {

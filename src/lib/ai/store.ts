@@ -179,12 +179,14 @@ export async function deliverNotification() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       text:
-        "POKIT Web · 새 의견\n평점 " +
-        item.rating +
-        "/5 · " +
-        item.role +
-        " · " +
-        item.mode +
+        (item.rating == null
+          ? "POKIT Web · 새 건의\n" + item.role
+          : "POKIT Web · 새 의견\n평점 " +
+            item.rating +
+            "/5 · " +
+            item.role +
+            " · " +
+            item.mode) +
         "\n<https://www.pokitstory.com/ko/ai-infra/admin|관리자 화면 열기>",
       unfurl_links: false,
       unfurl_media: false,

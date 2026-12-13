@@ -35,7 +35,7 @@
           "mode": "id",
           "value": "CHOOSE_CHANNEL_ID"
         },
-        "text": "=POKIT Web · 새 의견\n평점 {{ $json.body.rating }}/5 · {{ $json.body.role }} · {{ $json.body.mode }}\n본문은 Workspace 관리자 화면에서 확인하세요.",
+        "text": "=POKIT Web · 새 의견\n{{ $json.body.rating ? '평점 ' + $json.body.rating + '/5' : '건의' }} · {{ $json.body.role }} · {{ $json.body.mode }}\n본문은 Workspace 관리자 화면에서 확인하세요.",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }

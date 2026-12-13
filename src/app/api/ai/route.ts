@@ -37,6 +37,15 @@ const input = z.discriminatedUnion("action", [
     comment: z.string().trim().max(500),
     mode: z.enum(["ai", "sample", "template", "imported", "shared"]),
   }),
+  z.strictObject({
+    action: z.literal("suggest"),
+    target: z
+      .string()
+      .max(96)
+      .refine((value) => !value.startsWith("brief-") && !!reviewName(value)),
+    comment: z.string().trim().min(1).max(500),
+    role: z.enum(roles),
+  }),
   z.strictObject({ action: z.literal("stats") }),
   z.strictObject({
     action: z.literal("status"),
@@ -134,10 +143,12 @@ export async function POST(req: Request) {
         { headers: { "Cache-Control": "no-store" } },
       );
     }
-    if (data.action === "feedback") {
+    if (data.action === "feedback" || data.action === "suggest") {
       if (config.store === "off")
         return fail(503, "의견 저장소가 연결되지 않았습니다.");
-      const { role, comment, rating, mode } = data;
+      const { role, comment } = data;
+      const rating = data.action === "feedback" ? data.rating : undefined;
+      const mode = data.action === "feedback" ? data.mode : "shared";
       await record({
         kind: "feedback",
         review_target: data.target,

@@ -84,9 +84,10 @@ export function Dashboard() {
       feedback.map((e) => e.review_target).filter((t): t is string => !!t),
     ),
   ];
-  const mean = feedback.length
+  const rated = feedback.filter((e) => e.rating != null);
+  const mean = rated.length
     ? (
-        feedback.reduce((sum, e) => sum + (e.rating ?? 0), 0) / feedback.length
+        rated.reduce((sum, e) => sum + (e.rating ?? 0), 0) / rated.length
       ).toFixed(1)
     : "—";
   const generated = events.filter((e) => e.kind === "generation");
@@ -172,7 +173,7 @@ export function Dashboard() {
         </p>
       </section>
       <div className="mt-9 mb-4 flex justify-between">
-        <h2 className="text-xl font-bold">최근 의견</h2>
+        <h2 className="text-xl font-bold">최근 건의 및 의견</h2>
         <PillButton
           disabled={loading}
           onClick={() => {
@@ -276,7 +277,10 @@ export function Dashboard() {
             )}
           </div>
           <p className="text-sm text-muted">
-            <strong className="text-green">{e.rating}점</strong> · {e.role} ·{" "}
+            <strong className="text-green">
+              {e.rating == null ? "건의" : e.rating + "점"}
+            </strong>{" "}
+            · {e.role} ·{" "}
             {(!e.review_target || e.review_target.startsWith("brief-")) &&
               (e.mode === "shared" ? "공유 문서 · " : modes[e.mode] + " · ")}
             {new Date(e.created_at).toLocaleString("ko-KR", {

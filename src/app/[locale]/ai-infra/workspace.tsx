@@ -76,14 +76,90 @@ function DocumentNumber({ plan }: { plan: Brief }) {
   }, [plan]);
   return id ? <p className={s.note}>검토용 문서 번호 · {id}</p> : null;
 }
+function Suggestion({ target, store }: { target: string; store: Store }) {
+  const [comment, setComment] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  if (done)
+    return (
+      <div className={s.suggestion}>
+        <p role="status">{reviewName(target)} 건의가 접수됐습니다.</p>
+        <PillButton onClick={() => setDone(false)}>추가 건의 작성</PillButton>
+      </div>
+    );
+  return (
+    <form
+      className={s.suggestion}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (pending || !comment.trim()) return;
+        const role = new FormData(e.currentTarget).get("role");
+        setPending(true);
+        setError("");
+        try {
+          await send({ action: "suggest", target, comment, role });
+          setDone(true);
+          setComment("");
+        } catch (err) {
+          setError(errorText(err));
+        } finally {
+          setPending(false);
+        }
+      }}
+    >
+      <label>
+        건의 내용
+        <textarea
+          required
+          maxLength={500}
+          rows={5}
+          disabled={pending}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder={
+            target === "general"
+              ? "어떤 기능이 언제 필요했는지 적어 주세요."
+              : target.endsWith("-design")
+                ? "예) 모바일에서 글자가 작아 읽기 어려워요. 본문 크기를 키워 주세요."
+                : "어떤 상황에서 불편했고 어떻게 바뀌면 좋을지 적어 주세요."
+          }
+        />
+      </label>
+      <div className={s.heading}>
+        <label>
+          직군 (선택){" "}
+          <select disabled={pending} name="role">
+            {roles.map((role) => (
+              <option key={role}>{role}</option>
+            ))}
+          </select>
+        </label>
+        <span>{comment.length} / 500</span>
+      </div>
+      <p className={s.note}>
+        개인정보와 기밀 정보는 제외해 주세요.{" "}
+        {store === "local"
+          ? "개발 서버에만 저장됩니다."
+          : "Slack 알림에 건의 본문은 포함되지 않습니다."}
+      </p>
+      {store === "off" && <p role="alert">현재 건의를 접수할 수 없습니다.</p>}
+      {error && <p role="alert">{error}</p>}
+      <PillButton
+        type="submit"
+        disabled={store === "off" || pending || !comment.trim()}
+      >
+        {pending ? "접수 중…" : "건의 보내기"}
+      </PillButton>
+    </form>
+  );
+}
 function Feedback({
-  target,
   plan,
   mode,
   store,
   done,
 }: {
-  target?: string;
   plan: Brief;
   mode: DocumentState["mode"];
   store: Store;
@@ -110,7 +186,7 @@ function Feedback({
         try {
           await send({
             action: "feedback",
-            target: target ?? (await documentKey(plan)),
+            target: await documentKey(plan),
             rating,
             role: data.get("role"),
             comment: data.get("comment"),
@@ -123,10 +199,7 @@ function Feedback({
         }
       }}
     >
-      <p>
-        {target ? reviewName(target) + " 만족도" : "기획서의 업무 활용도"}{" "}
-        (필수, 5점 만점)
-      </p>
+      <p>기획서의 업무 활용도 (필수, 5점 만점)</p>
       <div className={s.stars}>
         {[1, 2, 3, 4, 5].map((i) => (
           <button
@@ -209,7 +282,8 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
         setRoute(
           hash === "#planning"
             ? "planning"
-            : features.some((f) => slug === f.id || slug === f.id + "-design")
+            : slug === "general" ||
+                features.some((f) => slug === f.id || slug === f.id + "-design")
               ? slug
               : features[0].id,
         );
@@ -332,7 +406,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
         {!readonly && (
           <nav aria-label="작업 선택" className={s.navigation}>
             <a href="#review=search" aria-current={hub ? "page" : undefined}>
-              기능 및 디자인
+              개선 건의
             </a>
             <a href="#planning" aria-current={!hub ? "page" : undefined}>
               AI 기획서
@@ -340,7 +414,9 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
           </nav>
         )}
         {hub ? (
-          <Hub route={route} feedback={() => open("feedback")} copy={copy} />
+          <Hub route={route} copy={copy}>
+            <Suggestion key={route} target={route} store={store} />
+          </Hub>
         ) : (
           <>
             {!readonly && (
@@ -585,9 +661,8 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
             </div>
             {dialog === "feedback" && (
               <Feedback
-                target={hub ? route : undefined}
                 plan={plan}
-                mode={hub ? "shared" : mode}
+                mode={mode}
                 store={store}
                 done={() => {
                   close();
@@ -597,21 +672,17 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
             )}
             {dialog === "help" && hub && (
               <>
-                <h3>1. 기능 선택</h3>
+                <h3>건의 대상 선택</h3>
                 <p>
-                  서비스 기능 목록에서 하나를 고르고 ‘실제 서비스 열기’를 눌러
-                  새 탭에서 사용해 보세요.
+                  사용한 기능을 고른 뒤 동작에 관한 내용은 ‘기능 개선’, 화면
+                  배치나 가독성은 ‘디자인 개선’에 남겨 주세요. 목록에 없는
+                  내용은 ‘기타·새 기능’을 선택하세요.
                 </p>
-                <h3>2. 디자인 확인</h3>
+                <h3>건의 작성</h3>
                 <p>
-                  ‘디자인 검토’에서 해당 기능에 쓰이는 UI 예시를 살펴보세요.
-                  ‘링크 복사’로 같은 검토 화면을 다른 사람에게 보낼 수 있습니다.
-                </p>
-                <h3>3. 의견 전달</h3>
-                <p>
-                  검토한 탭에서 평점과 개선 의견을 제출하세요. 의견은 운영자만
-                  볼 수 있습니다. 개선안을 문서로 만들려면 상단 ‘AI 기획서’를
-                  선택하세요.
+                  불편했던 상황과 원하는 변화를 적어 주세요. 직군은 선택
+                  사항입니다. 링크 복사는 건의 작성 화면만 공유하며 입력한
+                  내용은 포함하지 않습니다.
                 </p>
                 <PillButton onClick={close}>확인</PillButton>
               </>
