@@ -185,6 +185,7 @@ export function LibraryGuide({
   return (
     <div
       data-library-guide=""
+      data-paper={!compact || undefined}
       className={cn(
         styles.guide,
         locale === "ko" && yourdayFont.className,

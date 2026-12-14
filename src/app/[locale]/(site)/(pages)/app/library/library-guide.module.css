@@ -152,3 +152,32 @@
 .panel[data-webview] {
   --offset: min(21dvh, calc(4.5rem + env(safe-area-inset-bottom)));
 }
+
+/* Only the full library guide lives on the notebook surface. */
+.guide[data-paper] {
+  --color-ink: #2f2923;
+  --guide-accent: #39594d;
+  --guide-mint: var(--mint);
+  --guide-surface: #fffdf8;
+}
+
+.guide[data-paper] :is(.panel, .hint, .choice) {
+  border-radius: 4px;
+}
+
+.guide[data-paper] :is(.launcher, .hint) {
+  box-shadow: var(--shadow);
+}
+
+.guide[data-paper] .header {
+  background: var(--paper) center / 116% 195% no-repeat var(--mint);
+  background-blend-mode: multiply;
+  border-bottom: 1px solid var(--blue-line);
+}
+
+@media (max-width: 40rem) {
+  .guide[data-paper] .launcher {
+    width: 3.125rem;
+    height: 3.125rem;
+  }
+}

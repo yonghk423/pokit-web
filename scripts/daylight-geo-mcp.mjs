@@ -49,7 +49,8 @@ async function loadLocalEnv() {
 
 async function fetchText(url) {
   const response = await fetch(url, {
-    headers: { "user-agent": USER_AGENT },
+    cache: "no-store",
+    headers: { "user-agent": USER_AGENT, "cache-control": "no-cache, no-store", pragma: "no-cache" },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     redirect: "follow",
   });

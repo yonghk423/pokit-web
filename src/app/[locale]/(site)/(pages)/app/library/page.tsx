@@ -8,6 +8,8 @@ import { isLocale } from "@/i18n/config";
 import { breadcrumbJsonLd, libraryCollectionJsonLd } from "@/lib/json-ld";
 import { getInitialLibraryChart, getInitialLibraryData } from "@/lib/library-shelves";
 import { localeAlternates, localeOpenGraph } from "@/lib/locale-path";
+import { yourdayFont } from "@/lib/yourday-font";
+import styles from "./library.module.css";
 import { LibraryExperience } from "./library-experience";
 
 export const revalidate = 1800;
@@ -103,7 +105,7 @@ export default async function LibraryPage({ params }: Props) {
 
 
   return (
-    <>
+    <div className={`${styles.library} ${locale === "ko" ? yourdayFont.variable : ""}`} data-locale={locale}>
       <JsonLd
         data={breadcrumbJsonLd(
           [
@@ -123,9 +125,9 @@ export default async function LibraryPage({ params }: Props) {
         })}
       />
       <LibraryExperience initialChart={initialChart} locale={locale} initialData={initialData} />
-      <div className="mx-auto max-w-[1320px] px-4 nav:px-6">
-        <section className="mx-auto my-8 max-w-3xl" aria-labelledby="library-featured-heading">
-          <h2 id="library-featured-heading" className="text-xl font-semibold">{copy.featuredHeading}</h2>
+      <div className="mx-auto max-w-[1120px] px-4 pb-6 nav:px-6">
+        <section className={styles.featured} aria-labelledby="library-featured-heading">
+          <h2 id="library-featured-heading" className={styles.heading}>{copy.featuredHeading}</h2>
           <p className="mt-3">
             <a className="font-semibold underline underline-offset-4" href={copy.featuredUrl}>
               {copy.featuredTitle}
@@ -135,6 +137,6 @@ export default async function LibraryPage({ params }: Props) {
         </section>
         <AppPromotion locale={locale} placement="library" />
       </div>
-    </>
+    </div>
   );
 }

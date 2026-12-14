@@ -10,8 +10,8 @@ import {
   type FormEvent,
 } from "react";
 
-import { yourdayFont } from "@/lib/yourday-font";
-import { DisplayHeading } from "@/components/display-heading";
+import { LibrarySketch } from "./library-sketch";
+import styles from "./library.module.css";
 import { AppPromotion } from "@/components/app-promotion";
 import type { Locale } from "@/i18n/config";
 import { cn, monoContainer } from "@/lib/cn";
@@ -22,9 +22,6 @@ import {
   type LibraryBook,
   type LibraryShelfSection,
 } from "@/lib/library-shelves";
-
-const navBtnClass =
-  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-[#e3e2df]/80 p-0 font-sans text-[0.8rem] font-medium leading-none text-ink/75 transition-colors hover:bg-[#d7d6d2] hover:text-ink disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink/20";
 
 function yes24CategoryHref(id: string): string {
   return `https://www.yes24.com/Product/Category/Display/${id}`;
@@ -186,12 +183,10 @@ function BookCoverImage({
   src,
   alt,
   priority = false,
-  className,
 }: {
   src: string;
   alt: string;
   priority?: boolean;
-  className?: string;
 }) {
   const [failedUrl, setFailedUrl] = useState("");
   const fallback = src.includes(".mzstatic.com/") ? src.replace("/600x600bb.jpg", "/100x100bb.jpg") : src;
@@ -199,13 +194,11 @@ function BookCoverImage({
   const [failedFallback, setFailedFallback] = useState("");
   if (!url || failedFallback === url || (failedUrl === src && fallback === src)) {
     return (
-      <span className="line-clamp-3 p-3 text-center font-serif text-sm text-ink/70">
+      <span className={styles.missingCover}>
         {alt}
       </span>
     );
   }
-
-
 
   return (
     <Image
@@ -218,10 +211,7 @@ function BookCoverImage({
       decoding="async"
       unoptimized
       onError={() => { if (url === src) setFailedUrl(src); else setFailedFallback(url); }}
-      className={cn(
-        "block h-auto max-h-full w-auto max-w-full rounded-[0.25rem] object-contain shadow-[0_14px_32px_rgba(24,26,46,0.28),0_4px_10px_rgba(24,26,46,0.16)] transition-[filter,opacity,transform] duration-500 ease-out",
-        className,
-      )}
+      className={styles.cover}
     />
   );
 }
@@ -336,84 +326,55 @@ function LibraryShelfRow({
   return (
     <div
       id={`shelf-${section.id}`}
-      className="relative grid bg-white scroll-mt-24 grid-cols-1 items-start gap-4 overflow-visible py-7 max-nav:py-7 nav:grid-cols-[minmax(12rem,0.78fr)_minmax(0,1.62fr)] nav:items-stretch nav:gap-8 nav:py-8"
+      className={cn(styles.shelf, "grid scroll-mt-24 grid-cols-1 gap-2 nav:grid-cols-[minmax(12rem,0.65fr)_minmax(0,1.62fr)] nav:gap-8")}
     >
-
-      <div className="relative z-[1] flex min-h-0 flex-col gap-3 nav:h-full nav:justify-between nav:gap-6">
+      <div className="flex min-h-0 flex-col gap-4">
         <div className="min-w-0">
-          <div className="flex items-baseline justify-between gap-3 nav:block">
-            <p className="m-0 font-sans text-[0.92rem] font-extrabold leading-none tracking-[-0.02em] text-ink">
-              {section.name}
-            </p>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <h3 className={styles.bookmark}>{section.name}</h3>
             <button
               type="button"
               onClick={() => onSearchShelf(section.query)}
-              className="inline-flex shrink-0 cursor-pointer border-0 bg-transparent p-0 font-sans text-[0.72rem] font-semibold tracking-[-0.01em] text-ink/55 transition-colors hover:text-ink nav:mt-2.5"
+              className={styles.link}
             >
-              {moreLabel}
+              {moreLabel} →
             </button>
           </div>
-          <p className="m-0 mt-1.5 font-sans text-[0.78rem] leading-snug text-muted">
+          <p className="mt-1 leading-snug text-muted nav:hidden">
             {section.title}
           </p>
         </div>
 
         <div
-          className={cn(
-            "hidden min-h-[4rem] max-w-[21rem] transition-opacity duration-300 nav:block",
-            active ? "opacity-100" : "opacity-45",
-          )}
+          className="hidden min-h-[4rem] max-w-[21rem] nav:block"
           aria-live="polite"
         >
           {active ? (
             <>
-              <p className="m-0 font-sans text-[0.9rem] font-bold leading-snug tracking-[-0.02em] text-ink">
+              <p className="text-lg leading-snug">
                 {active.title}
               </p>
-              <p className="m-0 mt-1 font-sans text-[0.73rem] text-muted">
+              <p className="mt-1 text-muted">
                 {[active.author, active.publisher].filter(Boolean).join(" · ")}
               </p>
               {active.description ? (
-                <p className="m-0 mt-1.5 line-clamp-2 font-sans text-[0.78rem] leading-relaxed text-muted">
+                <p className="mt-1.5 line-clamp-2 text-muted">
                   {active.description}
                 </p>
               ) : null}
             </>
           ) : (
-            <p className="m-0 font-sans text-[0.78rem] leading-relaxed text-muted">
+            <p className="text-muted">
               {section.title}
             </p>
           )}
         </div>
-
-        {showControls ? (
-          <div className="hidden items-center gap-2 nav:flex">
-            <button
-              type="button"
-              className={cn(navBtnClass, "border border-ink/15 bg-white hover:bg-white disabled:bg-white")}
-              aria-label={prevLabel}
-              disabled={!canPrev}
-              onClick={() => scrollByCard("prev")}
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className={cn(navBtnClass, "border border-ink/15 bg-white hover:bg-white disabled:bg-white")}
-              aria-label={nextLabel}
-              disabled={!canNext}
-              onClick={() => scrollByCard("next")}
-            >
-              →
-            </button>
-          </div>
-        ) : null}
       </div>
 
-      <div className="relative z-[1] min-w-0">
+      <div className="min-w-0 nav:col-start-2 nav:row-span-2 nav:row-start-1">
         <div
           ref={scrollRef}
-          className="scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden scroll-smooth px-1 pt-2 pb-6"
+          className="scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden scroll-smooth px-1 py-2"
           aria-label={section.name}
         >
           {section.books.map((book) => {
@@ -430,56 +391,49 @@ function LibraryShelfRow({
                 onBlur={() => setActiveId(null)}
                 aria-label={book.title}
                 className={cn(
-                  "group/card flex shrink-0 cursor-pointer snap-start flex-col border-0 bg-transparent p-0 text-left transition-opacity duration-300",
-                  "w-[8.25rem] sm:w-[9.25rem] nav:w-[9.75rem]",
-                  activeId !== null && !isActive && "opacity-55",
+                  "flex w-[7.5rem] shrink-0 snap-start flex-col text-left sm:w-[9.25rem] nav:w-[9.75rem]",
+                  activeId !== null && !isActive && "nav:opacity-65",
                 )}
               >
-                <span className="flex aspect-[4/5] w-full items-center justify-center overflow-visible p-2">
+                <span className={styles.coverSlot}>
                   <BookCoverImage
                     src={book.coverUrl}
                     alt={book.title}
-                    className={cn(
-                      "shadow-none transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                      isActive ? "scale-[1.04]" : "scale-100",
-                    )}
                   />
                 </span>
-                <span className="mt-2.5 block line-clamp-2 font-sans text-[0.8rem] font-semibold leading-snug tracking-[-0.015em] text-ink">
+                <span className={styles.bookTitle}>
                   {book.title}
                 </span>
-                <span className="mt-0.5 block truncate font-sans text-[0.7rem] text-muted">
+                <span className={styles.author}>
                   {book.author}
                 </span>
               </button>
             );
           })}
         </div>
-
-        {showControls ? (
-          <div className="mt-1 hidden items-center justify-end gap-2 max-nav:flex">
-            <button
-              type="button"
-              className={cn(navBtnClass, "border border-ink/15 bg-white hover:bg-white disabled:bg-white")}
-              aria-label={prevLabel}
-              disabled={!canPrev}
-              onClick={() => scrollByCard("prev")}
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className={cn(navBtnClass, "border border-ink/15 bg-white hover:bg-white disabled:bg-white")}
-              aria-label={nextLabel}
-              disabled={!canNext}
-              onClick={() => scrollByCard("next")}
-            >
-              →
-            </button>
-          </div>
-        ) : null}
       </div>
-
+      {showControls && (
+        <div className="flex items-center justify-end gap-2 nav:col-start-1 nav:row-start-2 nav:justify-start">
+          <button
+            type="button"
+            className={styles.arrow}
+            aria-label={prevLabel}
+            disabled={!canPrev}
+            onClick={() => scrollByCard("prev")}
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            className={styles.arrow}
+            aria-label={nextLabel}
+            disabled={!canNext}
+            onClick={() => scrollByCard("next")}
+          >
+            →
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -554,120 +508,81 @@ function BookPreviewModal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[80]" role="presentation">
+    <div className={styles.overlay} role="presentation">
       <button
         type="button"
         tabIndex={-1}
         aria-hidden="true"
-        className="absolute inset-0 hidden nav:block border-0 bg-ink/45 backdrop-blur-[2px]"
+        className="absolute inset-0"
         aria-label={labels.close}
         onClick={onClose}
       />
-
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={cn(
-          "absolute inset-0 overflow-hidden bg-[#FEFEFF] nav:shadow-[0_24px_80px_rgba(24,26,46,0.28)] outline-none",
-          "nav:inset-3 nav:mx-auto nav:max-w-[64rem] nav:rounded-[1.35rem]",
-          "flex flex-col",
-        )}
+        className={styles.note}
       >
-        <div className="flex shrink-0 justify-end px-2 nav:px-4">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={labels.close}
-            className="relative z-10 inline-flex size-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center border-0 bg-transparent p-0 font-sans text-[1.35rem] font-light leading-none text-muted transition-colors hover:text-ink"
-          >
+        <div className={styles.noteHeader}>
+          <span className={styles.marker}>{labels.detail}</span>
+          <button type="button" onClick={onClose} aria-label={labels.close} className={styles.clear}>
             ×
           </button>
         </div>
-
-        <div className="scrollbar-hide grid min-h-0 flex-1 grid-cols-[minmax(5rem,28%)_minmax(0,1fr)] content-start gap-4 overflow-y-auto px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-1 nav:content-normal nav:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.25fr)] nav:gap-8 nav:overflow-hidden nav:px-6 nav:pb-6">
-          <div className="min-w-0 self-start nav:min-h-0 nav:self-stretch">
-            <div
-              className="relative isolate flex items-start justify-center nav:h-full nav:min-h-72 nav:items-center nav:p-8"
-            >
-              <BookCoverImage
-                src={book.coverUrl}
-                alt={book.title}
-                className="shadow-sm max-nav:max-h-none"
-              />
+        <div className={cn(styles.noteBody, "library-scrollbar")}>
+          <div className={styles.summary}>
+            <div className={styles.coverSlot}>
+              <BookCoverImage src={book.coverUrl} alt={book.title} />
+            </div>
+            <div>
+              <h2 id={titleId}>{book.title}</h2>
+              <p className="mt-2 text-muted">{book.author}</p>
+              <p className="text-muted">
+                {[book.publisher, pubLabel, book.totalPages ? `${book.totalPages}p` : null].filter(Boolean).join(" · ")}
+              </p>
             </div>
           </div>
-
-          <div className="contents nav:flex nav:min-h-0 nav:min-w-0 nav:flex-col">
-            <div className="min-w-0 self-center nav:self-stretch nav:shrink-0 nav:border-b nav:border-ink/8 nav:pb-4">
-              <p className="m-0 font-sans text-[0.7rem] font-semibold leading-snug tracking-[0.06em] text-green uppercase">
-                {labels.detail}
-              </p>
-              <h2
-                id={titleId}
-                className="mt-2 mb-0 font-sans text-[clamp(1.3rem,2.6vw,1.95rem)] font-bold leading-[1.25] tracking-[-0.03em] text-ink"
-              >
-                {book.title}
-              </h2>
-              <p className="mt-2 mb-0 font-sans text-[0.82rem] text-muted">
-                {[book.author, book.publisher, pubLabel]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-
-            <div className="col-span-full border-t border-ink/10 py-4 nav:min-h-0 nav:flex-1 nav:overflow-y-auto nav:border-0">
-              {book.description ? (
-                <p className="m-0 max-w-[38rem] whitespace-pre-line font-sans text-[0.9rem] leading-[1.75] text-ink/80">
-                  {book.description}
-                </p>
-              ) : null}
-
-              {provider === "yes24" && (
-                <div className="mt-4">
-                  {(["content", "author"] as const).map(key => (
-                    <button key={key} type="button" aria-expanded={section === key} className="mr-4 underline"
-                      onClick={() => { setExtra("불러오는 중…"); setSection(section === key ? null : key); }}>
-                      {key === "content" ? "목차" : "저자 소개"}
-                    </button>
-                  ))}
-                  {section && <p aria-live="polite" className="whitespace-pre-line">{extra}</p>}
-                </div>
-              )}
-              <div className={cn("mt-6 flex flex-wrap items-center gap-3", picker && "justify-end")}>
-                {picker ? (
-                  <button type="button" className={cn(
-                    "inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#e3e2df] px-5 text-[#111322] no-underline shadow-[0_3px_10px_rgba(24,26,46,0.12)] transition-all hover:bg-[#d7d6d2]",
-                    locale === "ko" ? cn(yourdayFont.className, "text-base") : "font-sans text-[0.82rem] font-semibold",
-                  )}
-                    onClick={() => window.ReactNativeWebView?.postMessage(JSON.stringify({
-                      type: "daylight.selectBook.v1", source: provider,
-                      book: { itemId: book.itemId, title: book.title, author: book.author,
-                        coverUrl: book.coverUrl, link: book.link, totalPages: book.totalPages },
-                    }))}>
-                    <span className="size-2 rounded-full bg-[#2ca6a4] shadow-[0_0_6px_rgba(44,166,164,0.55)]" aria-hidden />
-                    {{ ko: "이 책 선택", en: "Select this book", ja: "この本を選ぶ", "zh-TW": "選擇此書" }[locale]}
+          {book.description && <p className={styles.ruled}>{book.description}</p>}
+          {provider === "yes24" && (
+            <div className="mt-4">
+              <div className="flex flex-wrap gap-2">
+                {(["content", "author"] as const).map(key => (
+                  <button key={key} type="button" aria-expanded={section === key}
+                    className={cn(styles.strip, key === "author" && styles.mint)}
+                    onClick={() => { setExtra("불러오는 중…"); setSection(section === key ? null : key); }}>
+                    {key === "content" ? "목차" : "저자 소개"}
+                    <span aria-hidden="true">{section === key ? "−" : "+"}</span>
                   </button>
-                ) : (
-                <a
-                  href={book.link}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#e3e2df] px-5 font-sans text-[0.82rem] font-semibold text-[#111322] no-underline shadow-[0_3px_10px_rgba(24,26,46,0.12)] transition-all hover:bg-[#d7d6d2]"
-                >
-                  <span className="size-2 rounded-full bg-[#2ca6a4] shadow-[0_0_6px_rgba(44,166,164,0.55)]" aria-hidden />
-                  {labels.buy} ↗
-                </a>
-                )}
+                ))}
               </div>
-
-              <p className="mt-4 mb-0 max-w-[36rem] font-sans text-[0.72rem] leading-relaxed text-muted">
-                {labels.attribution}
-              </p>
+              {section && <p aria-live="polite" className={styles.ruled}>{extra}</p>}
             </div>
-          </div>
+          )}
+          <p className={styles.credit}>{labels.attribution}</p>
+        </div>
+
+        <div className={styles.actions}>
+          <button type="button" onClick={onClose} className={styles.strip}>
+            {labels.close}
+          </button>
+          {picker ? (
+            <button type="button" className={cn(styles.strip, styles.save)}
+              onClick={() => window.ReactNativeWebView?.postMessage(JSON.stringify({
+                type: "daylight.selectBook.v1", source: provider,
+                book: { itemId: book.itemId, title: book.title, author: book.author,
+                  coverUrl: book.coverUrl, link: book.link, totalPages: book.totalPages },
+              }))}>
+              <span className={styles.marker}>
+                {{ ko: "이 책 선택", en: "Select this book", ja: "この本を選ぶ", "zh-TW": "選擇此書" }[locale]}
+              </span>
+            </button>
+          ) : (
+            <a href={book.link} target="_blank" rel="noreferrer" className={cn(styles.strip, styles.save)}>
+              <span className={styles.marker}>{labels.buy} ↗</span>
+            </a>
+          )}
         </div>
       </div>
     </div>
@@ -692,6 +607,7 @@ const chartLabels = {
 
 function LibraryCharts({ locale, onSelect, category, initialChart = null }: { initialChart?: LibraryBook[] | null; category?: { id: string; label: string }; locale: Locale; onSelect: (book: LibraryBook) => void }) {
   const labels = chartLabels[locale];
+  const categoryId = category?.id;
   const [chartDate, setChartDate] = useState("");
   const defaultFeed = category ? "newproductAttention" : Object.keys(labels)[0];
   const [feed, setFeed] = useState(defaultFeed);
@@ -723,7 +639,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
     setChartDate("");
     setFailed(false);
     const endpoint = locale === "ko" ? "/api/pokitstory-books" : "/api/library-books";
-    fetch(`${endpoint}?operation=chart&locale=${locale}&query=${feed}${category ? "&categoryId=" + category.id : ""}`, { signal: controller.signal })
+    fetch(`${endpoint}?operation=chart&locale=${locale}&query=${feed}${categoryId ? "&categoryId=" + categoryId : ""}`, { signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error();
         const payload = await response.json();
@@ -734,11 +650,11 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
         }
       }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [feed, attempt, locale, category?.id, defaultFeed, initialChart]);
+  }, [feed, attempt, locale, categoryId, defaultFeed, initialChart]);
   const heading = category ? category.label + " 주목할 신간" : { ko: "YES24 국내도서 순위", en: "Apple Books charts", ja: "Apple Books ランキング", "zh-TW": "Apple Books 圖書排行榜" }[locale];
-  return <section id={category ? "category-new-books" : "library-charts"} className={cn(monoContainer, "mt-6 scroll-mt-16")}>
+  return <section id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : monoContainer, "mt-6 scroll-mt-20")}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className={locale === "ko" ? cn(yourdayFont.className, "text-2xl") : "text-lg font-bold"}>{heading}</h2>
+      <h2 className={category ? "text-lg" : styles.heading}>{heading}</h2>
       {!category && (locale === "ko" ? (
         <details
           ref={chartMenu}
@@ -751,13 +667,15 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
             chartTrigger.current?.focus();
           }}
         >
-          <summary ref={chartTrigger} aria-label={`${heading}: ${chartLabels.ko[feed as keyof typeof chartLabels.ko]}`} className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-ink/15 bg-white px-3 text-base [&::-webkit-details-marker]:hidden">
+          <summary ref={chartTrigger} aria-label={`${heading}: ${chartLabels.ko[feed as keyof typeof chartLabels.ko]}`} className={cn(styles.strip, styles.sort)}>
             {chartLabels.ko[feed as keyof typeof chartLabels.ko]}
-            <span aria-hidden="true">⌄</span>
+            <svg aria-hidden="true" width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M1 1q3 4 6 6l6-6" />
+            </svg>
           </summary>
-          <div className="library-scrollbar absolute right-0 z-20 mt-1 grid max-h-[50vh] w-max max-w-[85vw] overflow-y-auto rounded-lg border border-ink/15 bg-white p-1 shadow-lg">
+          <div className={cn(styles.menu, "library-scrollbar")}>
             {Object.entries(labels).map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={feed === key} className="min-h-9 cursor-pointer rounded px-3 text-left text-base hover:bg-ink/5 focus-visible:bg-ink/5 aria-pressed:bg-ink/5" onClick={() => {
+              <button key={key} type="button" aria-pressed={feed === key} className="min-h-11 px-3 text-left hover:bg-ink/5 aria-pressed:bg-[#d0e8d5]" onClick={() => {
                 setFeed(key);
                 if (chartMenu.current) chartMenu.current.open = false;
                 chartTrigger.current?.focus();
@@ -767,49 +685,55 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
             ))}
           </div>
         </details>
-      ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className="max-w-full rounded-lg border border-ink/15 px-2 py-1 text-sm">
+      ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className={cn(styles.strip, styles.sort)}>
         {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>)}
     </div>
     {chartDate && <small>{feed === "bestsellerMonthly" ? chartDate.slice(0, 7) : chartDate}</small>}
     {failed ? <button onClick={() => setAttempt(n => n + 1)} className="py-2 text-sm underline">{copy[locale].error} ↻</button>
-      : books === null ? <p role="status" className={category ? undefined : "mt-3 h-[18rem] sm:h-[24rem] lg:h-[30rem]"}>{copy[locale].loading}</p>
+      : books === null ? <p role="status" className={category ? undefined : styles.chart}>{copy[locale].loading}</p>
       : books.length === 0 ? <p>{ { ko: "집계된 도서가 없습니다.", en: "No chart entries available.", ja: "ランキングはまだありません。", "zh-TW": "尚無排行資料。" }[locale] }</p>
       : !category ? (
-        <div className="mt-3 grid h-[18rem] grid-cols-[minmax(0,42%)_minmax(0,1fr)] gap-3 sm:h-[24rem] sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:h-[30rem] lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
-          <button type="button" onClick={() => onSelect(books[0])}
-            className="relative flex min-h-0 flex-col rounded-lg bg-transparent p-2 text-left sm:p-3">
-            <strong className="absolute left-2 top-2 z-10 rounded bg-ink px-1.5 text-sm text-white">{books[0].rank || 1}</strong>
-            <span className="flex min-h-0 flex-1 items-center justify-center"><BookCoverImage priority src={books[0].coverUrl.replace(/^https:\/\/image\.yes24\.com\/goods\/(\d+)\/L$/, "https://image.yes24.com/goods/$1/XL")} alt="" /></span>
-            <span className="mt-2 line-clamp-2 font-semibold leading-tight sm:text-xl">{sanitizeBookText(books[0].title)}</span>
-            <span className="truncate text-xs text-muted">{books[0].author}</span>
+        <div className={styles.chart}>
+          <button type="button" onClick={() => onSelect(books[0])} className={styles.lead}>
+            <span className={styles.leadCover}>
+              <strong className={styles.rank}>{books[0].rank || 1}</strong>
+              <BookCoverImage priority src={books[0].coverUrl.replace(/^https:\/\/image\.yes24\.com\/goods\/(\d+)\/L$/, "https://image.yes24.com/goods/$1/XL")} alt="" />
+            </span>
+            <span className={styles.bookTitle}>{sanitizeBookText(books[0].title)}</span>
+            <span className={styles.author}>{books[0].author}</span>
           </button>
-          <ol key={feed} start={2} className="library-scrollbar m-0 grid min-h-0 min-w-0 list-none content-start grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-5 overflow-y-auto overscroll-contain p-0">
+          <ol key={feed} start={2} className={cn(styles.ranking, "library-scrollbar")}>
             {books.slice(1).map((book, index) => (
-              <li key={book.itemId} className="min-w-0 border-b border-ink/10">
-                <button type="button" onClick={() => onSelect(book)} className="flex w-full items-start gap-2 py-2 text-left sm:gap-4 sm:py-3">
-                  <span className="flex h-20 w-14 shrink-0 items-center justify-center sm:h-28 sm:w-20"><BookCoverImage src={book.coverUrl} alt="" className="shadow-none" /></span>
+              <li key={book.itemId}>
+                <button type="button" onClick={() => onSelect(book)}>
+                  <span className={styles.thumbnail}><BookCoverImage src={book.coverUrl} alt="" /></span>
                   <span className="min-w-0">
-                    <strong className="block text-xs tabular-nums text-muted">{book.rank || index + 2}</strong>
-                    <span className="line-clamp-2 text-sm font-semibold leading-snug">{sanitizeBookText(book.title)}</span>
-                    <span className="block truncate text-xs text-muted">{book.author}</span>
+                    <strong className={styles.rank}>{book.rank || index + 2}</strong>
+                    <span className={styles.bookTitle}>{sanitizeBookText(book.title)}</span>
+                    <span className={styles.author}>{book.author}</span>
                   </span>
                 </button>
               </li>
             ))}
           </ol>
         </div>
-      )
-      : <ol className="library-scrollbar mt-2 flex snap-x gap-3 overflow-x-auto pb-2">{books.map((book, index) => (
-        <li key={book.itemId} className="w-24 shrink-0 snap-start">
-          <button type="button" onClick={() => onSelect(book)} className="w-full text-left">
-            <span className="relative flex h-32 items-center justify-center overflow-hidden">
-              <BookCoverImage src={book.coverUrl} alt={book.title} />
-              <strong className="absolute bottom-0 left-0 rounded bg-ink px-1.5 text-sm text-white">{book.rank || index + 1}</strong>
-            </span>
-            <span className="mt-1 block line-clamp-2 text-sm">{sanitizeBookText(book.title)}</span>
-          </button>
-        </li>))}</ol>}
+      ) : (
+        <ol className="library-scrollbar mt-2 flex snap-x gap-3 overflow-x-auto py-2">
+          {books.map((book, index) => (
+            <li key={book.itemId} className="w-28 shrink-0 snap-start">
+              <button type="button" onClick={() => onSelect(book)} className="relative w-full text-left">
+                <span className={styles.coverSlot}>
+                  <BookCoverImage src={book.coverUrl} alt={book.title} />
+                  <strong className={styles.rank}>{book.rank || index + 1}</strong>
+                </span>
+                <span className={styles.bookTitle}>{sanitizeBookText(book.title)}</span>
+                <span className={styles.author}>{book.author}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
   </section>;
 }
 
@@ -864,19 +788,6 @@ export function LibraryExperience({
   const visibleGroups = showAllGroups
     ? categoryGroups
     : categoryGroups.slice(0, 12);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const prevPaper = root.style.getPropertyValue("--color-paper");
-    const prevBodyBg = document.body.style.backgroundColor;
-    root.style.setProperty("--color-paper", "#FEFEFF");
-    document.body.style.backgroundColor = "#FEFEFF";
-    return () => {
-      if (prevPaper) root.style.setProperty("--color-paper", prevPaper);
-      else root.style.removeProperty("--color-paper");
-      document.body.style.backgroundColor = prevBodyBg;
-    };
-  }, []);
 
   useEffect(() => {
     if (!listing.query) return;
@@ -962,46 +873,43 @@ export function LibraryExperience({
   }
 
   return (
-    <main className={cn(
-      "min-h-screen bg-[#FEFEFF] pb-14",
-      locale === "ko" && [
-        yourdayFont.variable,
-        "font-sans [--font-sans:var(--font-yourday),system-ui,sans-serif] [--font-serif:var(--font-sans)]",
-      ],
-    )}>
-      <section className="relative pt-10 max-nav:pt-3 [html[data-pokit-app]_&]:border-b [html[data-pokit-app]_&]:border-ink/8 [html[data-pokit-app]_&]:bg-white [html[data-pokit-app]_&]:pt-4 [html[data-pokit-app]_&]:pb-5">
-        <div className={monoContainer}>
-          {locale === "ko" ? <h1 className={cn(yourdayFont.className, "m-0 text-3xl tracking-tight text-ink")}>오늘의 서재</h1> : (<DisplayHeading
-            line1={t.heroLine1}
-            accent={t.heroAccent}
-            rest={t.heroRest}
-            as="h1"
-            className="text-[clamp(1.75rem,4vw,2.85rem)]"
-          />)}
-          <p className="mb-0 mt-3 max-w-prose text-sm leading-relaxed text-muted" data-hide-in-pokit-app>
-            {t.introduction}
-          </p>
+    <main className={styles.main}>
+      <section className={cn(monoContainer, styles.hero)}>
+        <div className="flex items-center justify-between gap-3">
+          <h1>
+            {locale === "ko" ? <span className={styles.marker}>오늘의 서재</span> : (
+              <>
+                <span className="block sm:inline">{t.heroLine1} </span>
+                <span className={styles.marker}>{t.heroAccent} {t.heroRest}</span>
+              </>
+            )}
+          </h1>
+          <LibrarySketch />
         </div>
+        <p className="mt-3 max-w-prose leading-relaxed text-muted" data-hide-in-pokit-app>
+          {t.introduction}
+        </p>
       </section>
 
       <div className={monoContainer} data-hide-in-pokit-app>
         <AppPromotion locale={locale} placement="library-top" />
       </div>
 
-      {/* ── Domestic Book Search (/v1/goods/itemList, 20 per page) ── */}
+      {/* Search */}
       <section
         ref={searchSectionRef}
-        className="mt-9 scroll-mt-20 max-nav:mt-4"
+        className="scroll-mt-20"
         aria-label={t.search}
       >
         <div className={monoContainer}>
-          <form
-            onSubmit={submitSearch}
-            className="group/search flex items-end gap-4 border-b-[1.5px] border-ink/80 pb-2.5 transition-colors focus-within:border-ink"
-          >
+          <form onSubmit={submitSearch} className={styles.search}>
             <label className="sr-only" htmlFor="library-search">
               {t.search}
             </label>
+            <svg aria-hidden="true" width="25" height="25" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round">
+              <path d="M14 3C3-1-2 15 8 18C20 21 22 4 11 3M16 16l6 7q2 1 2-1l-7-6"/>
+              <path d="M6 10q.6-3 3-3.6" strokeWidth="1.1"/>
+            </svg>
             <input
               id="library-search"
               type="search"
@@ -1009,35 +917,29 @@ export function LibraryExperience({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t.search}
-              className="min-w-0 flex-1 border-0 bg-transparent p-0 font-sans text-[clamp(1.15rem,2.4vw,1.5rem)] font-medium tracking-[-0.02em] text-ink outline-none placeholder:font-normal placeholder:text-ink/30 [&::-webkit-search-cancel-button]:hidden"
+              enterKeyHint="search"
             />
             {listing.query ? (
               <button
                 type="button"
                 onClick={clearSearch}
-                className="shrink-0 cursor-pointer border-0 bg-transparent p-0 pb-1 font-sans text-[0.78rem] text-muted transition-colors hover:text-ink"
+                className={styles.clear}
+                aria-label={t.backToShelves}
               >
-                {t.backToShelves}
+                ×
               </button>
             ) : null}
             <button
               type="submit"
               disabled={!query.trim() || loading}
-              className="shrink-0 cursor-pointer border-0 bg-transparent p-0 pb-1 font-sans text-[0.85rem] font-semibold text-ink transition-opacity disabled:cursor-default disabled:opacity-30"
+              className={cn(styles.strip, styles.mint)}
             >
               {t.submit}
-              <svg aria-hidden="true" className="ml-1 inline-block size-4 align-middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <circle cx="10" cy="10" r="6.5" />
-                <path d="m15 15 5 5" />
-              </svg>
             </button>
           </form>
 
-          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 font-sans">
-              <span className="text-[0.7rem] font-medium tracking-[0.08em] text-muted uppercase">
-                {t.topicsLabel}
-              </span>
+          <div className={styles.topics}>
+            <div className={cn(styles.tabs, "scrollbar-hide")} role="group" aria-label={t.topicsLabel}>
               {shelves.map((shelf) => {
                 const active = listing.query === shelf.query;
                 return (
@@ -1046,12 +948,7 @@ export function LibraryExperience({
                     type="button"
                     onClick={() => runSearch(shelf.query, 1)}
                     aria-pressed={active}
-                    className={cn(
-                      "cursor-pointer border-0 bg-transparent p-0 text-[0.86rem] underline-offset-[5px] transition-colors",
-                      active
-                        ? "font-semibold text-ink underline decoration-[1.5px]"
-                        : "text-ink/55 hover:text-ink hover:underline hover:decoration-ink/30",
-                    )}
+                    className={styles.tab}
                   >
                     {shelf.name}
                   </button>
@@ -1068,7 +965,7 @@ export function LibraryExperience({
                     block: "start",
                   })
                 }
-                className="cursor-pointer border-0 bg-transparent p-0 font-sans text-[0.8rem] text-ink/55 transition-colors hover:text-ink"
+                className={styles.link}
               >
                 {t.shelvesCta} ↓
               </button>
@@ -1080,39 +977,38 @@ export function LibraryExperience({
             <div ref={resultsRef} style={loading && pendingHeight ? { height: pendingHeight, overflow: "clip" } : undefined} className="mt-8">
               <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-3.5">
                 <div>
-                  <p className="m-0 font-sans text-[0.7rem] font-semibold tracking-[0.06em] text-green uppercase">
+                  <p className="m-0 text-green">
                     {t.result}
                     {books.length > 0
                       ? ` · ${t.pageLabel(shownPage, books.length)}`
                       : null}
                   </p>
-                  <h2 className="mt-1 mb-0 font-sans text-[clamp(1.25rem,2.6vw,1.75rem)] font-bold tracking-[-0.03em] text-ink">
+                  <h2 className={styles.heading}>
                     {listing.query}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="cursor-pointer border-0 bg-transparent p-0 font-sans text-[0.8rem] text-ink/55 transition-colors hover:text-ink"
+                  className={styles.link}
                 >
                   ← {t.backToShelves}
                 </button>
               </div>
 
               {loading && !books.length ? (
-                <p role="status" className="m-0 flex items-center gap-2.5 py-2 pl-1 font-sans text-[0.78rem] font-medium text-muted">
-                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-green ring-[3px] ring-brand/40 motion-safe:animate-pulse" />
+                <p role="status" className="py-2 text-muted">
                   {t.loading}
                 </p>
               ) : failed && !books.length ? (
                 <p
                   role="alert"
-                  className="m-0 rounded-[1rem] bg-[#f5f5f7] px-5 py-9 font-sans text-sm text-muted"
+                  className={styles.notice}
                 >
                   {t.error}
                 </p>
               ) : books.length === 0 ? (
-                <p className="m-0 rounded-[1rem] bg-[#f5f5f7] px-5 py-9 font-sans text-sm text-muted">
+                <p className={styles.notice}>
                   {t.empty}
                 </p>
               ) : (
@@ -1122,19 +1018,18 @@ export function LibraryExperience({
                       <button
                         type="button"
                         onClick={() => setSelected(book)}
-                        className="group flex w-full cursor-pointer flex-col border-0 bg-transparent p-0 text-left"
+                        className="flex w-full flex-col text-left"
                       >
-                        <span className="flex aspect-[4/5] w-full items-center justify-center overflow-visible p-2">
+                        <span className={styles.coverSlot}>
                           <BookCoverImage
                             src={book.coverUrl}
                             alt={book.title}
-                            className="transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
                           />
                         </span>
-                        <span className="mt-2.5 block line-clamp-2 font-sans text-[0.84rem] font-bold leading-snug tracking-[-0.015em] text-ink">
+                        <span className={styles.bookTitle}>
                           {book.title}
                         </span>
-                        <span className="mt-0.5 block truncate font-sans text-[0.72rem] text-muted">
+                        <span className={styles.author}>
                           {[book.author, book.publisher]
                             .filter(Boolean)
                             .join(" · ")}
@@ -1150,7 +1045,7 @@ export function LibraryExperience({
                 <div aria-busy={loading} className="relative mt-7 flex items-center justify-center gap-1 font-sans text-sm text-ink">
                   <button
                     type="button"
-                    className={navBtnClass}
+                    className={styles.arrow}
                     aria-label={t.previous}
                     disabled={loading || shownPage === 1}
                     onClick={() => runSearch(listing.query, shownPage - 1, listing.genreId)}
@@ -1160,12 +1055,12 @@ export function LibraryExperience({
                   {loading && <span role="status" className="absolute bottom-full mb-1 rounded bg-white px-2 text-xs">{t.loading}</span>}
                   {Array.from({ length: Math.min(5, totalPages - firstPage + 1) }, (_, i) => firstPage + i).map(n => (
                     <button key={n} type="button" disabled={loading || n === shownPage} aria-current={n === shownPage ? "page" : undefined}
-                      className="size-8 shrink-0 rounded-md aria-[current=page]:button-selected"
+                      className={styles.pageNumber}
                       onClick={() => runSearch(listing.query, n, listing.genreId)}>{n}</button>
                   ))}
                   <button
                     type="button"
-                    className={navBtnClass}
+                    className={styles.arrow}
                     aria-label={t.next}
                     disabled={loading || !hasMore}
                     onClick={() => runSearch(listing.query, shownPage + 1, listing.genreId)}
@@ -1181,23 +1076,16 @@ export function LibraryExperience({
 
       <LibraryCharts initialChart={initialChart} key={locale} locale={locale} onSelect={setSelected} />
 
-      {/* ── Curated Shelf Rows (matches /ko HomeWorkRows) ── */}
+      {/* Curated shelves */}
       {shelves.some((s) => s.books.length > 0) ? (
         <section
-          className="mt-14 bg-white max-nav:mt-10"
+          className="mt-8"
           aria-labelledby="library-shelves-heading"
         >
           <div className={monoContainer}>
-            <div className="mb-7 flex flex-wrap items-end justify-between gap-4 max-nav:mb-5">
-              {locale === "ko" ? <h2 className={cn(yourdayFont.className, "m-0 text-2xl tracking-tight text-ink")}>주제별 책장</h2> : (<DisplayHeading
-                id="library-shelves-heading"
-                line1={t.shelvesLine1}
-                accent={t.shelvesAccent}
-                rest={t.shelvesRest}
-                as="h2"
-                className="text-[clamp(1.5rem,3.6vw,2.5rem)]"
-              />)}
-            </div>
+            <h2 id="library-shelves-heading" className={styles.heading}>
+              {locale === "ko" ? "주제별 책장" : <>{t.shelvesLine1} {t.shelvesAccent} {t.shelvesRest}</>}
+            </h2>
 
             <div>
               {shelves.map((shelf, index) => (
@@ -1217,7 +1105,7 @@ export function LibraryExperience({
         </section>
       ) : null}
 
-      {/* ── YES24 Category Directory (/v1/category/list) ── */}
+      {/* Categories and genres */}
       {categoryGroups.length > 0 ? (
         <section
           ref={categoriesSectionRef}
@@ -1228,15 +1116,10 @@ export function LibraryExperience({
           <div className={monoContainer}>
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <DisplayHeading
-                  id="library-categories-heading"
-                  line1={t.categoriesLine1}
-                  accent={t.categoriesAccent}
-                  rest={t.categoriesRest}
-                  as="h2"
-                  className="text-[clamp(1.5rem,3.6vw,2.5rem)]"
-                />
-                <p className="mt-2 mb-0 font-sans text-[0.8rem] text-muted">
+                <h2 id="library-categories-heading" className={styles.heading}>
+                  {t.categoriesLine1} {t.categoriesAccent} {t.categoriesRest}
+                </h2>
+                <p className="mt-2 text-muted">
                   {t.categoriesHint}
                 </p>
               </div>
@@ -1250,14 +1133,13 @@ export function LibraryExperience({
                 }
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-[#e3e2df] px-3.5 py-1.5 font-sans text-[0.76rem] font-semibold text-[#111322] no-underline shadow-[0_3px_10px_rgba(24,26,46,0.12)] transition-all hover:bg-[#d7d6d2]"
+                className={cn(styles.strip, styles.mint)}
               >
-                <span className="size-2 rounded-full bg-[#2ca6a4] shadow-[0_0_6px_rgba(44,166,164,0.55)]" aria-hidden />
                 {t.categoriesCta}
               </a>
             </div>
 
-            <div className="rounded-[1rem] border border-ink/10 bg-[#f5f5f7] p-4 sm:p-6">
+            <div className={styles.directory}>
               <div className="flex flex-wrap items-center gap-1.5">
                 {visibleGroups.map((group) => {
                   const isSelected = activeGroup?.id === group.id;
@@ -1267,19 +1149,8 @@ export function LibraryExperience({
                       type="button"
                       onClick={() => { setSubCategory(null); setSelectedGroupId(group.id); }}
                       aria-pressed={isSelected}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-sans text-[0.76rem] font-semibold transition-all",
-                        isSelected
-                          ? "bg-[#e3e2df] text-ink shadow-[0_3px_10px_rgba(24,26,46,0.12)]"
-                          : "border border-ink/10 bg-white/80 text-ink/80 hover:border-ink/20 hover:bg-[#e3e2df]/70 hover:text-ink",
-                      )}
+                      className={styles.tab}
                     >
-                      {isSelected ? (
-                        <span
-                          className="size-2 rounded-full bg-[#2ca6a4] shadow-[0_0_6px_rgba(44,166,164,0.55)]"
-                          aria-hidden
-                        />
-                      ) : null}
                       {group.label}
                     </button>
                   );
@@ -1289,7 +1160,7 @@ export function LibraryExperience({
                   <button
                     type="button"
                     onClick={() => setShowAllGroups((prev) => !prev)}
-                    className="cursor-pointer rounded-full bg-[#e3e2df]/70 px-3 py-1.5 font-sans text-[0.74rem] font-medium text-ink/80 transition-colors hover:bg-[#d7d6d2] hover:text-ink"
+                    className={styles.link}
                   >
                     {showAllGroups
                       ? t.showFewerCategories
@@ -1301,19 +1172,15 @@ export function LibraryExperience({
               {activeGroup ? (
                 <div className="mt-5 border-t border-ink/10 pt-4">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="m-0 font-sans text-[0.96rem] font-bold tracking-[-0.02em] text-ink">
+                    <h3 className="text-lg">
                       {activeGroup.label}
                     </h3>
                     {isAppleBooks && activeGroup.query ? (
                       <button
                         type="button"
                         onClick={() => runSearch(activeGroup.query!, 1, activeGroup.genreId)}
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#e3e2df] px-3.5 py-1.5 font-sans text-[0.74rem] font-semibold text-[#111322] shadow-[0_3px_10px_rgba(24,26,46,0.12)] transition-all hover:bg-[#d7d6d2]"
+                        className={styles.link}
                       >
-                        <span
-                          className="size-2 rounded-full bg-[#2ca6a4] shadow-[0_0_6px_rgba(44,166,164,0.55)]"
-                          aria-hidden
-                        />
                         {t.openParentCategory(activeGroup.label)} →
                       </button>
                     ) : (
@@ -1321,12 +1188,8 @@ export function LibraryExperience({
                         href={yes24CategoryHref(activeGroup.id)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full bg-[#e3e2df] px-3.5 py-1.5 font-sans text-[0.74rem] font-semibold text-[#111322] no-underline shadow-[0_3px_10px_rgba(24,26,46,0.12)] transition-all hover:bg-[#d7d6d2]"
+                        className={styles.link}
                       >
-                        <span
-                          className="size-2 rounded-full bg-[#2ca6a4] shadow-[0_0_6px_rgba(44,166,164,0.55)]"
-                          aria-hidden
-                        />
                         {t.openParentCategory(activeGroup.label)} ↗
                       </a>
                     )}
@@ -1341,7 +1204,7 @@ export function LibraryExperience({
                             <button
                               type="button"
                               onClick={() => runSearch(sub.query!, 1, sub.genreId)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/10 bg-[#FEFEFF] px-3 py-1 font-sans text-[0.75rem] font-medium text-ink/85 transition-colors hover:border-ink/25 hover:bg-[#e3e2df]/70 hover:text-ink"
+                              className={styles.subject}
                             >
                               <span>{sub.label}</span>
                               <span
@@ -1353,7 +1216,7 @@ export function LibraryExperience({
                             </button>
                           ) : (
                             <button type="button" onClick={() => { setSubCategory(sub); requestAnimationFrame(() => document.getElementById("category-new-books")?.scrollIntoView({ block: "start" })); }} aria-pressed={subCategory?.id === sub.id}
-                              className="rounded-full border border-ink/10 px-3 py-1 text-xs aria-pressed:button-selected">{sub.label}</button>
+                              className={styles.subject}>{sub.label}</button>
                           )}
                         </li>
                       ))}
@@ -1367,7 +1230,7 @@ export function LibraryExperience({
       ) : null}
 
       <div className={cn(monoContainer, "mt-10")}>
-        <p className="m-0 font-sans text-xs leading-relaxed text-muted">
+        <p className="m-0 leading-relaxed text-muted">
           {t.attribution}
         </p>
       </div>

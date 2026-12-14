@@ -1,0 +1,102 @@
+<div id="daylight-loading-preview" class="viz-carousel viz-dotted-background" aria-label="Daylight Library 검색 로딩 시안" data-previous-label="이전 시안" data-next-label="다음 시안">
+  <section data-variant="책장 미리보기" aria-label="책장 미리보기">
+    <div class="daylight-stage">
+      <div class="daylight-header">Daylight Library</div>
+      <div class="daylight-main">
+        <div class="daylight-search"><span>무라카미 하루키</span><span class="daylight-search-label">검색 <i data-lucide="search" aria-hidden="true"></i></span></div>
+        <div class="daylight-status" role="status"><span class="daylight-dot" aria-hidden="true"></span>책을 찾는 중…</div>
+        <div class="daylight-grid" aria-hidden="true">
+          <div><span></span><b></b><small></small></div>
+          <div><span></span><b></b><small></small></div>
+          <div><span></span><b></b><small></small></div>
+          <div><span></span><b></b><small></small></div>
+          <div><span></span><b></b><small></small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="검색창에만 표시" aria-label="검색창에만 표시" hidden>
+    <div class="daylight-stage">
+      <div class="daylight-header">Daylight Library</div>
+      <div class="daylight-main">
+        <div class="daylight-search daylight-search-busy"><span>무라카미 하루키</span><span class="daylight-search-label" role="status"><span class="daylight-dot" aria-hidden="true"></span>검색 중…</span></div>
+        <div class="daylight-topics"><span>주제</span><span>산문</span><span>소설</span><span>산책</span><span>휴식</span><span>계절</span></div>
+        <div class="daylight-shelf-heading">YES24 국내도서 순위</div>
+        <div class="daylight-shelf" aria-hidden="true">
+          <div><span>소년이<br>온다</span></div>
+          <div><span>작별하지<br>않는다</span></div>
+          <div><span>채식주의자</span></div>
+          <div><span>흰</span></div>
+          <div><span>희랍어 시간</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<style>
+  #daylight-loading-preview .daylight-stage {
+    --paper: light-dark(#fbfaf8, #212322);
+    --ink: light-dark(#181a2e, #efeeea);
+    --quiet: light-dark(#59615f, #b9c3bf);
+    --line: light-dark(#dfdfdb, #414643);
+    --mint: light-dark(#548780, #a8dadc);
+    --placeholder: light-dark(#e9e9e4, #363d3a);
+    max-width: 930px; margin: 0 auto; min-height: 415px;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 14px; overflow: hidden; font: 14px/1.5 system-ui, sans-serif;
+  }
+  #daylight-loading-preview .daylight-header {
+    padding: 15px 22px; border-bottom: 1px solid var(--line); font-weight: 650;
+    letter-spacing: -.02em;
+  }
+  #daylight-loading-preview .daylight-main { padding: 23px 22px 24px; }
+  #daylight-loading-preview .daylight-search {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding-bottom: 13px; border-bottom: 1px solid var(--ink);
+    font-size: clamp(16px, 4vw, 24px); letter-spacing: -.04em;
+  }
+  #daylight-loading-preview .daylight-search-busy {
+    border-color: var(--mint); box-shadow: 0 1px 0 var(--mint);
+  }
+  #daylight-loading-preview .daylight-search-label,
+  #daylight-loading-preview .daylight-status {
+    display: flex; gap: 8px; align-items: center; color: var(--quiet);
+    font-size: 12px; letter-spacing: 0; white-space: nowrap;
+  }
+  #daylight-loading-preview .daylight-search-label svg { width: 15px; height: 15px; }
+  #daylight-loading-preview .daylight-status { margin: 20px 0 14px; }
+  #daylight-loading-preview .daylight-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--mint);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 18%, transparent);
+  }
+  #daylight-loading-preview .daylight-grid,
+  #daylight-loading-preview .daylight-shelf {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 3vw, 24px);
+  }
+  #daylight-loading-preview .daylight-grid span,
+  #daylight-loading-preview .daylight-grid b,
+  #daylight-loading-preview .daylight-grid small {
+    display: block; background: var(--placeholder); border-radius: 4px;
+  }
+  #daylight-loading-preview .daylight-grid span,
+  #daylight-loading-preview .daylight-shelf > div { aspect-ratio: 2/3; max-height: 180px; }
+  #daylight-loading-preview .daylight-grid span { background: linear-gradient(120deg, var(--placeholder), color-mix(in srgb, var(--placeholder) 68%, var(--paper))); }
+  #daylight-loading-preview .daylight-grid b { width: 76%; height: 8px; margin-top: 12px; }
+  #daylight-loading-preview .daylight-grid small { width: 49%; height: 6px; margin-top: 7px; }
+  #daylight-loading-preview .daylight-topics { display: flex; flex-wrap: wrap; gap: 8px 15px; color: var(--quiet); font-size: 12px; margin-top: 13px; }
+  #daylight-loading-preview .daylight-shelf-heading { font-weight: 650; margin: 18px 0 10px; }
+  #daylight-loading-preview .daylight-shelf > div {
+    display: grid; align-items: center; justify-items: center; padding: 5px; border-radius: 4px;
+    background: light-dark(#deded1, #414335); text-align: center; overflow-wrap: anywhere;
+    font-family: Georgia, serif; font-size: clamp(11px, 2vw, 15px);
+  }
+  #daylight-loading-preview .daylight-shelf > div:nth-child(2n) { background: light-dark(#ebd9da, #49383b); }
+  #daylight-loading-preview .daylight-shelf > div:nth-child(3n) { background: light-dark(#d8e5e1, #344843); }
+  @media (max-width: 510px) {
+    #daylight-loading-preview .daylight-stage { min-height: 360px; }
+    #daylight-loading-preview .daylight-main { padding-inline: 16px; }
+    #daylight-loading-preview .daylight-grid,
+    #daylight-loading-preview .daylight-shelf { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    #daylight-loading-preview :is(.daylight-grid, .daylight-shelf) > :nth-child(n+4) { display: none; }
+  }
+</style>
