@@ -169,8 +169,12 @@
   box-shadow: var(--shadow);
 }
 
-.guide[data-paper] .header {
-  background: var(--paper) center / 116% 195% no-repeat var(--mint);
+.guide[data-paper] :is(.panel, .hint) {
+  background: var(--grain);
+}
+
+.guide[data-paper] :is(.header, .feedback) {
+  background: var(--slip) var(--mint);
   background-blend-mode: multiply;
   border-bottom: 1px solid var(--blue-line);
 }

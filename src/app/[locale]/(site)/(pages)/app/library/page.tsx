@@ -105,7 +105,7 @@ export default async function LibraryPage({ params }: Props) {
 
 
   return (
-    <div className={`${styles.library} ${locale === "ko" ? yourdayFont.variable : ""}`} data-locale={locale}>
+    <div className={`${styles.library} ${yourdayFont.variable}`} data-locale={locale}>
       <JsonLd
         data={breadcrumbJsonLd(
           [

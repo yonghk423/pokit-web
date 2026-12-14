@@ -10,7 +10,6 @@ import {
   type FormEvent,
 } from "react";
 
-import { LibrarySketch } from "./library-sketch";
 import styles from "./library.module.css";
 import { AppPromotion } from "@/components/app-promotion";
 import type { Locale } from "@/i18n/config";
@@ -85,6 +84,7 @@ const copy = {
     previous: "Previous",
     next: "Next",
     search: "Search by title or author",
+    placeholder: "Title or author",
     submit: "Search",
     loading: "Finding books…",
     empty: "No books found. Try another title or author.",
@@ -120,6 +120,7 @@ const copy = {
     previous: "前へ",
     next: "次へ",
     search: "タイトルまたは著者名で検索",
+    placeholder: "タイトル・著者",
     submit: "検索",
     loading: "本を読み込んでいます…",
     empty: "見つかりませんでした。別のキーワードで検索してください。",
@@ -329,9 +330,13 @@ function LibraryShelfRow({
       className={cn(styles.shelf, "grid scroll-mt-24 grid-cols-1 gap-2 nav:grid-cols-[minmax(12rem,0.65fr)_minmax(0,1.62fr)] nav:gap-8")}
     >
       <div className="flex min-h-0 flex-col gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-4">
-            <h3 className={styles.bookmark}>{section.name}</h3>
+        <div className={styles.shelfLabel}>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1Zm0 0v14" />
+          </svg>
+          <div className="flex flex-wrap items-center gap-x-5">
+            <h3>{section.name}</h3>
             <button
               type="button"
               onClick={() => onSearchShelf(section.query)}
@@ -340,7 +345,7 @@ function LibraryShelfRow({
               {moreLabel} →
             </button>
           </div>
-          <p className="mt-1 leading-snug text-muted nav:hidden">
+          <p className={styles.shelfCaption}>
             {section.title}
           </p>
         </div>
@@ -363,11 +368,7 @@ function LibraryShelfRow({
                 </p>
               ) : null}
             </>
-          ) : (
-            <p className="text-muted">
-              {section.title}
-            </p>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -525,12 +526,6 @@ function BookPreviewModal({
         tabIndex={-1}
         className={styles.note}
       >
-        <div className={styles.noteHeader}>
-          <span className={styles.marker}>{labels.detail}</span>
-          <button type="button" onClick={onClose} aria-label={labels.close} className={styles.clear}>
-            ×
-          </button>
-        </div>
         <div className={cn(styles.noteBody, "library-scrollbar")}>
           <div className={styles.summary}>
             <div className={styles.coverSlot}>
@@ -544,13 +539,18 @@ function BookPreviewModal({
               </p>
             </div>
           </div>
-          {book.description && <p className={styles.ruled}>{book.description}</p>}
+          <div className={styles.description}>
+            <div className={styles.noteHeader}>
+              <span className={styles.marker}>{labels.detail}</span>
+            </div>
+            <p className={styles.ruled}>{book.description || labels.attribution}</p>
+          </div>
           {provider === "yes24" && (
-            <div className="mt-4">
-              <div className="flex flex-wrap gap-2">
+            <div className={styles.extra}>
+              <div className="flex gap-3">
                 {(["content", "author"] as const).map(key => (
                   <button key={key} type="button" aria-expanded={section === key}
-                    className={cn(styles.strip, key === "author" && styles.mint)}
+                    className={cn(styles.strip, styles.mint)}
                     onClick={() => { setExtra("불러오는 중…"); setSection(section === key ? null : key); }}>
                     {key === "content" ? "목차" : "저자 소개"}
                     <span aria-hidden="true">{section === key ? "−" : "+"}</span>
@@ -560,7 +560,7 @@ function BookPreviewModal({
               {section && <p aria-live="polite" className={styles.ruled}>{extra}</p>}
             </div>
           )}
-          <p className={styles.credit}>{labels.attribution}</p>
+          {book.description && <p className={styles.credit}>{labels.attribution}</p>}
         </div>
 
         <div className={styles.actions}>
@@ -652,9 +652,9 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
     return () => controller.abort();
   }, [feed, attempt, locale, categoryId, defaultFeed, initialChart]);
   const heading = category ? category.label + " 주목할 신간" : { ko: "YES24 국내도서 순위", en: "Apple Books charts", ja: "Apple Books ランキング", "zh-TW": "Apple Books 圖書排行榜" }[locale];
-  return <section id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : monoContainer, "mt-6 scroll-mt-20")}>
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className={category ? "text-lg" : styles.heading}>{heading}</h2>
+  return <section id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : styles.chartSheet, "scroll-mt-20")}>
+    <div className={category ? undefined : styles.chartHeader}>
+      <h2 className={category ? "text-lg" : styles.marker}>{heading}</h2>
       {!category && (locale === "ko" ? (
         <details
           ref={chartMenu}
@@ -667,7 +667,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
             chartTrigger.current?.focus();
           }}
         >
-          <summary ref={chartTrigger} aria-label={`${heading}: ${chartLabels.ko[feed as keyof typeof chartLabels.ko]}`} className={cn(styles.strip, styles.sort)}>
+          <summary ref={chartTrigger} aria-label={`${heading}: ${chartLabels.ko[feed as keyof typeof chartLabels.ko]}`} className={styles.sort}>
             {chartLabels.ko[feed as keyof typeof chartLabels.ko]}
             <svg aria-hidden="true" width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M1 1q3 4 6 6l6-6" />
@@ -675,7 +675,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
           </summary>
           <div className={cn(styles.menu, "library-scrollbar")}>
             {Object.entries(labels).map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={feed === key} className="min-h-11 px-3 text-left hover:bg-ink/5 aria-pressed:bg-[#d0e8d5]" onClick={() => {
+              <button key={key} type="button" aria-pressed={feed === key} className="min-h-11 px-3 text-left hover:bg-ink/5 aria-pressed:bg-[#a8c99d]/55" onClick={() => {
                 setFeed(key);
                 if (chartMenu.current) chartMenu.current.open = false;
                 chartTrigger.current?.focus();
@@ -685,7 +685,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
             ))}
           </div>
         </details>
-      ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className={cn(styles.strip, styles.sort)}>
+      ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className={styles.sort}>
         {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>)}
     </div>
@@ -875,18 +875,15 @@ export function LibraryExperience({
   return (
     <main className={styles.main}>
       <section className={cn(monoContainer, styles.hero)}>
-        <div className="flex items-center justify-between gap-3">
-          <h1>
-            {locale === "ko" ? <span className={styles.marker}>오늘의 서재</span> : (
-              <>
-                <span className="block sm:inline">{t.heroLine1} </span>
-                <span className={styles.marker}>{t.heroAccent} {t.heroRest}</span>
-              </>
-            )}
-          </h1>
-          <LibrarySketch />
-        </div>
-        <p className="mt-3 max-w-prose leading-relaxed text-muted" data-hide-in-pokit-app>
+        <h1>
+          {locale === "ko" ? <span className={styles.marker}>오늘의 서재</span> : (
+            <>
+              <span>{t.heroLine1} </span>
+              <span className={styles.marker}>{t.heroAccent} {t.heroRest}</span>
+            </>
+          )}
+        </h1>
+        <p className="mx-auto mt-3 max-w-prose leading-relaxed text-muted" data-hide-in-pokit-app>
           {t.introduction}
         </p>
       </section>
@@ -902,80 +899,82 @@ export function LibraryExperience({
         aria-label={t.search}
       >
         <div className={monoContainer}>
-          <form onSubmit={submitSearch} className={styles.search}>
-            <label className="sr-only" htmlFor="library-search">
-              {t.search}
-            </label>
-            <svg aria-hidden="true" width="25" height="25" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round">
-              <path d="M14 3C3-1-2 15 8 18C20 21 22 4 11 3M16 16l6 7q2 1 2-1l-7-6"/>
-              <path d="M6 10q.6-3 3-3.6" strokeWidth="1.1"/>
-            </svg>
-            <input
-              id="library-search"
-              type="search"
-              maxLength={100}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t.search}
-              enterKeyHint="search"
-            />
-            {listing.query ? (
+          <div className={styles.searchSlip}>
+            <form onSubmit={submitSearch} className={styles.search}>
+              <label className="sr-only" htmlFor="library-search">
+                {t.search}
+              </label>
+              <svg aria-hidden="true" width="25" height="25" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round">
+                <path d="M14 3C3-1-2 15 8 18C20 21 22 4 11 3M16 16l6 7q2 1 2-1l-7-6"/>
+                <path d="M6 10q.6-3 3-3.6" strokeWidth="1.1"/>
+              </svg>
+              <input
+                id="library-search"
+                type="search"
+                maxLength={100}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={"placeholder" in t ? t.placeholder : t.search}
+                enterKeyHint="search"
+              />
+              {listing.query ? (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className={styles.clear}
+                  aria-label={t.backToShelves}
+                >
+                  ×
+                </button>
+              ) : null}
               <button
-                type="button"
-                onClick={clearSearch}
-                className={styles.clear}
-                aria-label={t.backToShelves}
+                type="submit"
+                disabled={!query.trim() || loading}
+                className={styles.searchSubmit}
               >
-                ×
+                <span className={styles.marker}>{t.submit}</span>
               </button>
-            ) : null}
-            <button
-              type="submit"
-              disabled={!query.trim() || loading}
-              className={cn(styles.strip, styles.mint)}
-            >
-              {t.submit}
-            </button>
-          </form>
+            </form>
 
-          <div className={styles.topics}>
-            <div className={cn(styles.tabs, "scrollbar-hide")} role="group" aria-label={t.topicsLabel}>
-              {shelves.map((shelf) => {
-                const active = listing.query === shelf.query;
-                return (
-                  <button
-                    key={shelf.id}
-                    type="button"
-                    onClick={() => runSearch(shelf.query, 1)}
-                    aria-pressed={active}
-                    className={styles.tab}
-                  >
-                    {shelf.name}
-                  </button>
-                );
-              })}
+            <div className={styles.topics}>
+              <div className={cn(styles.tabs, "scrollbar-hide")} role="group" aria-label={t.topicsLabel}>
+                {shelves.map((shelf) => {
+                  const active = listing.query === shelf.query;
+                  return (
+                    <button
+                      key={shelf.id}
+                      type="button"
+                      onClick={() => runSearch(shelf.query, 1)}
+                      aria-pressed={active}
+                      className={styles.topic}
+                    >
+                      {shelf.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {categoryGroups.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    categoriesSectionRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    })
+                  }
+                  className={styles.link}
+                >
+                  {t.shelvesCta} ↓
+                </button>
+              ) : null}
             </div>
-
-            {categoryGroups.length > 0 ? (
-              <button
-                type="button"
-                onClick={() =>
-                  categoriesSectionRef.current?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start",
-                  })
-                }
-                className={styles.link}
-              >
-                {t.shelvesCta} ↓
-              </button>
-            ) : null}
           </div>
 
           {/* ── Active Search Results (20 books / page) ── */}
           {listing.query ? (
             <div ref={resultsRef} style={loading && pendingHeight ? { height: pendingHeight, overflow: "clip" } : undefined} className="mt-8">
-              <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-3.5">
+              <div className={styles.resultsHeader}>
                 <div>
                   <p className="m-0 text-green">
                     {t.result}
@@ -1079,11 +1078,11 @@ export function LibraryExperience({
       {/* Curated shelves */}
       {shelves.some((s) => s.books.length > 0) ? (
         <section
-          className="mt-8"
+          className="mt-3"
           aria-labelledby="library-shelves-heading"
         >
           <div className={monoContainer}>
-            <h2 id="library-shelves-heading" className={styles.heading}>
+            <h2 id="library-shelves-heading" className={styles.shelvesHeading}>
               {locale === "ko" ? "주제별 책장" : <>{t.shelvesLine1} {t.shelvesAccent} {t.shelvesRest}</>}
             </h2>
 
@@ -1114,7 +1113,7 @@ export function LibraryExperience({
           aria-labelledby="library-categories-heading"
         >
           <div className={monoContainer}>
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 id="library-categories-heading" className={styles.heading}>
                   {t.categoriesLine1} {t.categoriesAccent} {t.categoriesRest}
@@ -1170,7 +1169,7 @@ export function LibraryExperience({
               </div>
 
               {activeGroup ? (
-                <div className="mt-5 border-t border-ink/10 pt-4">
+                <div className={styles.categoryPage}>
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-lg">
                       {activeGroup.label}
