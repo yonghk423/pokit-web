@@ -202,18 +202,20 @@ function BookCoverImage({
   }
 
   return (
-    <Image
-      src={url}
-      alt={alt}
-      width={300}
-      height={420}
-      priority={priority}
-      loading={priority ? "eager" : "lazy"}
-      decoding="async"
-      unoptimized
-      onError={() => { if (url === src) setFailedUrl(src); else setFailedFallback(url); }}
-      className={styles.cover}
-    />
+    <span className={styles.coverPicture}>
+      <Image
+        src={url}
+        alt={alt}
+        width={300}
+        height={420}
+        priority={priority}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        unoptimized
+        onError={() => { if (url === src) setFailedUrl(src); else setFailedFallback(url); }}
+        className={styles.cover}
+      />
+    </span>
   );
 }
 
@@ -327,7 +329,7 @@ function LibraryShelfRow({
   return (
     <div
       id={`shelf-${section.id}`}
-      className={cn(styles.shelf, "grid scroll-mt-24 grid-cols-1 gap-2 nav:grid-cols-[minmax(12rem,0.65fr)_minmax(0,1.62fr)] nav:gap-8")}
+      className={cn(styles.shelf, styles.scrollTarget, "grid grid-cols-1 gap-2 nav:grid-cols-[minmax(12rem,0.65fr)_minmax(0,1.62fr)] nav:gap-8")}
     >
       <div className="flex min-h-0 flex-col gap-4">
         <div className={styles.shelfLabel}>
@@ -652,7 +654,7 @@ function LibraryCharts({ locale, onSelect, category, initialChart = null }: { in
     return () => controller.abort();
   }, [feed, attempt, locale, categoryId, defaultFeed, initialChart]);
   const heading = category ? category.label + " 주목할 신간" : { ko: "YES24 국내도서 순위", en: "Apple Books charts", ja: "Apple Books ランキング", "zh-TW": "Apple Books 圖書排行榜" }[locale];
-  return <section id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : styles.chartSheet, "scroll-mt-20")}>
+  return <section id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : styles.chartSheet, styles.scrollTarget)}>
     <div className={category ? undefined : styles.chartHeader}>
       <h2 className={category ? "text-lg" : styles.marker}>{heading}</h2>
       {!category && (locale === "ko" ? (
@@ -883,7 +885,7 @@ export function LibraryExperience({
             </>
           )}
         </h1>
-        <p className="mx-auto mt-3 max-w-prose leading-relaxed text-muted" data-hide-in-pokit-app>
+        <p className="mt-3 max-w-prose leading-relaxed text-muted" data-hide-in-pokit-app>
           {t.introduction}
         </p>
       </section>
@@ -895,7 +897,7 @@ export function LibraryExperience({
       {/* Search */}
       <section
         ref={searchSectionRef}
-        className="scroll-mt-20"
+        className={styles.scrollTarget}
         aria-label={t.search}
       >
         <div className={monoContainer}>
@@ -1025,7 +1027,7 @@ export function LibraryExperience({
                             alt={book.title}
                           />
                         </span>
-                        <span className={styles.bookTitle}>
+                        <span className={cn(styles.bookTitle, styles.resultTitle)}>
                           {book.title}
                         </span>
                         <span className={styles.author}>
@@ -1109,7 +1111,7 @@ export function LibraryExperience({
         <section
           ref={categoriesSectionRef}
           id="library-categories"
-          className="mt-16 scroll-mt-20 max-nav:mt-12"
+          className={cn(styles.scrollTarget, "mt-16 max-nav:mt-12")}
           aria-labelledby="library-categories-heading"
         >
           <div className={monoContainer}>

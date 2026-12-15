@@ -124,13 +124,17 @@ export function LibraryGuide({
   const chatText = chatCopy[locale];
 
   useEffect(() => {
-    setInApp(
+    const appContext =
       isPokitAppContext() ||
-        document.documentElement.dataset.pokitApp === "1" ||
-        new URLSearchParams(location.search).get("picker") === "1",
-    );
+      document.documentElement.dataset.pokitApp === "1" ||
+      new URLSearchParams(location.search).get("picker") === "1";
+    setInApp(appContext);
+    if (appContext || compact) {
+      setHint("dismissed");
+      return;
+    }
     try {
-      if (compact || sessionStorage.getItem(dismissedKey)) {
+      if (sessionStorage.getItem(dismissedKey)) {
         setHint("dismissed");
         return;
       }
@@ -222,7 +226,8 @@ export function LibraryGuide({
         onClick={() => open()}
         className={cn(
           styles.launcher,
-          "relative size-16 shrink-0 cursor-pointer rounded-full border-[3px] border-white motion-safe:hover:-translate-y-1 sm:size-[4.5rem]",
+          "relative shrink-0 cursor-pointer rounded-full border-[3px] border-white motion-safe:hover:-translate-y-1",
+          inApp && !compact ? "size-12" : "size-16 sm:size-[4.5rem]",
         )}
       >
         <Image src={book} alt="" unoptimized className="size-full rounded-full object-cover object-top" />

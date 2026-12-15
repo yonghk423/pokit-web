@@ -13,6 +13,10 @@
   content: none;
 }
 
+:global(html[data-pokit-app="1"]) :global(body):has(.library) > header {
+  position: relative;
+}
+
 .library {
   --color-muted: #625d54;
   --color-green: #39594d;
@@ -31,10 +35,19 @@
   --small: .8rem;
   --title: clamp(1.15rem, 2.5vw, 1.5rem);
   --weight: 600;
+  --anchor-offset: calc(var(--site-header-height, 4rem) + 1rem);
   color: var(--color-ink);
   overflow-wrap: anywhere;
   font-size: .95rem;
   line-height: 1.45;
+}
+
+:global(html[data-pokit-app="1"]) .library {
+  --anchor-offset: 1rem;
+}
+
+.scrollTarget {
+  scroll-margin-top: var(--anchor-offset);
 }
 
 .library:is([data-locale="ko"], [data-locale="en"]) {
@@ -68,7 +81,7 @@
 }
 
 .hero {
-  text-align: center;
+  text-align: start;
   padding-block: 6px 12px;
 }
 
@@ -208,7 +221,7 @@
 .search:focus-within::after { opacity: 1; }
 .search input {
   appearance: none;
-  scroll-margin-top: 5rem;
+  scroll-margin-top: var(--anchor-offset);
   outline: none;
   min-width: 0;
   flex: 1;
@@ -305,8 +318,17 @@
   box-shadow: 0 5px 15px rgb(86 63 44 / 18%);
 }
 
+.coverPicture {
+  /* A definite box keeps intrinsic image sizes out of the card layout. */
+  position: absolute;
+  inset: var(--cover-inset, 0px);
+}
+
 .cover {
   display: block;
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: auto;
   height: auto;
   max-width: 100%;
@@ -326,8 +348,9 @@
 }
 
 .coverSlot {
+  --cover-inset: 4px;
   aspect-ratio: 4 / 5;
-  padding: 4px;
+  padding: var(--cover-inset);
 }
 
 .missingCover {
@@ -355,6 +378,10 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   margin-top: 10px;
+}
+
+:global(html[data-pokit-app="1"]) .resultTitle {
+  display: block;
 }
 
 .author {
@@ -407,10 +434,9 @@
 }
 
 .leadCover {
-  width: auto;
+  height: min(13rem, 61.5vw - 45px);
   max-width: 100%;
 }
-.leadCover .cover { max-height: 13rem; }
 .lead .bookTitle {
   font-size: 1.15em;
   margin-top: 16px;
@@ -471,7 +497,7 @@
   color: #496754;
 }
 
-.leadCover .rank, .coverSlot .rank { position: absolute; top: 0; left: 0; }
+.leadCover .rank, .coverSlot .rank { z-index: 1; position: absolute; top: 0; left: 0; }
 .leadCover .rank {
   font-size: 1.5rem;
   padding: 5px 12px;
@@ -483,7 +509,7 @@
 .shelvesHeading {
   font-size: var(--title);
   line-height: 1.35;
-  text-align: center;
+  text-align: start;
 }
 
 .shelf { margin-top: 14px; }
@@ -587,8 +613,8 @@
 }
 
 .summary .coverSlot {
+  --cover-inset: 0px;
   aspect-ratio: .71;
-  padding: 0;
 }
 
 .summary > div + div {
@@ -676,7 +702,7 @@
     grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
     height: 25rem;
   }
-  .leadCover .cover { max-height: 18rem; }
+  .leadCover { height: 18rem; }
   .ranking button { min-height: 8.25rem; gap: 18px; }
   .ranking li + li { border-top: none; }
   .ranking li { border-bottom: 1px solid var(--blue-line); }
