@@ -1,3 +1,4 @@
+import { appStoreQrOptions } from "@/components/app-store-qr";
 import { QRCodeSVG } from "qrcode.react";
 
 import type { Locale } from "@/i18n/config";
@@ -26,9 +27,7 @@ export function SiteAppPromotions({ locale }: { locale: Locale }) {
       >
         <QRCodeSVG
           value={daylightAppStoreUrl}
-          size={112}
-          marginSize={4}
-          level="M"
+          {...appStoreQrOptions}
           bgColor="#ffffff"
           fgColor="#302d29"
           title={copy.scan}

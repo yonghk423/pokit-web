@@ -3,6 +3,9 @@ import { QRCodeSVG } from "qrcode.react";
 import { appStoreUrl } from "@/config/site";
 import type { Locale } from "@/i18n/config";
 
+// Version 7 has 45 modules. With four quiet modules per side, 106px gives each module two whole pixels.
+export const appStoreQrOptions = { size: 106, minVersion: 7, marginSize: 4, level: "M" } as const;
+
 const scanLabels = {
   ko: "Daylight 앱 App Store QR 코드",
   en: "Daylight App Store QR code",
@@ -20,9 +23,7 @@ export function AppStoreQr({ locale }: { locale: Locale }) {
     >
       <QRCodeSVG
         value={url}
-        size={112}
-        level="M"
-        marginSize={4}
+        {...appStoreQrOptions}
         title={scanLabels[locale]}
         className="rounded-lg"
       />

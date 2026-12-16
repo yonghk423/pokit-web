@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { appStoreQrOptions } from "@/components/app-store-qr";
 import { QRCodeSVG } from "qrcode.react";
 
 import { AppStoreBadge } from "@/components/app-store-badge";
@@ -9,7 +10,7 @@ import type { Locale } from "@/i18n/config";
 import { createTranslator } from "@/i18n/create-translator";
 import type { AppDownloadMessages } from "@/i18n/get-app-download-messages";
 
-const QR_SIZE = 112;
+const QR_SIZE = appStoreQrOptions.size;
 
 type Props = {
   locale: Locale;
@@ -50,8 +51,7 @@ export function HomeHeroDownload({ locale, messages }: Props) {
           <div className="rounded-[0.35rem] bg-white p-0.5">
             <QRCodeSVG
               value={appStoreUrl(locale)}
-              size={QR_SIZE}
-              marginSize={4}
+              {...appStoreQrOptions}
               bgColor="#ffffff"
               fgColor="#181a2e"
               role="img"
