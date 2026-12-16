@@ -6,7 +6,7 @@ type Copy = {
   gender: string;
   age: string;
   skip: string;
-  genders: [string, string, string];
+  genders: [string, string];
   note: string;
   consent: string;
   placeholder: string;
@@ -30,7 +30,7 @@ export const chatCopy: Record<Locale, Copy> = {
     gender: "성별",
     age: "연령대",
     skip: "응답 안 함",
-    genders: ["여성", "남성", "기타"],
+    genders: ["여성", "남성"],
     note: "선택한 정보와 메시지를 운영자의 비공개 Slack 채널로 보내요. Supabase의 메시지는 보낸 지 7일 후 자동 삭제돼요. 연락처나 민감한 내용은 적지 마세요.",
     consent: "문의 처리와 서비스 개선을 위한 전송에 동의해요",
     placeholder: "어떤 점이 더 좋아지면 좋을까요?",
@@ -52,7 +52,7 @@ export const chatCopy: Record<Locale, Copy> = {
     gender: "Gender",
     age: "Age group",
     skip: "Prefer not to say",
-    genders: ["Female", "Male", "Other"],
+    genders: ["Female", "Male"],
     note: "Messages and optional answers go to our private Slack channel. Messages are automatically deleted from Supabase after 7 days. Leave out contact and sensitive details.",
     consent: "I agree to share this for support and service improvements.",
     placeholder: "What could we improve?",
@@ -74,7 +74,7 @@ export const chatCopy: Record<Locale, Copy> = {
     gender: "性別",
     age: "年代",
     skip: "回答しない",
-    genders: ["女性", "男性", "その他"],
+    genders: ["女性", "男性"],
     note: "任意の回答とメッセージを運営の非公開Slackチャンネルに送り、Supabaseのメッセージは送信から7日後に自動削除されます。連絡先や機密情報は入力しないでください。",
     consent: "お問い合わせ対応とサービス改善のための送信に同意します。",
     placeholder: "改善してほしい点をお聞かせください",
@@ -96,7 +96,7 @@ export const chatCopy: Record<Locale, Copy> = {
     gender: "性別",
     age: "年齡層",
     skip: "不回答",
-    genders: ["女性", "男性", "其他"],
+    genders: ["女性", "男性"],
     note: "訊息和選填資料將傳至團隊的私人 Slack 頻道。Supabase 中的訊息會在傳送 7 天後自動刪除。請勿填寫聯絡方式或敏感資訊。",
     consent: "我同意傳送資料供客服回覆及改善服務使用。",
     placeholder: "你希望我們改善什麼？",

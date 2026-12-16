@@ -161,7 +161,7 @@ export function OperatorChat({
             source: inApp ? "webview" : "web",
             consent,
             country: fields.get("country"),
-            gender: fields.get("gender"),
+            gender: fields.get("gender") ?? "",
             age: fields.get("age"),
           }
         : undefined,
@@ -194,7 +194,11 @@ export function OperatorChat({
                       defaultValue=""
                       className="mt-1 block min-h-10 w-full rounded-xl border border-ink/20 bg-white/75 px-2 text-base"
                     >
-                      <option value="">{t.skip}</option>
+                      {name === "gender" ? (
+                        <option value="" disabled hidden>—</option>
+                      ) : (
+                        <option value="">{t.skip}</option>
+                      )}
                       {name === "country"
                         ? countryOptions.map(([code, label]) => (
                             <option key={code} value={code}>

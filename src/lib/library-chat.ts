@@ -3,6 +3,6 @@ export const countries =
     " ",
   );
 export const ages = ["10–19", "20–29", "30–39", "40–49", "50–59", "60+"] as const;
-export const genders = ["female", "male", "other"] as const;
+export const genders = ["female", "male"] as const;
 export const messageLimit = 1000;
 export type ChatMessage = { id: string; sender: "visitor" | "operator"; body: string; created_at: string };
