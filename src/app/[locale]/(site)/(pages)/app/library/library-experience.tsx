@@ -541,6 +541,7 @@ function BookPreviewModal({
               </p>
             </div>
           </div>
+          {!picker && <AppPromotion locale={locale} placement="book" />}
           <div className={styles.description}>
             <div className={styles.noteHeader}>
               <span className={styles.marker}>{labels.detail}</span>

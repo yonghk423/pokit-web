@@ -1,3 +1,136 @@
+.feature {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.home {
+  background: linear-gradient(110deg, #fff1f3, #edbdcb);
+}
+
+.stories {
+  background: #f8ede1;
+  grid-template-columns: 3fr 2fr;
+}
+
+.copy {
+  padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.25rem, 4vw, 4rem);
+}
+
+.headline {
+  margin: 1rem 0 0;
+  font-size: clamp(1.5rem, 2.7vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.caption {
+  margin: .65rem 0 1.25rem;
+  color: var(--color-muted);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.feature:lang(ko) { word-break: keep-all; }
+
+.art {
+  display: flex;
+  justify-content: center;
+  align-self: stretch;
+  position: relative;
+  min-width: 0;
+}
+
+.art span {
+  display: block;
+  overflow: hidden;
+  box-shadow: 0 8px 20px #46273324;
+}
+
+.stories .art {
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.stories .art span {
+  width: min(42%, 7rem);
+  border-radius: .5rem;
+  transform: rotate(-6deg);
+}
+
+.stories .art span:last-child { transform: rotate(5deg); }
+
+/* Frame the phone area of the App Store posters, keeping the captions on the archive. */
+.home .art span, .book .art span {
+  position: absolute;
+  top: 2rem;
+  width: 32%;
+  aspect-ratio: 144 / 306;
+  border-radius: 13% / 6.2%;
+}
+
+.home .art img, .book .art img {
+  position: absolute;
+  width: 121%;
+  max-width: none;
+  left: -10.5%;
+  top: -20.25%;
+}
+
+.home .art {
+  min-height: clamp(14rem, 23vw, 20rem);
+  margin-right: 5%;
+}
+
+.home .art span:first-child {
+  top: 22%;
+  left: 5%;
+  transform: rotate(-10deg);
+}
+
+.home .art span:nth-child(2) {
+  z-index: 1;
+  width: 35%;
+}
+
+.home .art span:last-child {
+  top: 19%;
+  right: 5%;
+  transform: rotate(10deg);
+}
+
+.book {
+  grid-template-columns: minmax(0, 1fr) clamp(5rem, 23vw, 8rem);
+  margin: 1rem 0;
+}
+
+.book .copy { padding: .9rem 0 .9rem 1rem; }
+.book .headline { font-size: 1.1rem; margin: 0; letter-spacing: 0; }
+.book .caption { font-size: .9rem; margin: .3rem 0 0; line-height: 1.35; }
+.book .art span { width: 81%; top: 1rem; transform: rotate(7deg); }
+.book .copy a { padding-inline: .5rem; }
+
+@media (46rem <= width < 56rem) {
+  .home .art span { width: 35%; }
+  .home .art span:nth-child(2) { width: 39%; }
+}
+
+@media (width < 46rem) {
+  .home, .stories { grid-template-columns: minmax(0, 1fr); }
+  .home .art { margin: 0 auto; width: min(96%, 28rem); min-height: min(49vw, 15rem); }
+  .home .art span:nth-child(2) { top: .25rem; }
+  .stories .art { padding-top: .5rem; }
+  .stories .art span { width: 5.75rem; }
+}
+
 .gallery {
   --gallery-track: #efd4db;
   --gallery-thumb: #a66c7f;

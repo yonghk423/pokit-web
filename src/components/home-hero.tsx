@@ -3,10 +3,13 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 
-import daylightOverviewBanner from "@/assets/daylight/promotion/daylight-overview-banner.webp";
+import overviewKo from "@/assets/daylight/promotion/daylight-overview-banner.webp";
+import overviewEn from "@/assets/daylight/promotion/daylight-overview-banner-en.webp";
+import overviewJa from "@/assets/daylight/promotion/daylight-overview-banner-ja.webp";
+import overviewZhTW from "@/assets/daylight/promotion/daylight-overview-banner-zh-TW.webp";
 import { useOptionalArticlePreview } from "@/components/article-preview-context";
 import { DisplayHeading } from "@/components/display-heading";
-import { siteName } from "@/config/site";
+import { appStoreUrl, siteName } from "@/config/site";
 import { articlePath } from "@/lib/article-path";
 import { cn, monoContainer } from "@/lib/cn";
 import { splitDisplayTitle } from "@/lib/display-title";
@@ -18,6 +21,8 @@ import type { AppDownloadMessages } from "@/i18n/get-app-download-messages";
 import { isSanityConfigured } from "@/sanity/env";
 import { coverImageUrl, imageBlurProps } from "@/sanity/image";
 import type { ArticleCardData } from "@/sanity/types";
+
+const overview = { ko: overviewKo, en: overviewEn, ja: overviewJa, "zh-TW": overviewZhTW };
 
 type Props = {
   locale: Locale;
@@ -211,7 +216,7 @@ export function HomeHero({
               aria-label={downloadMessages["Daylight · 사진과 글로 꾸미는 포토 다이어리"]}
             >
               <Image
-                src={daylightOverviewBanner}
+                src={overview[locale]}
                 alt={downloadMessages["Daylight · 사진과 글로 꾸미는 포토 다이어리"]}
                 fill
                 placeholder="blur"
@@ -221,7 +226,8 @@ export function HomeHero({
             </a>
             <a
               className="inline-flex items-center gap-2 rounded-full border border-[#e6dce0] bg-[#f6eff1] px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-[#f1e7ea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              href={`/${locale}/app`}
+              href={appStoreUrl(locale)}
+              aria-label={`Daylight · ${downloadMessages["App Store에서 받기"]}`}
             >
               <Image
                 src="/daylight/promotion/daylight-photo-calendar-icon.jpg"
@@ -232,7 +238,7 @@ export function HomeHero({
                 sizes="24px"
                 className="size-6 shrink-0 rounded object-cover"
               />
-              <span>Daylight ↗</span>
+              <span>{downloadMessages["App Store에서 받기"]} ↗</span>
             </a>
           </div>
         </div>

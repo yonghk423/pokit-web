@@ -110,14 +110,10 @@ function Archive({
           />
           <ArticlesArchiveSearch {...conditions} key={params.toString()} />
         </header>
-        {banner && (
-          <div className="mb-10">
-            <AppPromotion locale="ko" placement="archive" />
-          </div>
-        )}
         {total ? (
           <>
             <ArticlesArchiveView
+              promotion={banner && <AppPromotion locale="ko" placement="stories" />}
               locale="ko"
               articles={results.slice(start, end)}
               categoryLabels={categoryLabels}
@@ -164,7 +160,7 @@ const meta = {
   args: { initialQuery: "", banner: true },
   argTypes: {
     initialQuery: { description: "처음 표시할 검색어" },
-    banner: { description: "목록 상단의 프로모션 배너 표시" },
+    banner: { description: "글 사이에 Daylight 홍보 카드 표시" },
   },
   render: (args) => <Archive {...args} key={args.initialQuery} />,
   parameters: {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { ArticleArchiveListItem } from "@/components/article-archive-list-item";
 import { ArticleCard } from "@/components/article-card";
@@ -27,6 +27,7 @@ type ArchiveViewLabels = {
 
 type Props = {
   articles: ArticleCardData[];
+  promotion?: ReactNode;
   locale: Locale;
   categoryLabels: CategoryLabels;
   labels: ArchiveViewLabels;
@@ -87,6 +88,7 @@ const pillBase =
 
 export function ArticlesArchiveView({
   articles,
+  promotion,
   locale,
   categoryLabels,
   labels,
@@ -106,6 +108,25 @@ export function ArticlesArchiveView({
     if (storageKey === null) setPreviewView(next);
     else selectView(storageKey, next);
   }
+
+  const cards = articles.map((article) =>
+    view === "grid" ? (
+      <ArticleCard
+        key={article.slug}
+        article={article}
+        locale={locale}
+        categoryLabels={categoryLabels}
+        variant="vertical"
+      />
+    ) : (
+      <ArticleArchiveListItem
+        key={article.slug}
+        article={article}
+        locale={locale}
+        categoryLabels={categoryLabels}
+      />
+    ),
+  );
 
   return (
     <>
@@ -185,26 +206,15 @@ export function ArticlesArchiveView({
 
       {view === "grid" ? (
         <div className="grid grid-cols-4 gap-x-4 gap-y-8 max-nav:grid-cols-2 max-archive:grid-cols-1">
-          {articles.map((article) => (
-            <ArticleCard
-              key={article.slug}
-              article={article}
-              locale={locale}
-              categoryLabels={categoryLabels}
-              variant="vertical"
-            />
-          ))}
+          {cards.slice(0, 4)}
+          {promotion}
+          {cards.slice(4)}
         </div>
       ) : (
         <ul className="m-0 list-none border-t border-ink/10 p-0">
-          {articles.map((article) => (
-            <ArticleArchiveListItem
-              key={article.slug}
-              article={article}
-              locale={locale}
-              categoryLabels={categoryLabels}
-            />
-          ))}
+          {cards.slice(0, 3)}
+          {promotion && <li data-hide-in-pokit-app className="py-6">{promotion}</li>}
+          {cards.slice(3)}
         </ul>
       )}
     </>
