@@ -8,6 +8,8 @@ if (process.env.VERCEL && !process.env.NEXT_PUBLIC_SANITY_PROJECT_ID) {
 }
 
 const nextConfig: NextConfig = {
+  // next-i18next/server imports next/root-params even when we pass lng explicitly.
+  experimental: { rootParams: true },
   allowedDevOrigins: ["172.29.75.150"],
   // Hide the floating Next.js "N" badge in local development.
   devIndicators: false,

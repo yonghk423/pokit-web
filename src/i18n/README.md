@@ -3,9 +3,15 @@
 공통 UI·카테고리·404, 홈, 앱 소개·다운로드, 게시글 목록·상세·미리보기, 지원, 브리핑, 루틴 도구 영역은 한글 원문 키와 JSON 리소스를 사용합니다.
 각 화면은 필요한 영역의 로더를 사용하며, Sanity 콘텐츠 번역은 별도로 관리합니다.
 
+## next-i18next 사용 방법
+
+서버에서는 `server.ts`의 `loadMessages(locale, namespace)`로 현재 언어의 JSON을 읽습니다. 기존 화면은 타입이 지정된 영역별 로더와 `createTranslator`를 유지합니다. 나나는 `NanaProvider` 안에서 `next-i18next/client`의 `useT("nana")`를 사용합니다. 한글 문장의 마침표와 콜론을 그대로 처리하도록 서버와 클라이언트에서 키 구분자를 비활성화했습니다.
+
+`npm run i18n:wrap`으로 변환 후보를 확인합니다. 대상 파일에 번역 함수가 이미 선언돼 있을 때만 `npm run i18n:wrap -- --write 'src/경로/파일.tsx'`로 적용합니다. 변경 내용을 검토하고 추출과 번역을 마친 뒤 `npm run i18n:check`와 `npm run test:i18n`을 실행합니다.
+
 ## 리소스와 호출
 
-- `messages/{ko,en,ja}/` 아래 영역별 JSON에 같은 한글 키를 등록합니다.
+- `messages/{ko,en,ja,zh-TW}/` 아래 영역별 JSON에 같은 한글 키를 등록합니다.
 - 한국어 리소스의 키가 각 영역의 메시지 타입 기준입니다. 다른 언어에
   필요한 키가 없으면 로더의 타입 검사에서 오류가 발생합니다.
 - 서버에서는 `getHomeVideoMessages(locale)`로 현재 언어의 리소스를 읽고
@@ -56,7 +62,7 @@ const t = createTranslator(videoMessages);
 const label = t("영상 재생");
 ```
 
-등록하지 않은 키는 타입 검사에서 거부합니다. 원문을 변경할 때는 세 언어의
+등록하지 않은 키는 타입 검사에서 거부합니다. 원문을 변경할 때는 네 언어의
 키와 호출부를 함께 변경하고, 기존 번역이 여전히 적절한지 확인합니다.
 같은 원문이라도 번역 맥락이 다르면 영역을 나누어 관리합니다.
 

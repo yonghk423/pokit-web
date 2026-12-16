@@ -1,15 +1,25 @@
+import { cn, monoContainer } from "@/lib/cn";
+import { createTranslator } from "@/i18n/create-translator";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AppPromotion } from "@/components/app-promotion";
 import { JsonLd } from "@/components/json-ld";
 import { appName, siteName } from "@/config/site";
-import { isLocale } from "@/i18n/config";
+import { isLocale, type Locale } from "@/i18n/config";
 import { breadcrumbJsonLd, libraryCollectionJsonLd } from "@/lib/json-ld";
-import { getInitialLibraryChart, getInitialLibraryData } from "@/lib/library-shelves";
+import {
+  getInitialLibraryChart,
+  getLibraryCategoryGroups,
+  getLibraryShelves,
+  getLibraryTopics,
+  type LibraryShelfSection,
+} from "@/lib/library-shelves";
 import { localeAlternates, localeOpenGraph } from "@/lib/locale-path";
 import { yourdayFont } from "@/lib/yourday-font";
 import styles from "./library.module.css";
+import { getLibraryMessages } from "@/i18n/get-library-messages";
 import { LibraryExperience } from "./library-experience";
 
 export const revalidate = 1800;
@@ -93,16 +103,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+async function CollectionSchema({ locale, shelves }: {
+  locale: Locale;
+  shelves: Promise<LibraryShelfSection[]>;
+}) {
+  const copy = LIBRARY_COPY[locale];
+  return (
+    <JsonLd
+      data={libraryCollectionJsonLd({
+        locale,
+        name: copy.title,
+        description: copy.description,
+        provider: locale === "ko" ? "yes24" : "apple-books",
+        books: (await shelves).flatMap(shelf => shelf.books),
+      })}
+    />
+  );
+}
+
 export default async function LibraryPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const [initialData, initialChart] = await Promise.all([getInitialLibraryData(locale), getInitialLibraryChart(locale)]);
   const copy = LIBRARY_COPY[locale];
-  const books = initialData.shelves.flatMap((shelf) => shelf.books).filter(
-    (book, index, all) =>
-      all.findIndex((item) => item.itemId === book.itemId) === index,
-  );
-
+  const chart = getInitialLibraryChart(locale);
+  const shelves = getLibraryShelves(locale);
+  const groups = getLibraryCategoryGroups(locale);
+  const messages = await getLibraryMessages(locale);
+  const t = createTranslator(messages);
 
   return (
     <div className={`${styles.library} ${yourdayFont.variable}`} data-locale={locale}>
@@ -115,16 +142,32 @@ export default async function LibraryPage({ params }: Props) {
           locale,
         )}
       />
-      <JsonLd
-        data={libraryCollectionJsonLd({
-          locale,
-          name: copy.title,
-          description: copy.description,
-          provider: initialData.provider,
-          books,
-        })}
+      <LibraryExperience
+        messages={messages}
+        hero={
+          <section className={cn(monoContainer, styles.hero)}>
+            <h1>
+              {locale === "ko" ? <span className={styles.marker}>{t("오늘의 서재")}</span> : (
+                <>
+                  <span>{t("오늘의 문장을")} </span>
+                  <span className={styles.marker}>{t("서재에")} {t("남겨 봅니다.")}</span>
+                </>
+              )}
+            </h1>
+            <p className="mt-3 max-w-prose leading-relaxed text-muted" data-hide-in-pokit-app>
+              {t("산문·소설부터 산책·휴식·계절을 주제로 한 책까지, 지금 읽고 싶은 책을 찾아보세요. YES24 도서 정보로 제목과 저자를 검색하고, 주제별 책장에서 다음 한 권을 고를 수 있어요.")}
+            </p>
+          </section>
+        }
+        locale={locale}
+        topics={getLibraryTopics(locale)}
+        chart={chart}
+        shelves={shelves}
+        groups={groups}
       />
-      <LibraryExperience initialChart={initialChart} locale={locale} initialData={initialData} />
+      <Suspense fallback={null}>
+        <CollectionSchema locale={locale} shelves={shelves} />
+      </Suspense>
       <div className="mx-auto max-w-[1120px] px-4 pb-6 nav:px-6">
         <section className={styles.featured} aria-labelledby="library-featured-heading">
           <h2 id="library-featured-heading" className={styles.heading}>{copy.featuredHeading}</h2>

@@ -1,3 +1,4 @@
+import { sanitizeBookText } from "./library-book-text";
 import { localeToIntl, type Locale } from "@/i18n/config";
 import {
   fetchAppleBooksChart,
@@ -41,13 +42,7 @@ export type LibraryShelfSection = {
   books: LibraryBook[];
 };
 
-export type InitialLibraryData = {
-  provider: LibraryProvider;
-  hero: LibraryBook | null;
-  feed: LibraryBook[];
-  shelves: LibraryShelfSection[];
-  categoryGroups: LibraryCategoryGroup[];
-};
+export type LibraryTopic = Omit<LibraryShelfSection, "books">;
 
 type ShelfSpec = {
   id: string;
@@ -422,22 +417,6 @@ function isCuratedBook(book: LibraryBook): boolean {
   return !NOISE_PATTERN.test(text);
 }
 
-export function sanitizeBookText(value: string | undefined): string {
-  if (!value) return "";
-  return value
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#0*39;|&apos;/gi, "'")
-    .replace(/\r\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
 function cleanBook(raw: LibraryBook): LibraryBook {
   return {
     ...raw,
@@ -563,43 +542,6 @@ function buildYes24CategoryGroups(
   });
 }
 
-function dayIndex(): number {
-  const now = new Date();
-  return Math.floor(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) /
-      86_400_000,
-  );
-}
-
-function buildHeroAndFeed(shelves: LibraryShelfSection[]): {
-  hero: LibraryBook | null;
-  feed: LibraryBook[];
-} {
-  const pool: LibraryBook[] = [];
-  for (let rank = 0; rank < 3; rank++) {
-    for (const shelf of shelves) {
-      const candidate = shelf.books[rank];
-      if (candidate && candidate.description.length > 40) {
-        pool.push(candidate);
-      }
-    }
-  }
-
-  const offset = pool.length > 0 ? dayIndex() % pool.length : 0;
-  const rotated =
-    pool.length > 0
-      ? [...pool.slice(offset), ...pool.slice(0, offset)]
-      : [];
-
-  const hero = rotated[0] ?? shelves[0]?.books[0] ?? null;
-  const feed = rotated.slice(1, 12);
-
-  return {
-    hero,
-    feed: feed.length > 0 ? feed : shelves.flatMap((s) => s.books).slice(1, 12),
-  };
-}
-
 /** Each ISR regeneration (30 min) draws a different sample per shelf. */
 const SHELF_SAMPLE_PAGES = 4;
 
@@ -653,71 +595,38 @@ async function fetchAppleShelfForSpec(
   return shuffled(uniqueByItemId([...primary, ...secondary]));
 }
 
-export async function getInitialLibraryData(
-  locale: Locale,
-): Promise<InitialLibraryData> {
+// Topic buttons can render before any bookstore requests finish.
+export function getLibraryTopics(locale: Locale): LibraryTopic[] {
+  return SHELF_SPECS.map(spec => ({
+    id: spec.id,
+    query: spec.queries[locale],
+    ...spec.labels[locale],
+  }));
+}
+
+export async function getLibraryShelves(locale: Locale): Promise<LibraryShelfSection[]> {
+  const results = await Promise.all(SHELF_SPECS.map(spec =>
+    locale === "ko" ? fetchYes24ShelfSample(spec.queries.ko) : fetchAppleShelfForSpec(spec, locale),
+  ));
+  const seen = new Set<number>();
+  return getLibraryTopics(locale).map((topic, index) => {
+    const books: LibraryBook[] = [];
+    for (const book of results[index]) {
+      if (seen.has(book.itemId)) continue;
+      seen.add(book.itemId);
+      books.push(book);
+      if (books.length === 10) break;
+    }
+    return { ...topic, books };
+  });
+}
+
+export async function getLibraryCategoryGroups(locale: Locale): Promise<LibraryCategoryGroup[]> {
   if (locale === "ko") {
-    const [results, categories] = await Promise.all([
-      Promise.all(
-        SHELF_SPECS.map((spec) => fetchYes24ShelfSample(spec.queries.ko)),
-      ),
-      fetchYes24Categories(),
-    ]);
-
-    const seenGlobal = new Set<number>();
-    const shelves: LibraryShelfSection[] = SHELF_SPECS.map((spec, idx) => {
-      const unique: LibraryBook[] = [];
-      for (const book of results[idx] ?? []) {
-        if (seenGlobal.has(book.itemId)) continue;
-        seenGlobal.add(book.itemId);
-        unique.push(book);
-        if (unique.length >= 10) break;
-      }
-      return {
-        id: spec.id,
-        query: spec.queries.ko,
-        name: spec.labels.ko.name,
-        title: spec.labels.ko.title,
-        books: unique,
-      };
-    });
-
-    const { hero, feed } = buildHeroAndFeed(shelves);
-    return {
-      provider: "yes24",
-      hero,
-      feed,
-      shelves,
-      categoryGroups: buildYes24CategoryGroups(categories, locale),
-    };
+    return buildYes24CategoryGroups(await fetchYes24Categories(), locale);
   }
 
-  // en / ja / zh-TW -> Apple Books (US / JP / US Traditional Chinese)
-  const [results, genres] = await Promise.all([
-    Promise.all(SHELF_SPECS.map((spec) => fetchAppleShelfForSpec(spec, locale))),
-    fetchAppleBooksGenres(locale),
-  ]);
-
-  const seenGlobal = new Set<number>();
-  const shelves: LibraryShelfSection[] = SHELF_SPECS.map((spec, idx) => {
-    const unique: LibraryBook[] = [];
-    for (const book of results[idx] ?? []) {
-      if (seenGlobal.has(book.itemId)) continue;
-      seenGlobal.add(book.itemId);
-      unique.push(book);
-      if (unique.length >= 10) break;
-    }
-    return {
-      id: spec.id,
-      query: spec.queries[locale],
-      name: spec.labels[locale].name,
-      title: spec.labels[locale].title,
-      books: unique,
-    };
-  });
-
-  const { hero, feed } = buildHeroAndFeed(shelves);
-
+  const genres = await fetchAppleBooksGenres(locale);
   const genreGroups: LibraryCategoryGroup[] = genres.map((group) => ({
     id: group.id,
     label: group.label,
@@ -731,12 +640,5 @@ export async function getInitialLibraryData(
     })),
   }));
 
-  return {
-    provider: "apple-books",
-    hero,
-    feed,
-    shelves,
-    categoryGroups:
-      genreGroups.length > 0 ? genreGroups : APPLE_BOOK_CATEGORIES[locale],
-  };
+  return genreGroups.length > 0 ? genreGroups : APPLE_BOOK_CATEGORIES[locale];
 }

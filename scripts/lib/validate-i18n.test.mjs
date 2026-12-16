@@ -111,7 +111,11 @@ test("build stops before Next on invalid translations and proceeds after they ar
     export function page(messages: Messages) { return createTranslator(messages)('메뉴'); }
   `);
   const scripts = JSON.parse(fs.readFileSync(path.join(repository, "package.json"), "utf8")).scripts;
-  write("package.json", JSON.stringify({ private: true, scripts: { build: scripts.build, "i18n:check": scripts["i18n:check"] } }));
+  write("package.json", JSON.stringify({ private: true, scripts: {
+    build: scripts.build, "i18n:check": scripts["i18n:check"],
+    // Isolate the real i18n gate and Next invocation from unrelated build steps.
+    "design:check": "node -e 0", "test:plugin": "node -e 0", "build:catalog": "node -e 0",
+  } }));
   fs.mkdirSync(path.join(root, "node_modules"), { recursive: true });
   fs.symlinkSync(path.join(repository, "node_modules/typescript"), path.join(root, "node_modules/typescript"), "dir");
   write("node_modules/.bin/next", '#!/usr/bin/env node\nrequire("node:fs").writeFileSync("next-was-run", "yes");\n');

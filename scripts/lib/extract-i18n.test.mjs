@@ -167,3 +167,43 @@ test("syntax errors are reported and block update planning", t => {
   assert(result.diagnostics.length > 0);
   assert.throws(() => planUpdates(root, result), /추출 오류/);
 });
+
+test("scope-aware JSX wrapping preserves mixed content and is idempotent", async t => {
+  const { planWrapping } = await import("./wrap-i18n.mjs");
+  const { root, write } = fixture(t, `
+    import { useT as useMessages } from "next-i18next/client";
+    function Example() {
+      const { t } = useMessages("home");
+      function shadow(t: Function) { return <p>건드리지 않기</p>; }
+      return <><button title="열기">메뉴</button><p>안녕 {name}</p><p>{t("보존")}</p><pre>예시</pre></>;
+    }
+    function NoScope() { return <p>제외</p>; }
+  `);
+  const file = path.join(root, "src/page.tsx");
+  const plan = planWrapping(root).get(file);
+  assert.deepEqual(plan.edits.map(edit => edit.key), ["열기", "메뉴"]);
+  assert.ok(plan.content.includes('<button title={t("열기")}>{t("메뉴")}</button>'));
+  write("src/page.tsx", plan.content);
+  assert.equal(planWrapping(root).size, 0);
+  assert.deepEqual(Object.keys(extractMessages(root).catalogs.home), ["메뉴", "보존", "열기"]);
+});
+
+test("wraps literal JSX expressions without erasing comments or dynamic content", async t => {
+  const { planWrapping } = await import("./wrap-i18n.mjs");
+  const { root, write } = fixture(t, `
+    import { useT } from "next-i18next/client";
+    function Search() {
+      const { t } = useT("home");
+      return <><button aria-label={'찾기'}>{"검색"}</button>
+        <span>{/* keep */ "설명"}</span><span>{name}</span>
+        <span>{"혼합"} {name}</span><div id={"식별자"}/></>;
+    }
+  `);
+  const file = path.join(root, "src/page.tsx");
+  const plan = planWrapping(root).get(file);
+  assert.deepEqual(plan.edits.map(edit => edit.key), ["찾기", "검색"]);
+  assert.ok(plan.content.includes('<button aria-label={t("찾기")}>{t("검색")}</button>'));
+  assert.ok(plan.content.includes('/* keep */'));
+  write("src/page.tsx", plan.content);
+  assert.equal(planWrapping(root).size, 0);
+});

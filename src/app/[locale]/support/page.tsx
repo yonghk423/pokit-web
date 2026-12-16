@@ -1,3 +1,4 @@
+import { NanaProvider } from "@/i18n/nana-provider";
 import { SiteGuide } from "../(site)/(pages)/app/library/library-guide";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -185,7 +186,9 @@ export default async function SupportPage({ params }: Props) {
 
         <AppPromotion locale={locale} />
       </div>
-      <SiteGuide locale={locale} />
+      <NanaProvider locale={locale}>
+        <SiteGuide locale={locale} />
+      </NanaProvider>
     </main>
   );
 }

@@ -6,7 +6,7 @@ const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const productionFile = file => /\.[cm]?[jt]sx?$/.test(file) && !/\.(?:test|spec|type-test|d)\.[cm]?[jt]sx?$/.test(file);
 
 /** Analyze bindings and types, rather than guessing the scope from t's name. */
-export function extractMessages(projectRoot) {
+export function extractMessages(projectRoot, { onCandidate } = {}) {
   const root = path.resolve(projectRoot);
   const sourceRoot = path.join(root, "src") + path.sep;
   const messageRoot = path.join(root, "src/i18n/messages");
@@ -97,10 +97,24 @@ export function extractMessages(projectRoot) {
       return { scopes };
     }
     let symbol = checker.getSymbolAtLocation(expression);
+    return translatorSymbol(symbol, visited);
+  }
+
+  function translatorSymbol(symbol, visited = new Set()) {
     if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
     if (!symbol || visited.has(symbol)) return undefined;
     visited.add(symbol);
     for (const declaration of symbol.declarations ?? []) {
+      if (ts.isBindingElement(declaration) && ts.isObjectBindingPattern(declaration.parent)
+        && (declaration.propertyName ?? declaration.name).text === "t") {
+        const call = declaration.parent.parent.initializer;
+        if (!call || !ts.isCallExpression(call)) continue;
+        const hook = checker.getSymbolAtLocation(call.expression)?.declarations?.[0];
+        if (!hook || !ts.isImportSpecifier(hook) || (hook.propertyName ?? hook.name).text !== "useT"
+          || hook.parent.parent.parent.moduleSpecifier.text !== "next-i18next/client") continue;
+        const ns = call.arguments[0];
+        return { scopes: new Set(ns && ts.isStringLiteral(ns) && /^[a-z0-9-]+$/.test(ns.text) ? [ns.text] : []) };
+      }
       if (ts.isVariableDeclaration(declaration) && declaration.initializer) {
         const result = translator(declaration.initializer, visited);
         if (result) return result;
@@ -123,6 +137,13 @@ export function extractMessages(projectRoot) {
         message: ts.flattenDiagnosticMessageText(error.messageText, "\n") });
     }
     function visit(node) {
+      if (onCandidate && (ts.isJsxText(node) || ts.isJsxAttribute(node) || ts.isJsxExpression(node))) {
+        const symbol = checker.resolveName("t", node, ts.SymbolFlags.Value, false);
+        const binding = translatorSymbol(symbol);
+        if (binding?.scopes.size === 1 && symbol.valueDeclaration?.end < node.getStart()) {
+          onCandidate(node, [...binding.scopes][0]);
+        }
+      }
       if (ts.isCallExpression(node)) {
         const binding = translator(node.expression);
         if (binding) {

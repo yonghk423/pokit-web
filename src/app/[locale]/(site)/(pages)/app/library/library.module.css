@@ -769,3 +769,79 @@
   .actions { padding-top: 4px; }
   .summary .coverSlot { max-height: 110px; }
 }
+
+/* Reserve the same slots as the loaded books. Animate only short-lived
+   placeholders, never the grain or the scrolling rows themselves. */
+.lines {
+  display: block;
+  width: min(100%, 14rem);
+  margin-block: 10px;
+  min-height: 30px;
+  background:
+    linear-gradient(#796b5630, #796b5630) left top / 90% 11px no-repeat,
+    linear-gradient(#796b561e, #796b561e) left bottom / 56% 9px no-repeat;
+}
+
+.hero > .lines { width: 7rem; margin: 0; }
+.searchSlip > .lines { min-height: 60px; margin-block: 15px; }
+.chartHeader > .lines { margin: 0; }
+
+.blankCover, .cover:not([data-loaded]) {
+  background-color: #dbd7cb;
+  border-radius: 2px;
+  box-shadow: inset 3px 0 rgb(86 63 44 / 7%), 0 1px 2px var(--edge);
+}
+
+.blankCover, .cover:not([data-loaded]) {
+  display: block;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  max-width: 100%;
+}
+
+.lead > .blankCover { height: min(13rem, 61.5vw - 45px); }
+.lead > .lines { width: 85%; }
+.blankRank {
+  display: flex;
+  align-items: center;
+  padding: 8px 3px;
+  gap: 8px;
+  min-height: 6.45rem;
+}
+.skeleton .ranking { overflow: hidden; }
+
+.blankRow {
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+  padding-block: 10px;
+}
+.blankRow > div { flex: none; width: 7rem; }
+.blankShelf { margin-top: 32px; min-height: 23rem; }
+.blankShelf > .shelfLabel { min-height: 82px; padding-top: 7px; }
+.blankShelf .blankRow > div { width: 7.5rem; }
+
+@media (min-width: 40rem) {
+  .blankRank { min-height: 8.25rem; }
+  .lead > .blankCover { height: 18rem; }
+  .blankShelf .blankRow > div { width: 9.25rem; }
+}
+
+@media (min-width: 56.25rem) {
+  .blankShelf {
+    display: grid;
+    grid-template-columns: minmax(12rem, .65fr) minmax(0, 1.62fr);
+    align-items: start;
+    gap: 2rem;
+    min-height: 18rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { animation: breathe 1.2s ease-in-out alternate 5; }
+}
+
+@keyframes breathe {
+  from { opacity: .62; }
+  to { opacity: 1; }
+}
