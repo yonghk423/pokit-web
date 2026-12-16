@@ -14,9 +14,7 @@ import { isPokitAppContext } from "@/lib/pokit-bridge";
 import styles from "./library-guide.module.css";
 import type { Topic } from "./library-guide-copy";
 import { useNanaMessages } from "@/i18n/nana-context";
-import { useIntentComponent } from "./use-intent-component";
-
-const loadPanel = () => import("./guide-panel").then(module => module.default);
+import GuidePanel from "./guide-panel";
 
 const dismissedKey = "pokit:library-guide:dismissed";
 type Hint = "waiting" | "general" | "book" | "dismissed";
@@ -38,7 +36,6 @@ export function LibraryGuide({
   compact?: boolean;
 }) {
   const messages = useNanaMessages();
-  const { component: GuidePanel, preload, intent, failed } = useIntentComponent(loadPanel);
   const [mounted, setMounted] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -97,7 +94,6 @@ export function LibraryGuide({
   function open(question?: Topic) {
     if (question) choose(question);
     dismiss();
-    preload();
     setMounted(true);
     dialog.current?.showModal();
   }
@@ -122,7 +118,6 @@ export function LibraryGuide({
           <button
             type="button"
             className="min-h-11 cursor-pointer py-2 pl-4 text-left leading-snug hover:underline"
-            {...intent}
             onClick={() => open(hint === "book" ? "save" : undefined)}
           >
             {hint === "book" ? messages["이 책을 기억해 두고 싶으세요?"] : messages["서재 이용이 궁금하세요?"]}
@@ -139,7 +134,6 @@ export function LibraryGuide({
       ) : null}
       <button
         type="button"
-        {...intent}
         ref={launcher}
         aria-label={messages["Daylight 앱 사용 도우미"]}
         aria-haspopup="dialog"
@@ -173,18 +167,7 @@ export function LibraryGuide({
         data-webview={inApp || undefined}
         className={styles.panel}
       >
-        {mounted && (GuidePanel ? (
-          <GuidePanel {...{ locale, compact, inApp, dialog, topic, setTopic }} />
-        ) : (
-          <div className="flex items-center gap-2 p-5">
-            {failed ? (
-              <button onClick={preload}>{messages["다시 연결"]}</button>
-            ) : (
-              <span role="status">{messages["Daylight 앱 사용 도우미"]}…</span>
-            )}
-            <button className="size-11" onClick={() => dialog.current?.close()} aria-label={messages["대화 닫기"]}>×</button>
-          </div>
-        ))}
+        {mounted && <GuidePanel {...{ locale, compact, inApp, dialog, topic, setTopic }} />}
       </dialog>
     </div>
   );

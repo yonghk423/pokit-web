@@ -1,6 +1,10 @@
 "use client";
 
-import { useT } from "next-i18next/client";
+import { createTranslator } from "@/i18n/create-translator";
+import { useNanaMessages } from "@/i18n/nana-context";
+import type source from "@/i18n/messages/ko/nana.json";
+
+type NanaCatalog = Record<keyof typeof source, string>;
 
 type Copy = {
   title: string;
@@ -26,7 +30,7 @@ type Copy = {
 };
 
 export function useChatCopy(): Copy {
-  const { t } = useT("nana");
+  const t = createTranslator<NanaCatalog>(useNanaMessages());
   return {
     title: t("운영자에게 피드백 보내기"),
     country: t("국적"),

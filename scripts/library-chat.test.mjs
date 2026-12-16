@@ -171,3 +171,27 @@ test("the web workspace can relay chat without forwarding the database key", asy
   assert.deepEqual(await (await GET(req)).json(), { unchanged: true });
   assert.equal((await handler(new Request("https://db.example/chat", { method: "POST" }))).status, 401);
 });
+
+test("edge bootstrap only handles same-origin first reads and never replaces an existing session", async () => {
+  const { bootstrapChat } = await import("../src/lib/library-chat-session.ts");
+  const request = (method = "GET", headers = {}, path = "/api/library-chat") =>
+    new NextRequest("https://example.com" + path, {
+      method, headers: { host: "example.com", "x-library-chat": "1", ...headers },
+    });
+  const first = bootstrapChat(request());
+  assert.equal(first.status, 200);
+  assert.deepEqual(await first.json(), { messages: [] });
+  assert.equal(first.headers.get("cache-control"), "private, no-store");
+  const cookie = first.headers.get("set-cookie");
+  assert.match(cookie, /^daylight_inquiry=[a-f0-9]{64};/);
+  assert.match(cookie, /HttpOnly/i);
+  assert.match(cookie, /SameSite=strict/i);
+  assert.match(cookie, /Path=\/api\/library-chat;/i);
+  assert.notEqual(cookie, bootstrapChat(request()).headers.get("set-cookie"));
+  assert.equal(bootstrapChat(request("GET", { cookie: cookie.split(";")[0] })), undefined);
+  for (const method of ["POST", "DELETE", "HEAD"]) assert.equal(bootstrapChat(request(method)), undefined);
+  for (const headers of [{origin:"https://other.example.com"}, {"sec-fetch-site":"cross-site"}, {"x-library-chat":"0"}]) {
+    assert.equal(bootstrapChat(request("GET", headers)), undefined);
+  }
+  assert.equal(bootstrapChat(request("GET", {}, "/api/other")), undefined);
+});

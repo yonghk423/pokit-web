@@ -1,6 +1,10 @@
 "use client";
 
-import { useT } from "next-i18next/client";
+import { createTranslator } from "@/i18n/create-translator";
+import { useNanaMessages } from "@/i18n/nana-context";
+import type source from "@/i18n/messages/ko/nana.json";
+
+type NanaCatalog = Record<keyof typeof source, string>;
 
 export const topics = ["find", "save", "log", "daylight"] as const;
 export type Topic = (typeof topics)[number];
@@ -21,7 +25,7 @@ type GuideCopy = {
 };
 
 export function useGuideCopy(): GuideCopy {
-  const { t } = useT("nana");
+  const t = createTranslator<NanaCatalog>(useNanaMessages());
   return {
     name: t("Daylight 앱 사용 도우미"),
     greeting: t("무엇이 궁금하세요?"),

@@ -1,3 +1,4 @@
+import { bootstrapChat } from "@/lib/library-chat-session";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -68,6 +69,8 @@ function withRequestHints(request: NextRequest, pathname: string) {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const chat = bootstrapChat(request);
+  if (chat) return chat;
 
   // The web diary supports Traditional Chinese independently of the editorial site.
   if (/^\/(ko|en|ja|zh-TW)\/yourday-web\/?$/.test(pathname)) {

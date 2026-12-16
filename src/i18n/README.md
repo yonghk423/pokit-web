@@ -5,7 +5,7 @@
 
 ## next-i18next 사용 방법
 
-서버에서는 `server.ts`의 `loadMessages(locale, namespace)`로 현재 언어의 JSON을 읽습니다. 기존 화면은 타입이 지정된 영역별 로더와 `createTranslator`를 유지합니다. 나나는 `NanaProvider` 안에서 `next-i18next/client`의 `useT("nana")`를 사용합니다. 한글 문장의 마침표와 콜론을 그대로 처리하도록 서버와 클라이언트에서 키 구분자를 비활성화했습니다.
+서버에서는 `server.ts`의 `loadMessages(locale, namespace)`로 현재 언어의 JSON을 읽습니다. 기존 화면은 타입이 지정된 영역별 로더와 `createTranslator`를 유지합니다. 나나는 서버에서 next-i18next로 읽은 현재 언어 리소스를 NanaProvider로 전달합니다. 메뉴와 피드백 폼에서는 createTranslator로 번역해 나나를 열 때 별도의 클라이언트 번역 런타임을 요청하지 않습니다.
 
 `npm run i18n:wrap`으로 변환 후보를 확인합니다. 대상 파일에 번역 함수가 이미 선언돼 있을 때만 `npm run i18n:wrap -- --write 'src/경로/파일.tsx'`로 적용합니다. 변경 내용을 검토하고 추출과 번역을 마친 뒤 `npm run i18n:check`와 `npm run test:i18n`을 실행합니다.
 

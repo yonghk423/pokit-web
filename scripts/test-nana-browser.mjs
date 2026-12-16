@@ -36,7 +36,8 @@ try {
         assert.deepEqual(requests, []);
       }
       if (library) {
-        await checkFocus(launcher);
+        await launcher.focus();
+        assert.deepEqual(requests, []);
         assert.equal(await dialog.count(), 0);
         await launcher.press("Enter");
       } else {

@@ -1,11 +1,11 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { locales } from "@/i18n/config";
 import { ages, countries, genders, messageLimit } from "@/lib/library-chat";
 
-const path = "/api/library-chat";
-const cookie = "daylight_inquiry";
+import { freshSession, sameSite, session } from "@/lib/library-chat-session";
+
 const profile = z
   .object({
     locale: z.enum(locales),
@@ -34,23 +34,6 @@ function response(data: unknown, status = 200) {
 }
 function fail(status: number) {
   return response({ ok: false }, status);
-}
-
-function session(req: NextRequest) {
-  const value = req.cookies.get(cookie)?.value;
-  return value && /^[a-f0-9]{64}$/.test(value) ? value : null;
-}
-
-function freshSession() {
-  const result = response({ messages: [] });
-  result.cookies.set(cookie, randomBytes(32).toString("hex"), {
-    path,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: 30 * 86400,
-  });
-  return result;
 }
 
 async function relay(req: NextRequest, token: string, data?: z.infer<typeof message>) {
@@ -89,15 +72,6 @@ async function relay(req: NextRequest, token: string, data?: z.infer<typeof mess
   } catch {
     return fail(503);
   }
-}
-
-function sameSite(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  return (
-    req.headers.get("x-library-chat") === "1" &&
-    (!origin || (URL.canParse(origin) && new URL(origin).host === req.headers.get("host"))) &&
-    !["cross-site", "same-site"].includes(req.headers.get("sec-fetch-site") || "")
-  );
 }
 
 export function GET(req: NextRequest) {

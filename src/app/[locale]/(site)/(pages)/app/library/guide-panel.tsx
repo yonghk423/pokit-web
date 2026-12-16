@@ -17,8 +17,6 @@ import { useGuideCopy, topics, type Topic } from "./library-guide-copy";
 
 import { useOperatorChat } from "./use-operator-chat";
 import { useChatCopy } from "./chat-copy";
-import { useNanaMessages } from "@/i18n/nana-context";
-import { I18nProvider } from "next-i18next/client";
 
 import { useIntentComponent } from "./use-intent-component";
 
@@ -107,29 +105,7 @@ type PanelProps = {
   setTopic: (topic: Topic | "chat" | null) => void;
 };
 
-export default function GuidePanel(props: PanelProps) {
-  const { locale } = props;
-  const nana = useNanaMessages();
-  return (
-    <I18nProvider
-      key={locale}
-      language={locale}
-      supportedLngs={[locale]}
-      fallbackLng={locale}
-      defaultNS="nana"
-      resources={{ [locale]: { nana } }}
-      i18nextOptions={{
-        keySeparator: false,
-        nsSeparator: false,
-        load: "currentOnly",
-      }}
-    >
-      <Panel {...props} />
-    </I18nProvider>
-  );
-}
-
-function Panel({ locale, compact, inApp, dialog, topic, setTopic }: PanelProps) {
+export default function GuidePanel({ locale, compact, inApp, dialog, topic, setTopic }: PanelProps) {
   const t = useGuideCopy();
   const content = useRef<HTMLDivElement>(null);
   const { component: OperatorChat, intent, preload, failed } = useIntentComponent(loadChat);
