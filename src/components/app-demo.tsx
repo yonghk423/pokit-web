@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import coffee from "@/assets/app-demo/coffee.webp";
 import walk from "@/assets/app-demo/walk.webp";
 import books from "@/assets/app-demo/books.webp";
+import { AppStoreQr } from "@/components/app-store-qr";
 import { AppStoreBadge } from "@/components/app-store-badge";
 import type { Locale } from "@/i18n/config";
 import styles from "./app-demo.module.css";
@@ -89,6 +90,6 @@ export function AppDemo({ locale, copy }: { locale: Locale; copy: Copy }) {
         </article>}
       </div>
     </div>
-    <footer className={styles.footer}><p aria-live="polite">{hasEntries ? copy.complete : copy.cta}</p><AppStoreBadge locale={locale} label={copy.download} /><small>{copy.notice}</small></footer>
+    <footer className={styles.footer}><p aria-live="polite">{hasEntries ? copy.complete : copy.cta}</p><div className="flex flex-wrap items-center justify-center gap-3"><AppStoreQr locale={locale} /><AppStoreBadge locale={locale} label={copy.download} /></div><small>{copy.notice}</small></footer>
   </section>;
 }

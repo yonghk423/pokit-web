@@ -2,7 +2,6 @@
 
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { QRCodeSVG } from "qrcode.react";
 
 import calendarScreen from "@/assets/daylight/promotion/calendar.webp";
 import photoScreen from "@/assets/daylight/promotion/photo.webp";
@@ -14,7 +13,7 @@ import bannerKo from "@/assets/daylight/promotion/download-banner-ko.webp";
 import bannerZhTw from "@/assets/daylight/promotion/download-banner-zh-TW.webp";
 
 import { AppStoreBadge } from "@/components/app-store-badge";
-import { appStoreUrl } from "@/config/site";
+import { AppStoreQr } from "@/components/app-store-qr";
 import type { Locale } from "@/i18n/config";
 import { createTranslator } from "@/i18n/create-translator";
 import type { AppDownloadMessages } from "@/i18n/get-app-download-messages";
@@ -159,7 +158,8 @@ export function AppDownload({
               ))}
             </nav>
           ) : null}
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <span className="inline-flex nav:hidden"><AppStoreQr locale={locale} /></span>
             <AppStoreBadge locale={locale} label={t("App Store에서 받기")} />
           </div>
         </div>
@@ -212,21 +212,7 @@ export function AppDownload({
             <p className="m-0 text-center label-caps text-green">
               {t("지금 스캔해 보세요")}
             </p>
-            <div
-              className={cn(
-                "bg-white p-1.5",
-                editorial ? "rounded-xl" : "rounded-lg border border-ink/12",
-              )}
-            >
-              <QRCodeSVG
-                value={appStoreUrl(locale)}
-                size={108}
-                bgColor="#ffffff"
-                fgColor="#181a2e"
-                role="img"
-                aria-label={t("Daylight 앱 App Store QR 코드")}
-              />
-            </div>
+            <AppStoreQr locale={locale} />
             <p
               className={cn(
                 "m-0 whitespace-pre-line px-0.5 text-center font-sans font-bold leading-snug tracking-[-0.01em] text-ink normal-case",

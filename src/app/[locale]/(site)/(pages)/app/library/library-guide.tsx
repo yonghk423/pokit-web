@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import book from "@/assets/daylight/library-book.webp";
 import wave from "@/assets/daylight/library-wave.webp";
+import { AppStoreQr } from "@/components/app-store-qr";
 import { appStoreUrl } from "@/config/site";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
@@ -76,6 +77,7 @@ function AnswerAction({ topic, locale, onSearch }: { topic: Topic; locale: Local
   }
   return (
     <div className="flex flex-wrap items-center gap-x-3">
+      <AppStoreQr locale={locale} />
       <a
         href={appStoreUrl(locale)}
         className={style}

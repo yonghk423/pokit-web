@@ -26,7 +26,7 @@ export function SiteAppPromotions({ locale }: { locale: Locale }) {
       >
         <QRCodeSVG
           value={daylightAppStoreUrl}
-          size={88}
+          size={112}
           marginSize={4}
           level="M"
           bgColor="#ffffff"

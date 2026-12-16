@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/config";
 import { createTranslator } from "@/i18n/create-translator";
 import type { AppDownloadMessages } from "@/i18n/get-app-download-messages";
 
-const QR_SIZE = 68;
+const QR_SIZE = 112;
 
 type Props = {
   locale: Locale;
@@ -42,7 +42,7 @@ export function HomeHeroDownload({ locale, messages }: Props) {
         <a
           href={appStoreUrl(locale)}
           aria-label={t("App Store에서 다운로드")}
-          className="hero-qr-nudge flex w-[6.75rem] flex-col items-center gap-1 rounded-[0.9rem] bg-white px-1.5 py-1.5 no-underline ring-1 ring-ink/6"
+          className="hero-qr-nudge flex w-[8rem] flex-col items-center gap-1 rounded-[0.9rem] bg-white px-1.5 py-1.5 no-underline ring-1 ring-ink/6"
         >
           <p className="m-0 text-center font-sans text-[0.55rem] font-semibold tracking-[0.1em] text-green uppercase">
             {t("지금 스캔해 보세요")}
@@ -51,6 +51,7 @@ export function HomeHeroDownload({ locale, messages }: Props) {
             <QRCodeSVG
               value={appStoreUrl(locale)}
               size={QR_SIZE}
+              marginSize={4}
               bgColor="#ffffff"
               fgColor="#181a2e"
               role="img"

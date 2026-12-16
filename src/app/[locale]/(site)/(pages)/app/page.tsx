@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import { notFound } from "next/navigation";
 import { AppScrollMotion } from "@/components/app-scroll-motion";
+import { AppStoreQr } from "@/components/app-store-qr";
 import { AppStoreBadge } from "@/components/app-store-badge";
 import { JsonLd } from "@/components/json-ld";
 import { site, siteName } from "@/config/site";
@@ -235,7 +236,10 @@ export default async function AppIntroPage({ params }: Props) {
             blurDataURL={blur[headerKey]}
             preload
           />
-          <div className={styles.heroDownload}><AppStoreBadge locale={locale} label={text.get} /></div>
+          <div className={styles.heroDownload}>
+            <AppStoreQr locale={locale} />
+            <AppStoreBadge locale={locale} label={text.get} />
+          </div>
         </div>
       </section>
       <section className={styles.intro} data-reveal="text">
@@ -306,6 +310,7 @@ export default async function AppIntroPage({ params }: Props) {
         <p className={styles.eyebrow}>DAYLIGHT</p>
         <h2 data-reveal="text">{text.closing[0]}<br />{text.closing[1]}</h2>
         <div className={styles.actions}>
+          <AppStoreQr locale={locale} />
           <AppStoreBadge locale={locale} label={text.get} iconSrc="/daylight/daylight-app-icon-pink.png" className="border border-white/30" />
           <a className={styles.textLink} href={withLocale(locale, "/app/privacy")}>Daylight Privacy Policy (English)</a>
           <a className={styles.textLink} href={withLocale(locale, "/support")}>{text.support} <span aria-hidden="true">↗</span></a>

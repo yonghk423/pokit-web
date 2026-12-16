@@ -25,6 +25,7 @@ import photoDiaryEn from "@/assets/daylight/promotion/store-photo-diary-en.webp"
 import photoDiaryJa from "@/assets/daylight/promotion/store-photo-diary-ja.webp";
 import photoDiaryKo from "@/assets/daylight/promotion/store-photo-diary-ko.webp";
 import photoDiaryZhTW from "@/assets/daylight/promotion/store-photo-diary-zh-TW.webp";
+import { AppStoreQr } from "@/components/app-store-qr";
 import { appStoreUrl } from "@/config/site";
 import type { Locale } from "@/i18n/config";
 import { withLocale } from "@/lib/locale-path";
@@ -116,6 +117,7 @@ function PromotionLinks({ locale, downloadOnly = false }: { locale: Locale; down
         />
         {text.download}
       </a>
+      <AppStoreQr locale={locale} />
       {!downloadOnly && (
         <Link
           href={withLocale(locale, "/app")}
