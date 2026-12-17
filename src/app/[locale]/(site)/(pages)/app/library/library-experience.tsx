@@ -14,6 +14,8 @@ import {
   type FormEvent,
 } from "react";
 
+import { preload } from "react-dom";
+import reviewPaper from "@/assets/daylight/library-review-paper.webp";
 import { createTranslator } from "@/i18n/create-translator";
 import type { LibraryMessages } from "@/i18n/get-library-messages";
 import { BookCoverImage } from "./book-cover";
@@ -799,6 +801,8 @@ function WhenCategoriesExist({ data, children }: { data: LibraryStreams["groups"
 type LibraryProps = LibraryStreams & { hero: React.ReactNode; locale: Locale; topics: LibraryTopic[] };
 
 export function LibraryExperience({ messages, ...props }: LibraryProps & { messages: LibraryMessages }) {
+  // The first promotion and chart share this CSS background. Discover it before layout.
+  preload(reviewPaper.src, { as: "image", fetchPriority: "high" });
   return (
     <LibraryContext.Provider value={messages}>
       <LibraryContent {...props} />

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import appleLogo from "@/assets/library-ui/apple-logo-96.webp";
 import Link from "next/link";
 import { useEffect, useRef, type RefObject } from "react";
 
@@ -82,7 +83,7 @@ function AnswerAction({ topic, locale, onSearch }: { topic: Topic; locale: Local
         className={style}
         onClick={() => trackAppPromotion("library-guide", "store", locale)}
       >
-        <Image src="/apple-logo.png" alt="" width={22} height={22} className="brightness-0 invert" />
+        <Image src={appleLogo.src} alt="" width={22} height={22} className="brightness-0 invert" />
         {t.store}
       </a>
       <Link

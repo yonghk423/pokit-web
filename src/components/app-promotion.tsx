@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import appleLogo from "@/assets/library-ui/apple-logo-96.webp";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./app-promotion.module.css";
@@ -109,7 +110,7 @@ function PromotionLinks({ locale, downloadOnly = false }: { locale: Locale; down
         className="inline-flex min-h-10 items-center gap-0.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white no-underline transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         <Image
-          src="/apple-logo.png"
+          src={appleLogo.src}
           alt=""
           width={24}
           height={24}

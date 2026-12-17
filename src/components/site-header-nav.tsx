@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import brandIcon from "@/assets/library-ui/icon-96.webp";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -97,11 +98,11 @@ export function SiteHeaderNav({
               aria-label={homeAria}
             >
               <Image
-                src="/icon.png"
+                src={brandIcon.src}
                 alt=""
                 width={32}
                 height={32}
-                priority
+                loading="eager"
                 className="size-8 rounded-lg object-cover max-[760px]:size-7"
               />
               <span className="font-sans text-[1.15rem] font-extrabold tracking-[-0.04em] max-[760px]:text-[0.98rem] max-[380px]:hidden">
