@@ -40,7 +40,7 @@ export function LibraryGuide({
   const launcher = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [hint, setHint] = useState<Hint | null>(null);
-  const [topic, setTopic] = useState<Topic | "chat" | null>(null);
+  const [topic, setTopic] = useState<Topic | "chat" | "sent" | null>(null);
   const [inApp, setInApp] = useState(false);
 
   useEffect(() => {

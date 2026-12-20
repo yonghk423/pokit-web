@@ -102,8 +102,8 @@ type PanelProps = {
   compact: boolean;
   inApp: boolean;
   dialog: RefObject<HTMLDialogElement | null>;
-  topic: Topic | "chat" | null;
-  setTopic: (topic: Topic | "chat" | null) => void;
+  topic: Topic | "chat" | "sent" | null;
+  setTopic: (topic: Topic | "chat" | "sent" | null) => void;
 };
 
 export default function GuidePanel({ locale, compact, inApp, dialog, topic, setTopic }: PanelProps) {
@@ -114,6 +114,11 @@ export default function GuidePanel({ locale, compact, inApp, dialog, topic, setT
   const chatText = useChatCopy();
 
   useEffect(() => {
+    if (topic === "sent") {
+      const panel = dialog.current;
+      const timer = window.setTimeout(() => panel?.close(), 2000);
+      return () => window.clearTimeout(timer);
+    }
     if (dialog.current?.open && content.current) {
       content.current.scrollTop = 0;
       content.current.focus({ preventScroll: true });
@@ -141,10 +146,21 @@ export default function GuidePanel({ locale, compact, inApp, dialog, topic, setT
             : "min-h-32 max-[360px]:min-h-26 [@media(max-height:480px)]:min-h-20 py-5 pr-[38%]",
         )}
       >
-        <h2 className="m-0 text-[0.9em] font-semibold text-(color:--guide-accent)">{t.name}</h2>
-        <p className="m-0 text-[1.38em] font-semibold tracking-tight text-balance">
-          {topic === "chat" ? chatText.title : t.greeting}
-        </p>
+        {topic === "sent" ? (
+          <div role="status" aria-live="polite" className="flex flex-col items-start gap-2">
+            <span className="rounded-full bg-[#ffdc83] px-3 py-1 text-sm font-semibold text-[#345d50]">
+              <span aria-hidden="true">✓ </span>{chatText.sent}
+            </span>
+            <h2 className="m-0 text-[1.25em] font-semibold tracking-tight text-balance">{chatText.thanks}</h2>
+          </div>
+        ) : (
+          <>
+            <h2 className="m-0 text-[0.9em] font-semibold text-(color:--guide-accent)">{t.name}</h2>
+            <p className="m-0 text-[1.38em] font-semibold tracking-tight text-balance">
+              {topic === "chat" ? chatText.title : t.greeting}
+            </p>
+          </>
+        )}
         {topic !== "chat" && (
           <Image
             src={wave}
@@ -168,10 +184,10 @@ export default function GuidePanel({ locale, compact, inApp, dialog, topic, setT
         tabIndex={-1}
         className="library-scrollbar overflow-y-auto overscroll-contain outline-none"
       >
-        {topic === "chat" ? (
+        {topic === "sent" ? null : topic === "chat" ? (
           <>
             {OperatorChat ? (
-              <OperatorChat locale={locale} inApp={inApp} chat={chat} onSent={() => dialog.current?.close()} />
+              <OperatorChat locale={locale} inApp={inApp} chat={chat} onSent={() => setTopic("sent")} />
             ) : failed ? (
               <button className="p-5" onClick={preload}>{chatText.retry}</button>
             ) : (

@@ -11,6 +11,7 @@ try {
       const library = path.includes("library");
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       page.setDefaultTimeout(6000);
+      page.setDefaultNavigationTimeout(30000);
       const errors = [];
       const requests = [];
       const submissions = [];
@@ -82,10 +83,19 @@ try {
         assert.equal(submissions.length, 0);
         await send.tap();
         await dialog.getByRole("alert").waitFor();
+        const thanks = dialog.getByRole("status").getByText(m["피드백 감사합니다!"]);
+        assert.equal(await thanks.count(), 0);
         assert.equal(await dialog.locator("textarea").inputValue(), "draft");
         assert.equal(await selected.inputValue(), "JP");
         await send.tap();
+        await thanks.waitFor();
+        assert.equal(await dialog.locator("textarea").count(), 0);
+        const shown = Date.now();
         await dialog.waitFor({ state: "hidden" });
+        assert.ok(Date.now() - shown >= 1500);
+        await launcher.tap();
+        await feedback.waitFor();
+        assert.equal(await thanks.count(), 0);
         assert.equal(submissions.length, 2);
         assert.equal(submissions[1].profile.country, "JP");
         assert.equal(submissions[1].id, submissions[0].id);

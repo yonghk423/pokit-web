@@ -17,6 +17,8 @@ type Copy = {
   genders: [string, string];
   placeholder: string;
   send: string;
+  sent: string;
+  thanks: string;
   operator: string;
   visitor: string;
   resume: string;
@@ -42,6 +44,8 @@ export function useChatCopy(): Copy {
     genders: [t("여성"), t("남성")],
     placeholder: t("어떤 점이 더 좋아지면 좋을까요?"),
     send: t("보내기"),
+    sent: t("전송 완료"),
+    thanks: t("피드백 감사합니다!"),
     operator: t("운영자"),
     visitor: t("나"),
     resume: t("운영자와 대화 이어가기"),
