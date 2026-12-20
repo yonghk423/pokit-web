@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, type FormEvent } from "react";
 import type { Locale } from "@/i18n/config";
-import { ages, countries, genders, messageLimit } from "@/lib/library-chat";
+import { ages, genders, messageLimit } from "@/lib/library-chat";
 import { SupportEmailLink } from "@/components/support-email-link";
+import { CountrySearch } from "./country-search";
 import { useChatCopy } from "./chat-copy";
 
 import type { useOperatorChat } from "./use-operator-chat";
@@ -12,43 +13,38 @@ export function OperatorChat({
   locale,
   inApp,
   chat,
+  onSent,
 }: {
   locale: Locale;
   inApp: boolean;
   chat: ReturnType<typeof useOperatorChat>;
+  onSent: () => void;
 }) {
   const t = useChatCopy();
   const { messages, status, sending, error, draft } = chat;
-  const [consent, setConsent] = useState(false);
   const log = useRef<HTMLDivElement>(null);
-  const countryOptions = useMemo(() => {
-    const names = new Intl.DisplayNames([locale], { type: "region" });
-    return countries
-      .map((code) => [code, names.of(code) || code])
-      .sort((a, b) => a[1].localeCompare(b[1], locale));
-  }, [locale]);
   const first = messages.length === 0;
   const latest = messages.at(-1)?.id;
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [latest]);
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fields = new FormData(e.currentTarget);
-    if (first && !consent) return;
-    void chat.send(
+    const form = e.currentTarget;
+    const fields = new FormData(form);
+    const sent = await chat.send(
       first
         ? {
             locale,
             source: inApp ? "webview" : "web",
-            consent,
             country: fields.get("country"),
             gender: fields.get("gender") ?? "",
             age: fields.get("age"),
           }
         : undefined,
     );
+    if (sent && form.isConnected) onSent();
   }
 
   return (
@@ -69,8 +65,9 @@ export function OperatorChat({
           {first ? (
             <fieldset disabled={sending} className="m-0 min-w-0 border-0 p-0">
               <div className="grid grid-cols-2 gap-2">
-                {(["country", "gender", "age"] as const).map((name) => (
-                  <label key={name} className={name === "country" ? "col-span-2" : "min-w-0"}>
+                <CountrySearch locale={locale} copy={t} />
+                {(["gender", "age"] as const).map((name) => (
+                  <label key={name} className="min-w-0">
                     {t[name]}
                     <select
                       name={name}
@@ -82,34 +79,17 @@ export function OperatorChat({
                       ) : (
                         <option value="">{t.skip}</option>
                       )}
-                      {name === "country"
-                        ? countryOptions.map(([code, label]) => (
-                            <option key={code} value={code}>
-                              {label}
+                      {name === "age"
+                        ? ages.map((age) => <option key={age}>{age}</option>)
+                        : genders.map((value, index) => (
+                            <option key={value} value={value}>
+                              {t.genders[index]}
                             </option>
-                          ))
-                        : name === "age"
-                          ? ages.map((age) => <option key={age}>{age}</option>)
-                          : genders.map((value, index) => (
-                              <option key={value} value={value}>
-                                {t.genders[index]}
-                              </option>
-                            ))}
+                          ))}
                     </select>
                   </label>
                 ))}
               </div>
-              <p className="my-2 text-sm leading-snug text-muted">{t.note}</p>
-              <label className="flex items-start gap-2 text-sm leading-snug">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4 shrink-0 accent-(--guide-accent)"
-                  required
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                {t.consent}
-              </label>
             </fieldset>
           ) : (
             <>
@@ -121,7 +101,6 @@ export function OperatorChat({
                   disabled={sending}
                   onClick={() => {
                     if (window.confirm(t.confirm)) {
-                      setConsent(false);
                       void chat.reset();
                     }
                   }}
@@ -176,7 +155,7 @@ export function OperatorChat({
             />
             <button
               type="submit"
-              disabled={sending || status !== "ready" || !draft.trim() || (first && !consent)}
+              disabled={sending || status !== "ready" || !draft.trim()}
               className="min-h-10 shrink-0 cursor-pointer rounded-full bg-(--guide-accent) px-3 text-sm text-white disabled:cursor-default disabled:bg-(--guide-mint) disabled:text-muted"
             >
               {sending ? "…" : t.send}

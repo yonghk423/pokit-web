@@ -171,7 +171,7 @@ export default function GuidePanel({ locale, compact, inApp, dialog, topic, setT
         {topic === "chat" ? (
           <>
             {OperatorChat ? (
-              <OperatorChat locale={locale} inApp={inApp} chat={chat} />
+              <OperatorChat locale={locale} inApp={inApp} chat={chat} onSent={() => dialog.current?.close()} />
             ) : failed ? (
               <button className="p-5" onClick={preload}>{chatText.retry}</button>
             ) : (

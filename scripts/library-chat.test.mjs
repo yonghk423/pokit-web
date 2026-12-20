@@ -142,6 +142,32 @@ test("visitors cannot set a Slack destination or other visitor's key", async () 
   assert.equal((await post({}, { origin: "https://other.example.com" })).status, 403);
 });
 
+test("first inquiries accept optional demographics without asserting consent", async (t) => {
+  const saved = { ...process.env };
+  t.after(() => { process.env = saved; });
+  process.env.DAYLIGHT_CHAT_KEY = "x".repeat(40);
+  process.env.DAYLIGHT_CHAT_URL = "https://chat.example";
+  const sent = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    sent.push(JSON.parse(init.body).message.profile);
+    return Response.json({ sent: true });
+  });
+  const profile = { locale: "ko", source: "webview", country: "KR", gender: "", age: "20–29" };
+  const submit = (fields) => POST(new NextRequest("https://example.com/api/library-chat", {
+    method: "POST",
+    headers: {
+      "x-library-chat": "1", "content-type": "application/json",
+      cookie: "daylight_inquiry=" + "a".repeat(64),
+    },
+    body: JSON.stringify({ id: crypto.randomUUID(), body: "hello", profile: fields }),
+  }));
+  assert.equal((await submit(profile)).status, 200);
+  assert.deepEqual(sent[0], profile);
+  assert.equal((await submit({ ...profile, country: "", age: "" })).status, 200);
+  assert.equal((await submit({ ...profile, consent: true })).status, 200);
+  assert.equal((await submit({ ...profile, age: "invalid" })).status, 400);
+});
+
 test("the web workspace can relay chat without forwarding the database key", async (t) => {
   const saved = { ...process.env };
   t.after(() => {

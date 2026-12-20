@@ -13,7 +13,8 @@ const profile = z
     country: z.union([z.literal(""), z.enum(countries)]),
     gender: z.union([z.literal(""), z.enum(genders)]),
     age: z.union([z.literal(""), z.enum(ages)]),
-    consent: z.literal(true),
+    // Older clients include this field. New clients omit it.
+    consent: z.literal(true).optional(),
   })
   .strict();
 const message = z

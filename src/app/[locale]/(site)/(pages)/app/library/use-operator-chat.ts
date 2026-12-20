@@ -60,8 +60,8 @@ export function useOperatorChat(active: boolean) {
     };
   }, [active, sending, retry]);
 
-  async function send(profile?: Record<string, unknown>) {
-    if (sending || !draft.trim()) return;
+  async function send(profile?: Record<string, unknown>): Promise<boolean> {
+    if (sending || status !== "ready" || !draft.trim()) return false;
     setSending(true);
     setError(null);
     try {
@@ -71,15 +71,17 @@ export function useOperatorChat(active: boolean) {
         headers,
         body: JSON.stringify({ body: draft.trim(), id: requestId.current, profile }),
       });
-      if (!res.ok) {
+      if (!res.ok || (await res.json()).sent !== true) {
         setError(res.status === 429 ? "limited" : "failure");
-        return;
+        return false;
       }
       requestId.current = null;
       setDraft("");
       setStatus("loading");
+      return true;
     } catch {
       setError("failure");
+      return false;
     } finally {
       setSending(false);
     }

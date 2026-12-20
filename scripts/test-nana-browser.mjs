@@ -13,6 +13,7 @@ try {
       page.setDefaultTimeout(6000);
       const errors = [];
       const requests = [];
+      const submissions = [];
       page.on("pageerror", e => errors.push(e.message));
       if (library) await page.addInitScript(() => { window.ReactNativeWebView = { postMessage() {} }; });
       await page.route("**/*", route => {
@@ -20,6 +21,10 @@ try {
         if (!req.url().startsWith(origin + "/")) return route.abort();
         if (req.url().includes("/api/library-chat")) {
           requests.push(req.method());
+          if (req.method() === "POST") {
+            submissions.push(req.postDataJSON());
+            return route.fulfill({ json: { sent: submissions.length > 1 } });
+          }
           return route.fulfill({ json: { messages: [] } });
         }
         return route.continue();
@@ -60,6 +65,31 @@ try {
       await feedback.click();
       assert.equal(await dialog.locator("textarea").inputValue(), "draft");
       assert.deepEqual(requests, ["GET", "GET"]);
+      if (library) {
+        const country = dialog.getByRole("combobox", { name: m["국적"] });
+        const send = dialog.getByRole("button", { name: m["보내기"], exact: true });
+        await country.tap();
+        await country.fill("zzzxxx");
+        await dialog.getByText(m["일치하는 국가가 없어요."]).waitFor();
+        await country.fill({ ko: "한국", ja: "韓国", en: "South Ko", "zh-TW": "南韓" }[locale]);
+        await dialog.getByRole("option").first().tap();
+        const selected = dialog.locator("input[name=country]");
+        assert.equal(await selected.inputValue(), "KR");
+        await country.tap();
+        await country.fill(" jp ");
+        await country.press("Enter");
+        assert.equal(await selected.inputValue(), "JP");
+        assert.equal(submissions.length, 0);
+        await send.tap();
+        await dialog.getByRole("alert").waitFor();
+        assert.equal(await dialog.locator("textarea").inputValue(), "draft");
+        assert.equal(await selected.inputValue(), "JP");
+        await send.tap();
+        await dialog.waitFor({ state: "hidden" });
+        assert.equal(submissions.length, 2);
+        assert.equal(submissions[1].profile.country, "JP");
+        assert.equal(submissions[1].id, submissions[0].id);
+      }
       assert.deepEqual(errors, []);
       console.log(locale, path || "/", "OK");
       await page.close();

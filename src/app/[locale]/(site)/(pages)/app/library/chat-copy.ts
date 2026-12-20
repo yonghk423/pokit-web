@@ -9,12 +9,12 @@ type NanaCatalog = Record<keyof typeof source, string>;
 type Copy = {
   title: string;
   country: string;
+  searchCountry: string;
+  noCountry: string;
   gender: string;
   age: string;
   skip: string;
   genders: [string, string];
-  note: string;
-  consent: string;
   placeholder: string;
   send: string;
   operator: string;
@@ -34,14 +34,12 @@ export function useChatCopy(): Copy {
   return {
     title: t("운영자에게 피드백 보내기"),
     country: t("국적"),
+    searchCountry: t("국가명 또는 국가 코드 검색"),
+    noCountry: t("일치하는 국가가 없어요."),
     gender: t("성별"),
     age: t("연령대"),
     skip: t("응답 안 함"),
     genders: [t("여성"), t("남성")],
-    note: t(
-      "선택한 정보와 메시지를 운영자의 비공개 Slack 채널로 보내요. Supabase의 메시지는 보낸 지 7일 후 자동 삭제돼요. 연락처나 민감한 내용은 적지 마세요.",
-    ),
-    consent: t("문의 처리와 서비스 개선을 위한 전송에 동의해요"),
     placeholder: t("어떤 점이 더 좋아지면 좋을까요?"),
     send: t("보내기"),
     operator: t("운영자"),
