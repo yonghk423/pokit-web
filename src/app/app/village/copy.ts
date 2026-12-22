@@ -72,10 +72,10 @@ const words = {
     "暱稱、書籍、推薦理由及發佈時間會在 App 和網頁公開。僅公開愛心數，書櫃和日記維持私密。匿名帳號可能無法復原。",
   ],
   retention: [
-    "안전 운영을 위해 신고된 내용과 사유는 30일, 처리 이력은 90일, 이용량 제한 기록은 24시간 보관 후 정리해요. 신고자 정보는 공개하지 않아요.",
-    "We keep reported content and reasons for 30 days, moderation logs for 90 days and usage limit records for 24 hours before cleanup. Reporter details stay private.",
-    "安全のため通報内容と理由は30日、対応履歴は90日、利用制限の記録は24時間の保存後に削除します。通報者は非公開です。",
-    "為維護安全，檢舉內容與原因保留 30 天、處理紀錄 90 天、用量紀錄 24 小時後清除。檢舉人資訊不公開。",
+    "안전 운영을 위해 신고된 내용과 사유는 30일, 처리 이력은 90일, 이용량 제한 기록은 24시간 보관 후 정리해요. 신고자 정보는 공개하지 않아요. 신고는 24시간 안에 처음 검토하는 것을 목표로 해요.",
+    "We keep reported content and reasons for 30 days, moderation logs for 90 days and usage limit records for 24 hours before cleanup. Reporter details stay private. We aim to review each report within 24 hours.",
+    "安全のため通報内容と理由は30日、対応履歴は90日、利用制限の記録は24時間の保存後に削除します。通報者は非公開です。通報は24時間以内の初回確認を目指します。",
+    "為維護安全，檢舉內容與原因保留 30 天、處理紀錄 90 天、用量紀錄 24 小時後清除。檢舉人資訊不公開。我們以在 24 小時內初步審查檢舉為目標。",
   ],
   erase: [
     "내 공개 활동 삭제",
@@ -263,10 +263,10 @@ const words = {
   ],
   more: ["더 보기", "More", "もっと見る", "載入更多"],
   invite: [
-    "Daylight 앱에서 추천과 공감 기능을 준비하고 있어요.",
-    "Book recommendations and reactions are coming to the Daylight app.",
-    "本のおすすめや共感の機能は、Daylightアプリで近日公開予定です。",
-    "Daylight App 即將推出好書推薦與按愛心功能。",
+    "Village 탭이 있는 Daylight 앱에서 책을 추천하고 공감을 남길 수 있어요.",
+    "Recommend books and leave likes in versions of Daylight with the Village tab.",
+    "VillageタブのあるDaylightアプリで、本をおすすめしたり共感を送ったりできます。",
+    "在有 Village 分頁的 Daylight App 中，你可以推薦書籍和按愛心。",
   ],
   install: [
     "App Store에서 Daylight 받기",
