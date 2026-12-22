@@ -1,0 +1,263 @@
+import { type Entry, type Note } from "./types";
+
+type Packet = {
+  type: string;
+  requestId: string;
+  viewId: string;
+  payload: Reply;
+};
+type Reply = {
+  code?: string;
+  result?: string;
+  selection?: Entry;
+  locale?: string;
+  month?: string;
+  features?: string[];
+  value?: Draft;
+};
+export type Draft = {
+  nickname: string;
+  reason: string;
+  key: string;
+  postId?: string;
+  version?: number;
+  pending?: boolean;
+};
+type Result = {
+  mode?: "on" | "read_only" | "off";
+  nameLimited?: boolean;
+  restricted?: boolean;
+  blocked?: string;
+  blocks?: { id: string; nickname?: string }[];
+  retryAfter?: number;
+  erased?: boolean;
+  posts: Note[];
+  hasMore: boolean;
+  nickname?: string;
+  pending?: boolean;
+  csrf?: string;
+  error?: string;
+};
+export const storeId = (entry: Entry) => entry.source + ":" + entry.book.itemId;
+export function key() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+function native() {
+  return (
+    window as Window & {
+      ReactNativeWebView?: { postMessage: (raw: string) => void };
+    }
+  ).ReactNativeWebView;
+}
+const root = "/api/library-notes/v1";
+export class Visit {
+  private doc = "";
+  private csrf = "";
+  retryAfter = 0;
+  private features = new Set<string>();
+  private pending = new Map<
+    string,
+    { type: string; finish: (reply?: Reply) => void }
+  >();
+  private renewed?: Promise<void>;
+  private abort = new AbortController();
+  get app() {
+    return !!this.doc;
+  }
+  has(name: string) {
+    return this.features.has(name);
+  }
+  post(action: string, payload: object = {}, requestId = key()) {
+    native()?.postMessage(
+      JSON.stringify({
+        type: "daylight.notes." + action + ".v1",
+        viewId: this.doc || undefined,
+        requestId,
+        payload,
+      }),
+    );
+  }
+  ask(action: string, type: string, payload: object, id = key()) {
+    return new Promise<Reply>((resolve, reject) => {
+      const timer = window.setTimeout(
+        () => finish(),
+        action === "pick" ? 300000 : 8000,
+      );
+      const finish = (reply?: Reply) => {
+        clearTimeout(timer);
+        this.pending.delete(id);
+        if (reply) resolve(reply);
+        else reject(Error("timeout"));
+      };
+      this.pending.set(id, { type: "daylight.notes." + type + ".v1", finish });
+      this.post(action, payload, id);
+    });
+  }
+  private async exchange(code?: string) {
+    const r = await fetch(root + "/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, viewId: this.doc }),
+      signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(12500)]),
+    });
+    const result: Result = await r.json();
+    if (result.error === "maintenance")
+      return { ...result, posts: [], hasMore: false };
+    if (!r.ok) throw Error("expired");
+    if (!result.csrf) throw Error("expired");
+    this.csrf = result.csrf;
+    return result;
+  }
+  connect(
+    ready: (r: Result, locale: string, month?: string) => void,
+    fail: () => void,
+    event: (action: string, id: string, payload: Reply) => void,
+  ) {
+    this.abort = new AbortController();
+    const controller = this.abort;
+    let ended = false;
+    const id = key();
+    const init = () => {
+      if (!ended && !this.doc) this.post("ready", {}, id);
+    };
+    const timer = window.setInterval(init, 500);
+    const stop = () => {
+      clearInterval(timer);
+      clearTimeout(deadline);
+    };
+    const failure = () => {
+      stop();
+      if (!ended) {
+        ended = true;
+        this.post("failed");
+        fail();
+      }
+    };
+    const deadline = window.setTimeout(failure, 16000);
+    const receive = async (e: MessageEvent) => {
+      if (ended || e.source || typeof e.data !== "string") return;
+      let msg: Packet;
+      try {
+        msg = JSON.parse(e.data);
+      } catch {
+        return;
+      }
+      if (!msg?.payload || typeof msg.viewId !== "string" || !msg.viewId)
+        return;
+      const { type, requestId, viewId, payload } = msg;
+      if (
+        type === "daylight.notes.init.v1" &&
+        !this.doc &&
+        requestId === id &&
+        payload.locale
+      ) {
+        this.doc = viewId;
+        this.features = new Set(payload.features);
+        clearInterval(timer);
+        try {
+          const session = await this.exchange(payload.code);
+          if (ended) return;
+          stop();
+          ready(session, payload.locale, payload.month);
+          this.post("connected");
+        } catch {
+          failure();
+        }
+        return;
+      }
+      if (viewId !== this.doc) return;
+      const request = this.pending.get(requestId);
+      if (request?.type === type) request.finish(payload);
+      else if (/^daylight\.notes\.(resume|pause|back)\.v1$/.test(type))
+        event(type.split(".")[2], requestId, payload);
+    };
+    window.addEventListener("message", receive);
+    window.addEventListener("village-loaded", init);
+    queueMicrotask(() => {
+      if (ended) return;
+      if (native()) init();
+      else {
+        clearInterval(timer);
+        const locale = navigator.language.startsWith("zh")
+          ? "zh-TW"
+          : navigator.language.split("-")[0];
+        this.run("list", {})
+          .then((r) => {
+            if (!ended) {
+              stop();
+              ready(r, locale);
+            }
+          })
+          .catch(failure);
+      }
+    });
+    return () => {
+      ended = true;
+      stop();
+      controller.abort();
+      for (const req of this.pending.values()) req.finish();
+      window.removeEventListener("message", receive);
+      window.removeEventListener("village-loaded", init);
+    };
+  }
+  async run(
+    action: string,
+    data: Record<string, unknown>,
+    retry = true,
+  ): Promise<Result> {
+    if (!this.app && action !== "list") throw Error("forbidden");
+    const before = data.before as { time: string; id: string } | undefined;
+    const query =
+      !this.app && before
+        ? "?" + new URLSearchParams({ before: before.time, id: before.id })
+        : "";
+    const r = await fetch(root + "/posts" + query, {
+      cache: "no-store",
+      signal: AbortSignal.any([
+        this.abort.signal,
+        AbortSignal.timeout(action === "publish" ? 15000 : 8000),
+      ]),
+      ...(this.app
+        ? {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-village-view": this.doc,
+              "x-village-csrf": this.csrf,
+            },
+            body: JSON.stringify({ action, data }),
+          }
+        : {}),
+    });
+    if (r.status === 401 && retry && this.has("renew")) {
+      this.renewed ??= this.ask("renew", "ticket", {})
+        .then(async (p) => {
+          await this.exchange(p.code);
+        })
+        .finally(() => {
+          this.renewed = undefined;
+        });
+      await this.renewed;
+      return this.run(action, data, false);
+    }
+    const result: Result = await r.json();
+    if (!this.app && result.error === "maintenance")
+      return { ...result, posts: [], hasMore: false };
+    this.retryAfter = result.retryAfter ?? 0;
+    if (!r.ok)
+      throw Error(r.status === 401 ? "expired" : result.error || "failed");
+    return result;
+  }
+  async draft(edition: string, operation: string, value?: Draft) {
+    if (!this.has("draft")) return;
+    const reply = await this.ask("draft", "draftResult", {
+      operation,
+      edition,
+      value,
+    });
+    if (reply.result !== "ok") throw Error("storage");
+    return reply.value;
+  }
+}

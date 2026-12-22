@@ -374,3 +374,18 @@ export async function fetchAppleBooksChart(locale: Exclude<Locale, "ko">, feed: 
     description: sanitizeText(entry.summary?.label),
   })).filter(book => Number.isSafeInteger(book.itemId) && book.itemId > 0 && book.title && book.link.startsWith("https://books.apple.com/"));
 }
+
+export async function lookupVillageEbook(id: number, country: string) {
+  if (!Number.isSafeInteger(id) || !/^(us|jp|tw)$/.test(country)) return null;
+  const response = await fetch(
+    "https://itunes.apple.com/lookup?id="+id+"&country="+country+"&entity=ebook",
+    { signal: AbortSignal.timeout(7500), cache:"no-store" },
+  );
+  if (!response.ok) throw Error("catalogue");
+  const raw = (await response.json()).results?.[0];
+  if (raw?.kind !== "ebook" || raw.trackId !== id || typeof raw.trackViewUrl !== "string") return null;
+  const url = new URL(raw.trackViewUrl);
+  if (url.origin !== "https://books.apple.com" || !url.pathname.startsWith("/"+country+"/book/") || !url.pathname.endsWith("/id"+id)) return null;
+  const { itemId, title, author, coverUrl } = mapAppleBook(raw, country === "jp" ? "ja" : "en");
+  return { itemId, title, author, coverUrl, link:url.origin+url.pathname };
+}

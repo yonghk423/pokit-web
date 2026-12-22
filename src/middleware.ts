@@ -69,6 +69,15 @@ function withRequestHints(request: NextRequest, pathname: string) {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (/^\/(ko|en|ja|zh-TW)\/app\/library\/notes$/.test(pathname)) {
+    return NextResponse.redirect(new URL("/app/village", request.url));
+  }
+  if (pathname === "/app/village") {
+    const response = NextResponse.next({ request: { headers: withRequestHints(request, pathname) } });
+    response.headers.set("Content-Security-Policy", "frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""));
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
   const chat = bootstrapChat(request);
   if (chat) return chat;
 

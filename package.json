@@ -33,6 +33,7 @@
     "@sanity/image-url": "^2.1.1",
     "@sanity/vision": "^5.31.1",
     "@tailwindcss/typography": "^0.5.20",
+    "@vercel/oidc": "4.0.9",
     "clsx": "^2.1.1",
     "i18next": "^27.2.13",
     "next": "16.2.6",
