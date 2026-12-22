@@ -6,7 +6,8 @@ import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css"
 import styles from "./village.module.css";
 import { Rules, SafetyMenu, SafetySettings, Contact } from "./safety";
 import { Visit, key, storeId, type Draft } from "./visit";
-import { language, translate, message, type Word, type Locale } from "./copy";
+import { translate, message, type Word, type Locale } from "./copy";
+import { initialLanguage, VillageLanguage } from "./village-language";
 import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
 
@@ -373,7 +374,7 @@ export default function Village() {
         setProfile(result.nickname ?? "");
         setMore(result.hasMore);
         setStatus("ready");
-        setLocale(language(lang));
+        setLocale(initialLanguage(visit.app, lang));
         setMonth(month ?? "");
       },
       () => setStatus("offline"),
@@ -399,7 +400,17 @@ export default function Village() {
       data-locale={locale}
       aria-label="Village"
     >
-      <div className={styles.street} aria-hidden />
+      <div className={styles.masthead}>
+        <div className={styles.street} aria-hidden />
+        {status === "ready" && (
+          <VillageLanguage
+            locale={locale}
+            label={t("language")}
+            visit={visit}
+            onChange={setLocale}
+          />
+        )}
+      </div>
       {mode === "off" ? (
         <section className={paper.chartSheet}>
           <h2>{t("maintenance")}</h2>

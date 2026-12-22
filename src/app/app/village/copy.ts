@@ -1,5 +1,6 @@
 export type Locale = "ko" | "en" | "ja" | "zh-TW";
 const words = {
+  language: ["언어 변경", "Change language", "言語を変更", "切換語言"],
   menu: ["더보기", "More options", "その他", "更多選項"],
   reportPost: ["추천 글 신고", "Report note", "投稿を通報", "檢舉貼文"],
   reportName: ["닉네임 신고", "Report nickname", "名前を通報", "檢舉暱稱"],
