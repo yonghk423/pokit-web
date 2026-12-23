@@ -1,3 +1,4 @@
+import { isLocale, LOCALE_COOKIE } from "@/i18n/config";
 import { type Entry, type Note } from "./types";
 
 type Packet = {
@@ -51,6 +52,21 @@ function native() {
     }
   ).ReactNativeWebView;
 }
+function browserLocale() {
+  // Some browsers disable cookie access along with site storage.
+  try {
+    const saved = document.cookie
+      .split("; ")
+      .find((item) => item.startsWith(LOCALE_COOKIE + "="))
+      ?.split("=")[1];
+    if (saved && isLocale(saved)) return saved;
+  } catch {
+    // Fall back to the browser language.
+  }
+  const tag = navigator.language.toLowerCase();
+  return tag.startsWith("zh") ? "zh-TW" : tag.split("-")[0];
+}
+
 const root = "/api/library-notes/v1";
 export class Visit {
   private doc = "";
@@ -111,6 +127,7 @@ export class Visit {
     return result;
   }
   connect(
+    opening: (nativeApp: boolean, locale?: string) => void,
     ready: (r: Result, locale: string, month?: string) => void,
     fail: () => void,
     event: (action: string, id: string, payload: Reply) => void,
@@ -120,7 +137,7 @@ export class Visit {
     let ended = false;
     const id = key();
     const init = () => {
-      if (!ended && !this.doc) this.post("ready", {}, id);
+      if (!ended && !this.doc) this.post("ready", { skeleton: true }, id);
     };
     const timer = window.setInterval(init, 500);
     const stop = () => {
@@ -154,6 +171,7 @@ export class Visit {
         payload.locale
       ) {
         this.doc = viewId;
+        opening(true, payload.locale);
         this.features = new Set(payload.features);
         clearInterval(timer);
         try {
@@ -177,12 +195,13 @@ export class Visit {
     window.addEventListener("village-loaded", init);
     queueMicrotask(() => {
       if (ended) return;
-      if (native()) init();
-      else {
+      if (native()) {
+        opening(true);
+        init();
+      } else {
         clearInterval(timer);
-        const locale = navigator.language.startsWith("zh")
-          ? "zh-TW"
-          : navigator.language.split("-")[0];
+        const locale = browserLocale();
+        opening(false, locale);
         this.run("list", {})
           .then((r) => {
             if (!ended) {

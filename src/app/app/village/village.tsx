@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { appStoreUrl } from "@/config/site";
-import { yourdayFont } from "@/lib/yourday-font";
+import { DaylightLinks } from "@/components/daylight-links";
 import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
 import styles from "./village.module.css";
 import { Rules, SafetyMenu, SafetySettings, Contact } from "./safety";
@@ -10,6 +10,23 @@ import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
 import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
+
+function LoadingCard() {
+  return (
+    <div className={styles.placeholder} aria-hidden="true">
+      <span className={styles.line} />
+      <div className={styles.row}>
+        <div className={styles.cover} />
+        <div className={styles.paragraph}>
+          <span className={styles.line} />
+          <span className={styles.line} />
+          <span className={styles.line} />
+          <span className={styles.line} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Card({
   note,
@@ -61,6 +78,8 @@ function suggest(label: string) {
 export default function Village() {
   const [visit] = useState(() => new Visit());
   const [locale, setLocale] = useState<Locale>("en");
+  const [surface, setSurface] = useState<"web" | "app" | "connecting">();
+  const [fetching, setFetching] = useState<"append" | "replace">();
   const t = translate(locale);
   const [month, setMonth] = useState("");
   const [status, setStatus] = useState<"waiting" | "ready" | "offline">(
@@ -79,6 +98,8 @@ export default function Village() {
     setRestricted(!!r.restricted);
     setNameLimited(!!r.nameLimited);
   }
+  const queuedBook = useRef<Entry | undefined>(undefined);
+  const [agreed, setAgreed] = useState(false);
   const [profile, setProfile] = useState("");
   const [rename, setRename] = useState<string>();
   const [posts, setPosts] = useState<Note[]>([]);
@@ -142,18 +163,23 @@ export default function Village() {
     });
   }
   async function list(own: boolean, append = false) {
-    const last = posts.at(-1);
-    const r = await visit.run("list", {
-      scope: own ? "mine" : "feed",
-      before:
-        append && last ? { time: last.createdAt, id: last.id } : undefined,
-    });
-    setPosts((old) => (append ? [...old, ...r.posts] : r.posts));
-    setMore(r.hasMore);
-    policy(r);
-    setProfile(r.nickname ?? "");
-    setMine(own);
-    setRename(undefined);
+    setFetching(append ? "append" : "replace");
+    try {
+      const last = posts.at(-1);
+      const r = await visit.run("list", {
+        scope: own ? "mine" : "feed",
+        before:
+          append && last ? { time: last.createdAt, id: last.id } : undefined,
+      });
+      setPosts((old) => (append ? [...old, ...r.posts] : r.posts));
+      setMore(r.hasMore);
+      policy(r);
+      setProfile(r.nickname ?? "");
+      setMine(own);
+      setRename(undefined);
+    } finally {
+      setFetching(undefined);
+    }
   }
   async function open(entry: Entry, existing?: Note, direct = false) {
     const edition = storeId(entry);
@@ -353,8 +379,10 @@ export default function Village() {
       if (event === "pause") flush();
       if (event === "resume") {
         if (p.month) setMonth(p.month);
-        if (p.selection && !locked && !nameLimited)
-          void perform(() => open(p.selection!, undefined, true));
+        if (p.selection && !locked && !nameLimited) {
+          if (!profile) queuedBook.current = p.selection;
+          else void perform(() => open(p.selection!, undefined, true));
+        }
       }
       if (event === "back") {
         const handled = !!editor;
@@ -368,6 +396,10 @@ export default function Village() {
   });
   useEffect(() => {
     const dispose = visit.connect(
+      (native, lang) => {
+        setSurface(native ? (lang ? "app" : "connecting") : "web");
+        if (lang) setLocale(initialLanguage(native, lang));
+      },
       (result, lang, month) => {
         policy(result);
         setPosts(result.posts);
@@ -388,6 +420,7 @@ export default function Village() {
       document.removeEventListener("visibilitychange", pause);
     };
   }, [visit]);
+  const displayedPosts = fetching === "replace" ? [] : posts;
   const draft = editor?.draft;
   const valid =
     draft &&
@@ -396,10 +429,33 @@ export default function Village() {
   const name = rename === undefined ? "" : clean(rename);
   return (
     <main
-      className={paper.library + " " + yourdayFont.variable + " " + styles.page}
+      className={paper.library + " " + styles.page}
+      aria-busy={status === "waiting" || !!fetching}
       data-locale={locale}
       aria-label="Village"
     >
+      {(!surface || surface === "web") && (
+        <div
+          className={styles.siteLinks}
+          role="navigation"
+          aria-label="Daylight"
+        >
+          {surface === "web" && (
+            <DaylightLinks locale={locale} active="village" />
+          )}
+        </div>
+      )}
+      {app && profile && mode !== "off" && (
+        <div className={styles.identity}>
+          <span className={paper.marker} dir="auto">{profile}</span>
+          {!locked && !nameLimited && !editor && (
+            <button disabled={busy} onClick={() => {
+              setRename(profile);
+              window.scrollTo(0, 0);
+            }}>{t("rename")}</button>
+          )}
+        </div>
+      )}
       <div className={styles.masthead}>
         <div className={styles.street} aria-hidden />
         {status === "ready" && (
@@ -428,9 +484,76 @@ export default function Village() {
         </section>
       ) : status === "offline" ? (
         <button onClick={() => location.reload()}>{t("retry")}</button>
+      ) : status === "waiting" ? (
+        <>
+          <header className={paper.searchSlip}>
+            {surface === "web" || surface === "app" ? (
+              <h1 className={paper.marker}>{t("feed")}</h1>
+            ) : (
+              <span className={styles.line} aria-hidden />
+            )}
+            {(surface === "app" || surface === "connecting") && (
+              <span className={styles.line} aria-hidden />
+            )}
+          </header>
+          {(surface === "app" || surface === "connecting") && (
+            <div className={styles.navPreview} aria-hidden>
+              <span className={styles.line} />
+              <span className={styles.line} />
+            </div>
+          )}
+          <div className={paper.chartSheet + " " + styles.sheet}>
+            <span className="sr-only" role="status">
+              {t("loading")}
+            </span>
+            <LoadingCard />
+            <LoadingCard />
+          </div>
+        </>
       ) : (
         status === "ready" && (
           <>
+            {app && !locked && !nameLimited && !editor && (!profile || rename !== undefined) && (
+              <section className={paper.chartSheet + " " + styles.naming}>
+                <h2>{t(profile ? "rename" : "welcomeName")}</h2>
+                <form onSubmit={e => {
+                  e.preventDefault();
+                  if (!validText(name,true) || (!profile && !agreed)) return;
+                  void perform(async () => {
+                    const result = await visit.run("rename", profile
+                      ? { nickname: name }
+                      : { nickname: name, create: true, consent: agreed, consentVersion: 1 });
+                    if (!result.nickname) throw Error("failed");
+                    const savedName = result.nickname;
+                    setProfile(savedName);
+                    setPosts(old => old.map(n => n.mine ? {...n,nickname:savedName} : n));
+                    setRename(undefined);
+                    setAgreed(false);
+                    const entry = queuedBook.current;
+                    queuedBook.current = undefined;
+                    if (entry) await open(entry,undefined,true);
+                  });
+                }}>
+                  <label>{t("nameHint")}
+                    <input disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
+                      onChange={e=>setRename(e.target.value)} />
+                  </label>
+                  {name && !validText(name,true) && <small>{t("invalid")}</small>}
+                  {profile ? <small>{t("names")}</small> : (
+                    <>
+                      <button type="button" disabled={busy} onClick={()=>setRename(suggest(t("reader")))}>{t("suggest")}</button>
+                      <Rules visit={visit} t={t} />
+                      <label><input type="checkbox" checked={agreed} disabled={busy}
+                        onChange={e=>setAgreed(e.target.checked)} /> {t("consent")} {t("rulesConsent")}</label>
+                    </>
+                  )}
+                  <button disabled={busy || !validText(name,true) || (!profile && !agreed)}>
+                    {t(profile ? "save" : "enterVillage")}
+                  </button>
+                  {profile && <button type="button" disabled={busy} onClick={()=>setRename(undefined)}>{t("cancel")}</button>}
+                </form>
+              </section>
+            )}
             <header className={paper.searchSlip}>
               <h1 className={paper.marker}>
                 {t(
@@ -443,7 +566,7 @@ export default function Village() {
                     : "feed",
                 )}
               </h1>
-              {app && !editor && !locked && !nameLimited && (
+              {app && profile && rename === undefined && !editor && !locked && !nameLimited && (
                 <button
                   disabled={busy}
                   onClick={() =>
@@ -694,55 +817,22 @@ export default function Village() {
                     </button>
                   </nav>
                 )}
-                {mine &&
-                  !locked &&
-                  !nameLimited &&
-                  profile &&
-                  (rename === undefined ? (
-                    <button onClick={() => setRename(profile)}>
-                      {profile} · {t("rename")}
-                    </button>
-                  ) : (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void perform(async () => {
-                          await visit.run("rename", { nickname: name });
-                          setProfile(name);
-                          setPosts((old) =>
-                            old.map((n) => ({ ...n, nickname: name })),
-                          );
-                          setRename(undefined);
-                        });
-                      }}
-                    >
-                      <label>
-                        {t("nick")}
-                        <input
-                          maxLength={96}
-                          value={rename}
-                          onChange={(e) => setRename(e.target.value)}
-                        />
-                      </label>
-                      <small>
-                        {t(validText(name, true) ? "names" : "invalid")}
-                      </small>
-                      <button disabled={busy || !validText(name, true)}>
-                        {t("save")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRename(undefined)}
-                      >
-                        {t("cancel")}
-                      </button>
-                    </form>
-                  ))}
                 <div className={paper.chartSheet + " " + styles.sheet}>
-                  {!posts.length && (
+                  {fetching && (
+                    <span className="sr-only" role="status">
+                      {t("loading")}
+                    </span>
+                  )}
+                  {fetching === "replace" && (
+                    <>
+                      <LoadingCard />
+                      <LoadingCard />
+                    </>
+                  )}
+                  {!fetching && !posts.length && (
                     <p className={styles.empty}>{t("empty")}</p>
                   )}
-                  {posts.map((note) => {
+                  {displayedPosts.map((note) => {
                     const result = saved[storeId(note.entry)],
                       done =
                         result?.result === "added" ||
@@ -858,8 +948,9 @@ export default function Village() {
                       </Card>
                     );
                   })}
+                  {fetching === "append" && <LoadingCard />}
                 </div>
-                {more && (
+                {more && !fetching && (
                   <button
                     disabled={busy}
                     onClick={() => perform(() => list(mine, true))}
@@ -877,6 +968,8 @@ export default function Village() {
                       setPosts([]);
                       setMore(false);
                       setProfile("");
+                      setAgreed(false);
+                      queuedBook.current = undefined;
                       setRename(undefined);
                       setSaved({});
                       setNotice("erased");

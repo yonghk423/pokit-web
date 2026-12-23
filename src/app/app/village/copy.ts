@@ -1,6 +1,11 @@
 export type Locale = "ko" | "en" | "ja" | "zh-TW";
 const words = {
+  welcomeName: ["마을 친구들에게 보일 이름을 만들어 주세요", "Choose a name your neighbors will see", "村のみんなに表示する名前を決めてください", "請取一個讓村裡的朋友看見的名字"],
+  nameHint: ["닉네임 2~10자", "Nickname, 2–10 characters", "ニックネーム（2〜10文字）", "暱稱（2 至 10 個字）"],
+  enterVillage: ["이 이름으로 시작하기", "Use this name", "この名前で始める", "使用這個名字"],
+
   language: ["언어 변경", "Change language", "言語を変更", "切換語言"],
+  loading: ["추천을 불러오는 중", "Loading picks", "おすすめを読み込み中", "正在載入推薦"],
   menu: ["더보기", "More options", "その他", "更多選項"],
   reportPost: ["추천 글 신고", "Report note", "投稿を通報", "檢舉貼文"],
   reportName: ["닉네임 신고", "Report nickname", "名前を通報", "檢舉暱稱"],

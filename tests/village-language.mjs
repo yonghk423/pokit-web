@@ -21,7 +21,7 @@ try {
     await page.route("**/api/library-notes/v1/**", async (route) => {
       requests++;
       await route.fulfill({
-        json: { mode: "on", csrf: "mock", posts: [], hasMore: false },
+        json: { mode: "on", csrf: "mock", nickname: "Leaf", posts: [], hasMore: false },
       });
     });
     if (embedded)

@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+
+const url = new URL(process.argv[2] || "http://localhost:3107");
+assert(["localhost", "127.0.0.1"].includes(url.hostname));
+const base = url.origin;
+const shots = process.env.VILLAGE_SHOTS;
+const cases = JSON.parse(
+  readFileSync(new URL("./village.contract.json", import.meta.url)),
+);
+const book = {
+  id: "1",
+  nickname: "소담",
+  reason: "눈 내리는 날, 첫 문장을 다시 읽고 싶어요.",
+  entry: cases.save.payload,
+  version: 1,
+  createdAt: "2026-12-22T10:00:00Z",
+  liked: false,
+  mine: false,
+  likes: 3,
+};
+const browser = await chromium.launch();
+const errors = [];
+async function open(locale = "en-US") {
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    locale,
+    reducedMotion: "reduce",
+  });
+  p.setDefaultTimeout(8000);
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.route("**/*", (route) => {
+    const req = new URL(route.request().url());
+    if (req.origin !== base || req.pathname.startsWith("/api/"))
+      return route.abort();
+    return route.continue();
+  });
+  return p;
+}
+async function snap(p, name) {
+  if (shots)
+    await p.screenshot({
+      path: shots + "/" + name + ".png",
+      animations: "disabled",
+    });
+}
+async function responsive(p, selector, label) {
+  for (const width of [
+    320, 360, 375, 380, 381, 390, 430, 460, 461, 480, 760, 761, 768, 1024, 1440,
+  ]) {
+    await p.setViewportSize({ width, height: 844 });
+    await p.evaluate(() => document.fonts.ready);
+    const { overflow, overlap, visible } = await p
+      .locator(selector)
+      .evaluate((el) => {
+        const rects = Array.from(el.querySelectorAll("a,button"))
+          .map((a) => a.getBoundingClientRect())
+          .filter((r) => r.width);
+        const overlap = rects.some((a, i) =>
+          rects
+            .slice(i + 1)
+            .some(
+              (b) =>
+                a.x < b.right - 1 &&
+                a.right > b.x + 1 &&
+                a.y < b.bottom - 1 &&
+                a.bottom > b.y + 1,
+            ),
+        );
+        return {
+          overflow: el.scrollWidth - el.clientWidth,
+          overlap,
+          visible: Array.from(el.querySelectorAll("a.header-app-cta")).filter(
+            (a) => a.getBoundingClientRect().width > 0,
+          ).length,
+        };
+      });
+    if (overflow > 1 || overlap || visible !== 3)
+      errors.push(
+        label +
+          " at " +
+          width +
+          "px " +
+          JSON.stringify({ overflow, overlap, visible }),
+      );
+    if (shots && (width === 1440 || width === 320))
+      await p.locator(selector).screenshot({
+        path: shots + "/" + label + "-" + width + ".png",
+        animations: "disabled",
+      });
+  }
+}
+async function website() {
+  const p = await open("ja-JP");
+  await p.route("**/api/library-notes/v1/posts", (r) =>
+    r.fulfill({ json: { posts: [], hasMore: false, mode: "on" } }),
+  );
+  await p.goto(base + "/ko", { waitUntil: "domcontentloaded" });
+  const nav = p.locator("body > header .header-app-cta");
+  await nav.first().waitFor();
+  assert.deepEqual(
+    await nav.evaluateAll((els) => els.map((el) => el.getAttribute("href"))),
+    ["/ko/app", "/app/village", "/ko/app/library"],
+  );
+  await responsive(p, "body > header", "site-header");
+  await nav.nth(1).click();
+  await p.waitForURL(base + "/app/village");
+  await p.locator("main footer").waitFor();
+  assert.equal(await p.locator("h1").innerText(), "이웃의 책 추천");
+  assert.equal(
+    await p.locator('main [aria-current="page"]').innerText(),
+    "Village",
+  );
+  await responsive(p, 'main [role="navigation"]', "village-header");
+  await p.getByRole("link", { name: "Daylight Library" }).click();
+  await p.waitForURL(base + "/ko/app/library");
+  await p.locator("body > header").waitFor();
+  await responsive(p, "body > header", "library-header");
+  await nav.nth(1).click();
+  await p.waitForURL(base + "/app/village");
+  await p.getByRole("link", { name: "Daylight", exact: true }).click();
+  await p.waitForURL(base + "/ko/app");
+  await responsive(p, "body > header", "app-header");
+  await p.goto(base + "/ko/app/library?pokit_app=1", {
+    waitUntil: "domcontentloaded",
+  });
+  await p.locator("body > header").waitFor();
+  assert.equal(await nav.count(), 0);
+  await p.close();
+  console.log(
+    "Verified header destinations, locale, browser and Library WebView",
+  );
+}
+async function feed(native) {
+  const p = await open("ko-KR");
+  if (native) {
+    await p
+      .context()
+      .addCookies([{ url: base, name: "NEXT_LOCALE", value: "ja" }]);
+    await p.addInitScript(() => {
+      window.ReactNativeWebView = {
+        postMessage(raw) {
+          const { type, requestId, payload } = JSON.parse(raw);
+          if (type === "daylight.notes.ready.v1" && payload.skeleton)
+            window.dispatchEvent(
+              new MessageEvent("message", {
+                data: JSON.stringify({
+                  type: "daylight.notes.init.v1",
+                  requestId,
+                  viewId: "visit",
+                  payload: { code: "local-test", locale: "ko" },
+                }),
+              }),
+            );
+        },
+      };
+    });
+  }
+  let release;
+  let held = new Promise((r) => {
+    release = r;
+  });
+  const calls = [];
+  await p.route("**/api/library-notes/v1/**", async (route) => {
+    const req = route.request();
+    calls.push(
+      req.method() + " " + new URL(req.url()).pathname.split("/").pop(),
+    );
+    await held;
+    await route.fulfill({
+      json: {
+        mode: "on",
+        nickname: native ? "Leaf" : undefined,
+        csrf: native ? "local-test" : undefined,
+        hasMore: calls.length === 1,
+        posts: [{ ...book, id: String(calls.length) }],
+      },
+    });
+  });
+  const resp = await p.goto(base + "/app/village", {
+    waitUntil: "domcontentloaded",
+  });
+  assert.match(await resp.text(), /aria-busy="true"/);
+  const main = p.locator("main");
+  await main.locator("h1").waitFor();
+  assert.equal(await main.locator("h1").innerText(), "이웃의 책 추천");
+  assert.equal(await main.getAttribute("aria-busy"), "true");
+  assert.equal(await main.locator("button,article").count(), 0);
+  assert.equal(await main.locator(".header-app-cta").count(), native ? 0 : 3);
+  assert.equal(
+    await main.locator('[role="status"]').innerText(),
+    "추천을 불러오는 중",
+  );
+  await p.evaluate(() => document.fonts.ready);
+  const y = (await main.locator("header").boundingBox()).y;
+  await snap(p, native ? "app-loading" : "web-loading");
+  release();
+  await main.locator("article").waitFor();
+  assert.equal(await main.getAttribute("aria-busy"), "false");
+  assert.equal((await main.locator("header").boundingBox()).y, y);
+  assert.deepEqual(calls, [native ? "POST session" : "GET posts"]);
+  assert.equal(await main.locator("header button").count(), native ? 1 : 0);
+  held = new Promise((r) => {
+    release = r;
+  });
+  await main.locator(":scope > button").click();
+  await p.locator('main[aria-busy="true"]').waitFor();
+  assert.equal(await main.locator("article").count(), 1);
+  release();
+  await main.locator("article").nth(1).waitFor();
+  assert.equal(calls[1], native ? "POST posts" : "GET posts");
+  assert.equal(await main.getAttribute("aria-busy"), "false");
+  if (native) {
+    held = new Promise((r) => {
+      release = r;
+    });
+    await p.locator("nav button").last().click();
+    await p.locator('main[aria-busy="true"]').waitFor();
+    assert.equal(await main.locator("article").count(), 0);
+    release();
+    await main.locator("article").waitFor();
+  }
+  await p.close();
+  console.log("Verified delayed feed, load more, app and browser isolation", {
+    native,
+  });
+}
+async function fallback() {
+  for (const [locale, expected] of [
+    ["ja-JP", "ja"],
+    ["zh-HK", "zh-TW"],
+    ["fr-FR", "en"],
+  ]) {
+    const p = await open(locale);
+    await p.route("**/api/library-notes/v1/posts", (r) =>
+      r.fulfill({ status: 503, json: { error: "failed" } }),
+    );
+    await p.goto(base + "/app/village", { waitUntil: "domcontentloaded" });
+    await p.locator("main button").waitFor();
+    assert.equal(await p.locator("main").getAttribute("data-locale"), expected);
+    assert.equal(await p.locator("main").getAttribute("aria-busy"), "false");
+    await p.close();
+  }
+}
+try {
+  await feed(false);
+  await feed(true);
+  await fallback();
+  await website();
+  assert.deepEqual(errors, []);
+  console.log("Village rendering passed");
+} finally {
+  await browser.close();
+}

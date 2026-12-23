@@ -1,4 +1,16 @@
+@font-face {
+  font-family: "VillageUI";
+  src: url("./village-ui.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "VillageBooks";
+  src: url("./village-books.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+AC00-D7A3;
+}
 .page {
+  --font-yourday: "VillageUI", "VillageBooks";
   max-width: 548px;
   margin-inline: auto;
   padding: 8px 14px calc(26px + env(safe-area-inset-bottom));
@@ -54,8 +66,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 8px;
-  min-height: 84px;
-  padding: 18px 54px 16px 18px;
+  min-height: 72px;
+  padding: 14px 54px 12px 18px;
   margin-bottom: 10px;
 }
 .page h1,
@@ -355,3 +367,97 @@
     font-size: 0.86rem;
   }
 }
+
+.siteLinks {
+  --font-sans: system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  margin-bottom: 10px;
+}
+.line {
+  display: block;
+  width: 44%;
+  height: 0.67rem;
+  border-radius: 4px;
+  background: rgb(98 87 69 / 14%);
+}
+.page header .line {
+  background: rgb(59 99 113 / 18%);
+  height: 1rem;
+}
+.page header .line:last-child:not(:first-child) {
+  width: 30%;
+}
+.navPreview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+}
+.navPreview .line {
+  width: 21%;
+}
+.placeholder {
+  padding: 18px 0;
+}
+.placeholder + .placeholder,
+.page article + .placeholder {
+  border-top: 1px solid var(--blue-line);
+}
+.placeholder .cover {
+  opacity: 0.65;
+  transform: rotate(-2deg);
+}
+.placeholder:nth-of-type(even) .cover {
+  background: linear-gradient(140deg, #ffead8, #ebad9c);
+  transform: rotate(2deg);
+}
+.paragraph {
+  display: grid;
+  gap: 10px;
+  padding-top: 4px;
+}
+.paragraph .line:first-child {
+  width: 68%;
+  height: 0.95rem;
+  background: rgb(80 65 52 / 19%);
+}
+.paragraph .line:nth-child(3) {
+  margin-top: 9px;
+  width: 98%;
+}
+.paragraph .line:last-child {
+  width: 76%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .line {
+    animation: breathe 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    to {
+      opacity: 0.46;
+    }
+  }
+}
+
+.identity {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  background: var(--grain);
+  border-bottom: 1px solid var(--blue-line);
+}
+.identity span { min-width: 0; }
+.identity button { flex-shrink: 0; }
+.page .naming { margin-bottom: 16px; }
+.page .naming h2 { text-wrap: balance; }
+.page .naming form button[type="button"] { margin-inline-start: 8px; }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { DaylightLinks } from "@/components/daylight-links";
 import { LanguageSwitcher, type LanguageLabels } from "@/components/language-switcher";
 import { SupportEmailLink } from "@/components/support-email-link";
 import { siteName } from "@/config/site";
@@ -105,13 +106,13 @@ export function SiteHeaderNav({
                 loading="eager"
                 className="size-8 rounded-lg object-cover max-[760px]:size-7"
               />
-              <span className="font-sans text-[1.15rem] font-extrabold tracking-[-0.04em] max-[760px]:text-[0.98rem] max-[380px]:hidden">
+              <span className="font-sans text-[1.15rem] font-extrabold tracking-[-0.04em] max-[760px]:text-[0.98rem] max-[460px]:hidden">
                 {brandName}
               </span>
             </Link>
           )}
           {hideLibraryNav || inApp ? null : appActive ? (
-            <p className="m-0 flex min-w-0 items-center gap-2 font-sans text-[0.72rem] text-muted">
+            <p className="m-0 flex min-w-0 items-center gap-2 font-sans text-[0.72rem] text-muted max-[760px]:hidden">
               <span aria-hidden="true" className="text-ink/25">
                 /
               </span>
@@ -125,36 +126,14 @@ export function SiteHeaderNav({
         </div>
 
         <div className="flex shrink-0 flex-nowrap items-center gap-1.5 max-[760px]:gap-1">
-          {!hideLibraryNav ? (
-            <>
-              <Link
-                href={appHref}
-                className={cn(
-                  "header-app-cta rounded-full px-3.5 py-1.5 font-sans text-[0.78rem] font-semibold no-underline max-[760px]:px-2.5 max-[760px]:py-1.5 max-[760px]:text-[0.7rem]",
-                  appActive
-                    ? "border border-[#e5b4c0] bg-[#fae8ec] text-ink shadow-[0_2px_8px_rgba(157,63,87,0.14)]"
-                    : "border border-ink/15 bg-white/80 text-ink hover:border-ink/30 hover:bg-white",
-                  (appActive || libraryActive) && "max-[760px]:hidden",
-                )}
-                aria-current={appActive ? "page" : undefined}
-              >
-                Daylight
-              </Link>
-              <span aria-hidden="true" className="px-0.5 font-sans text-sm text-ink/35 max-[760px]:hidden">·</span>
-              <Link
-                href={libraryHref}
-                className={cn(
-                  "header-app-cta rounded-full px-3.5 py-1.5 font-sans text-[0.78rem] font-semibold no-underline max-[760px]:px-2.5 max-[760px]:py-1.5 max-[760px]:text-[0.7rem]",
-                  libraryActive
-                    ? "border border-[#e5b4c0] bg-[#fae8ec] text-ink shadow-[0_2px_8px_rgba(157,63,87,0.14)] max-[760px]:hidden"
-                    : "border border-ink/15 bg-white/80 text-ink hover:border-ink/30 hover:bg-white",
-                )}
-                aria-current={libraryActive ? "page" : undefined}
-              >
-                {library}
-              </Link>
-            </>
-          ) : null}
+          {!hideLibraryNav && (
+            <DaylightLinks
+              locale={locale}
+              active={libraryActive ? "library" : appActive ? "app" : undefined}
+              library={library}
+              showVillage={!inApp}
+            />
+          )}
           {!hideLibraryNav && (
             <SupportEmailLink className="hidden rounded-full px-3 py-1.5 font-sans text-[0.78rem] font-medium text-muted no-underline hover:text-ink md:inline-flex">
               {contact}
