@@ -79,6 +79,8 @@ export function FeedCard({
   locked,
   result,
   onSave,
+  bookmarking,
+  liking,
   onBookmark,
   onReveal,
   onHeart,
@@ -91,6 +93,8 @@ export function FeedCard({
   locked: boolean;
   result?: string;
   onSave: () => void;
+  bookmarking: boolean;
+  liking: boolean;
   onBookmark: () => void;
   onReveal?: () => void;
   onHeart: () => void;
@@ -154,7 +158,8 @@ export function FeedCard({
             className={styles.likeCount}
             aria-label={likes}
             aria-pressed={note.liked}
-            disabled={busy || locked}
+            aria-busy={liking}
+            disabled={busy || locked || liking}
             onClick={onHeart}
           >
             <HeartIcon />
@@ -176,7 +181,8 @@ export function FeedCard({
             <button
               className={styles.bookmark}
               type="button"
-              disabled={busy}
+              aria-busy={bookmarking}
+              disabled={busy || bookmarking}
               aria-pressed={!!note.bookmarked}
               aria-label={t(note.bookmarked ? "unbookmark" : "bookmark")}
               onClick={onBookmark}

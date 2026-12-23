@@ -115,11 +115,25 @@ export default function Village() {
   const [notice, setNotice] = useState<Word>();
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const reactions = useRef(new Map<string, Promise<void>>());
+  const [pendingReactions, setPendingReactions] = useState<Set<string>>(() => new Set());
   const scroll = useRef(0);
   const app = status === "ready" && visit.app;
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+  function handleFailure(e: unknown) {
+    const code = message(e);
+    if (code === "maintenance") {
+      setMode("off");
+      setPosts([]);
+      setMore(false);
+      if (editor) exit();
+    }
+    if (code === "readOnly") setMode("read_only");
+    if (code === "restricted") setRestricted(true);
+    setNotice(code);
+  }
   async function perform(work: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
@@ -128,16 +142,7 @@ export default function Village() {
     try {
       await work();
     } catch (e) {
-      const code = message(e);
-      if (code === "maintenance") {
-        setMode("off");
-        setPosts([]);
-        setMore(false);
-        if (editor) exit();
-      }
-      if (code === "readOnly") setMode("read_only");
-      if (code === "restricted") setRestricted(true);
-      setNotice(code);
+      handleFailure(e);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -146,6 +151,9 @@ export default function Village() {
   async function list(next: typeof scope, append = false) {
     setFetching(append ? "append" : "replace");
     try {
+      // A replacement list must include any reactions sent before the tab changed.
+      if (!append && next !== "mine" && reactions.current.size)
+        await Promise.all(reactions.current.values());
       const last = posts.at(-1);
       const r = await visit.run("list", {
         scope: next,
@@ -264,30 +272,49 @@ export default function Village() {
       throw e;
     }
   }
-  async function bookmark(note: Note) {
-    const bookmarked = !note.bookmarked;
+  function reactTo(note: Note, action: "heart" | "bookmark") {
+    const id = action + ":" + note.id;
+    const pending = reactions.current;
+    if (lock.current || pending.has(id)) return;
+    if (notice === "failed" || notice === "limited") setNotice(undefined);
+    const request = updateReaction(note, action).finally(() => {
+      pending.delete(id);
+      setPendingReactions(new Set(pending.keys()));
+    });
+    pending.set(id, request);
+    setPendingReactions(new Set(pending.keys()));
+  }
+
+  async function updateReaction(note: Note, action: "heart" | "bookmark") {
+    // Only patch this action's fields. The other reaction may finish first,
+    // or the reader may have hidden the post while a request was in flight.
+    function patch(fields: Partial<Pick<Note, "liked" | "likes" | "bookmarked">>) {
+      setPosts((rows) =>
+        rows.map((row) => row.id === note.id ? { ...row, ...fields } : row),
+      );
+    }
+    function remove() {
+      setPosts((rows) => rows.filter((row) => row.id !== note.id));
+    }
+    const { id, liked, likes, bookmarked } = note;
     try {
-      await visit.run("bookmark", { id: note.id, bookmarked });
-      merge({ ...note, bookmarked });
+      if (action === "heart") {
+        patch({ liked: !liked, likes: likes + (liked ? -1 : 1) });
+        const result = await visit.run("heart", { id, liked: !liked, key: key() });
+        const updated = result.posts[0];
+        patch({ liked: updated.liked, likes: updated.likes });
+      } else {
+        patch({ bookmarked: !bookmarked });
+        await visit.run("bookmark", { id, bookmarked: !bookmarked });
+        if (scope === "bookmarks" && bookmarked) remove();
+      }
     } catch (e) {
-      if (message(e) === "missing")
-        setPosts((old) => old.filter((p) => p.id !== note.id));
-      throw e;
+      if (message(e) === "missing") remove();
+      else patch(action === "heart" ? { liked, likes } : { bookmarked });
+      handleFailure(e);
     }
   }
-  async function heart(note: Note) {
-    const liked = !note.liked;
-    merge({ ...note, liked, likes: note.likes + (liked ? 1 : -1) });
-    try {
-      const r = await visit.run("heart", { id: note.id, liked, key: key() });
-      merge(r.posts[0]);
-    } catch (e) {
-      if (message(e) === "missing")
-        setPosts((old) => old.filter((p) => p.id !== note.id));
-      else merge(note);
-      throw e;
-    }
-  }
+
   async function add(entry: Entry) {
     const id = key(),
       edition = storeId(entry);
@@ -707,8 +734,10 @@ export default function Village() {
                         result={result?.result}
                         onSave={() => perform(() => add(note.entry))}
                         onReveal={result && visit.has("reveal") ? () => visit.post("reveal", { requestId: result.id }) : undefined}
-                        onBookmark={() => perform(() => bookmark(note))}
-                        onHeart={() => perform(() => heart(note))}
+                        bookmarking={pendingReactions.has("bookmark:" + note.id)}
+                        liking={pendingReactions.has("heart:" + note.id)}
+                        onBookmark={() => reactTo(note, "bookmark")}
+                        onHeart={() => reactTo(note, "heart")}
                       >
                         <PostMenu
                           t={t}

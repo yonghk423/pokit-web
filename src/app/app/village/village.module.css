@@ -128,7 +128,7 @@
 .page header button {
   margin-left: auto;
 }
-.page button:disabled {
+.page button:disabled:not([aria-busy="true"]) {
   opacity: 0.6;
 }
 .page .sheet,

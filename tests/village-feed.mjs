@@ -101,6 +101,7 @@ try {
     };
   });
   const calls = [];
+  const hold = {};
   let published, publishKey;
   await page.route("**/*", async (route) => {
     const request = route.request(),
@@ -153,7 +154,9 @@ try {
       assert.ok(data.key);
       return route.fulfill({ json: { posts: [] } });
     }
-    if (action === "heart") {
+    if (action === "bookmark" || action === "heart") {
+      if (await hold[action]?.promise === "fail") return route.abort();
+      if (action === "bookmark") return route.fulfill({ json: { bookmarked: data.bookmarked } });
       const item = posts.find((p) => p.id === data.id);
       return route.fulfill({
         json: {
@@ -368,6 +371,55 @@ try {
   await remove.tap();
   await edited.waitFor({ state: "detached" });
   assert.deepEqual(calls.slice(12), ["list", "remove"]);
+  await page.reload();
+  await count.waitFor();
+  const mark = btn(/^북마크 /);
+  const controls = () => page.locator("main button").evaluateAll((buttons) =>
+    buttons.map((b) => [b.disabled, getComputedStyle(b).opacity]),
+  );
+  const baseline = await controls();
+  const checkPending = async (pending) => {
+    const expected = structuredClone(baseline);
+    for (const button of pending) {
+      const index = await button.evaluate((b) => [...document.querySelectorAll("main button")].indexOf(b));
+      expected[index] = [true, "1"];
+    }
+    assert.deepEqual(await controls(), expected);
+  };
+  // Hold both requests. A stale heart response must not revert the bookmark.
+  hold.heart = Promise.withResolvers();
+  hold.bookmark = Promise.withResolvers();
+  await count.evaluate((b) => { b.click(); b.click(); });
+  await btn("공감 13").waitFor();
+  await checkPending([count]);
+  await mark.tap();
+  await btn("북마크 해제").waitFor();
+  await checkPending([count, mark]);
+  hold.bookmark.resolve();
+  await first.locator('button[aria-label="북마크 해제"]:enabled').waitFor();
+  await checkPending([count]);
+  hold.heart.resolve();
+  await first.locator('button[aria-label="공감 13"]:enabled').waitFor();
+  assert.equal(await mark.getAttribute("aria-pressed"), "true");
+  await checkPending([]);
+  assert.deepEqual(calls.slice(-3), ["session", "heart", "bookmark"]);
+
+  // A failed bookmark rolls back only that button, even if a like changed.
+  hold.bookmark = Promise.withResolvers();
+  await mark.tap();
+  await btn("북마크 추가").waitFor();
+  await checkPending([mark]);
+  await count.tap();
+  await first.locator('button[aria-label="공감 12"]:enabled').waitFor();
+  hold.bookmark.resolve("fail");
+  await first.locator('button[aria-label="북마크 해제"]:enabled').waitFor();
+  assert.equal(await count.getAttribute("aria-pressed"), "false");
+  await checkPending([]);
+  await page.getByRole("alert").filter({ hasText: /다시 시도/ }).waitFor();
+  delete hold.bookmark;
+  await mark.tap();
+  await first.locator('button[aria-label="북마크 추가"]:enabled').waitFor();
+  assert.equal(await page.locator("main [role=alert]").count(), 0);
   assert.equal(await page.evaluate(() => window.out.some(m => m.type === "daylight.notes.draft.v1")), false);
   assert.deepEqual(errors, []);
   console.log(
