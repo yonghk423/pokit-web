@@ -4,6 +4,8 @@ const words = {
   nameHint: ["닉네임 2~10자", "Nickname, 2–10 characters", "ニックネーム（2〜10文字）", "暱稱（2 至 10 個字）"],
   enterVillage: ["이 이름으로 시작하기", "Use this name", "この名前で始める", "使用這個名字"],
 
+  villageBrand: ["데이라이트", "DAYLIGHT", "デイライト", "DAYLIGHT"],
+  villageTitle: ["도서 마을", "BOOK VILLAGE", "本の村", "圖書村"],
   language: ["언어 변경", "Change language", "言語を変更", "切換語言"],
   loading: ["추천을 불러오는 중", "Loading picks", "おすすめを読み込み中", "正在載入推薦"],
   menu: ["더보기", "More options", "その他", "更多選項"],
