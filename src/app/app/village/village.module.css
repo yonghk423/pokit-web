@@ -496,12 +496,11 @@
 .page .naming summary { min-height:44px; display:flex; align-items:center; font:inherit; gap:5px; }
 .page .naming form .agreement { display:flex; align-items:center; gap:8px; min-height:48px; cursor:pointer; margin:0; }
 .page .agreement input[type="checkbox"] {
-  appearance:none; flex:0 0 28px; width:28px; height:28px; margin:0; background:#282823;
-  mask:url("./calendar-pencil-unchecked.webp") center/contain no-repeat;
+  appearance:none; flex:0 0 28px; width:28px; height:28px; margin:0; background:transparent url("./calendar-pencil-unchecked.webp") center/contain no-repeat; filter:brightness(0.22); cursor:pointer;
 }
-.page .agreement input[type="checkbox"]:checked { mask-image:url("./calendar-pencil-checked.webp"); }
-.agreement:focus-within { outline:2px solid var(--color-green); }
+.page .agreement input[type="checkbox"]:checked { background-image:url("./calendar-pencil-checked.webp"); }
+.agreement:has(input:focus-visible) { outline:2px solid var(--color-green); }
 .page .naming form button[type="submit"] {
-  width:100%; min-height:48px; background:var(--mint); color:var(--color-ink);
+  width:100%; justify-content:center; min-height:48px; background:var(--mint); color:var(--color-ink);
   border:1px solid #aac6bc; border-radius:12px; font:600 16px/1.4 system-ui,sans-serif;
 }
