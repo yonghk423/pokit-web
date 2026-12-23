@@ -1,0 +1,88 @@
+.street {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloud {
+    animation: drift 16s ease-in-out -7s infinite alternate;
+  }
+  .cloud:nth-of-type(2) {
+    animation-duration: 11s;
+    animation-delay: -4s;
+  }
+  .cloud:nth-of-type(3) {
+    animation-duration: 21s;
+    animation-delay: -13s;
+  }
+  .birds {
+    animation: fly 20s linear -14s infinite;
+  }
+  .leftWing,
+  .rightWing {
+    animation: flap 0.74s ease-in-out infinite alternate;
+  }
+  .rightWing {
+    animation-direction: alternate-reverse;
+  }
+  .birds g path {
+    animation-delay: -0.29s;
+  }
+  .tail {
+    animation: wag 4s ease-in-out infinite;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(52px);
+  }
+}
+/* Begin and end behind the tree canopies, clear of the language picker. */
+@keyframes fly {
+  0% {
+    transform: translate(105px, 146px);
+  }
+  24% {
+    transform: translate(310px, 45px);
+  }
+  45% {
+    transform: translate(490px, 29px);
+  }
+  65% {
+    transform: translate(660px, 42px);
+  }
+  83% {
+    transform: translate(814px, 30px);
+  }
+  100% {
+    transform: translate(960px, 144px);
+  }
+}
+@keyframes flap {
+  from {
+    transform: rotate(-29deg);
+  }
+  to {
+    transform: rotate(29deg);
+  }
+}
+@keyframes wag {
+  0%,
+  10%,
+  20%,
+  30%,
+  100% {
+    transform: rotate(0);
+  }
+  5%,
+  15%,
+  25% {
+    transform: rotate(-55deg);
+  }
+}

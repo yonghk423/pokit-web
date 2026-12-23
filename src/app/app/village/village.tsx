@@ -10,6 +10,7 @@ import { Rules, SafetyMenu, SafetySettings, Contact } from "./safety";
 import { Visit, key, storeId, type Draft } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
+import { VillageStreet } from "./village-street";
 import { size, clean, validText, initial } from "./validation";
 import { type Entry, type Note } from "./types";
 
@@ -491,7 +492,7 @@ export default function Village() {
         </div>
       )}
       <div className={styles.masthead}>
-        <div className={styles.street} aria-hidden />
+        <VillageStreet />
         {!showIdentity && languagePicker}
       </div>
       {mode === "off" ? (

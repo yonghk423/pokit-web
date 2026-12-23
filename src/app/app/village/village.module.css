@@ -58,6 +58,12 @@
 }
 .masthead {
   position: relative;
+  /* The cloud at the right starts 6% of the artwork width below the top. */
+  padding-top: max(0px, 44px - 6%);
+}
+.identity ~ .masthead {
+  /* Signed-in readers have the language picker beside their nickname. */
+  padding-top: 0;
 }
 .masthead .language {
   position: absolute;
@@ -87,22 +93,6 @@
 .language:has(select:focus-visible) {
   outline: 2px solid #23857c;
   outline-offset: -2px;
-}
-.street {
-  width: min(73%, 100% - 80px);
-  max-width: 310px;
-  aspect-ratio: 550/192;
-  margin: 0 auto 16px;
-  background: url("./village.webp") center 14.2%/154.36% auto no-repeat;
-  mix-blend-mode: multiply;
-  filter: brightness(1.055);
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 5%,
-    #000 95%,
-    transparent
-  );
 }
 .page header {
   display: flex;

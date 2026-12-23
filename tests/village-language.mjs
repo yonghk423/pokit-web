@@ -61,6 +61,15 @@ try {
     const title = page.locator("main h1");
     await title.waitFor();
     assert.equal(await menu.inputValue(), embedded ? "ko" : "en");
+    const street = page.locator('main svg[viewBox="0 0 1200 400"]');
+    await street.waitFor();
+    const motion = () =>
+      street.evaluate((el) => el.getAnimations({ subtree: true }).length);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert((await motion()) > 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await motion(), 0);
+    assert(await street.isVisible());
     assert.deepEqual(await menu.locator("option").allTextContents(), [
       "한국어",
       "English",
@@ -89,11 +98,15 @@ try {
       );
       assert(
         await menu.evaluate((el) => {
-          const art =
-            el.parentElement.previousElementSibling.getBoundingClientRect();
+          const neighbor = el.parentElement.previousElementSibling;
+          const box = neighbor.getBoundingClientRect();
           const bounds = el.getBoundingClientRect();
+          // The globe sits beside a nickname or above the drifting right cloud.
+          const clear = neighbor instanceof SVGSVGElement
+            ? bounds.bottom <= box.top + box.width * 0.06 + 0.1
+            : box.right <= bounds.left + 0.1;
           return (
-            art.right <= bounds.left + 0.1 &&
+            clear &&
             document.elementFromPoint(bounds.x + 22, bounds.y + 22) === el &&
             document.documentElement.scrollWidth <= window.innerWidth
           );
