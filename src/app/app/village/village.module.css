@@ -104,6 +104,10 @@
   padding: 14px 54px 12px 18px;
   margin-bottom: 10px;
 }
+.page header h1 {
+  font-size: 16px;
+  text-wrap: balance;
+}
 .page h1,
 .page h2 {
   font-size: var(--title);
@@ -676,6 +680,7 @@
   .reader .nameLine input:not([type="checkbox"]) {padding-inline-end: 5px;}
 }
 .reader .readerHeader {
+  flex-wrap: nowrap;
   margin: 0 3px;
   padding: 0;
   gap: 0 6px;
@@ -683,10 +688,14 @@
 }
 .reader .readerHeader h1 {
   margin: 0;
-  font: 400 clamp(19px, 5.55vw, 23px)/1.2 var(--hand);
+  flex: 1;
+  min-width: 0;
+  font: 400 16px/1.35 var(--hand);
+  word-break: keep-all;
   text-wrap: balance;
 }
 .reader .readerHeader button {
+  flex-shrink: 0;
   --rule-inset: 9px;
   justify-content: center;
   gap: 6px;
@@ -712,8 +721,9 @@
 .reader .readerHeader button:active {
   opacity: .7;
 }
-.reader[data-locale="ja"] .readerHeader h1 {
-  font-size: clamp(16px, 4.7vw, 20px);
+.reader[data-locale="ja"] .readerHeader h1,
+.reader[data-locale="zh-TW"] .readerHeader h1 {
+  word-break: normal;
 }
 @media (max-width: 360px) {
   .reader .readerHeader button {

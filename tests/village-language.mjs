@@ -78,10 +78,10 @@ try {
     ]);
     const initial = requests;
     for (const [value, label, heading, width] of [
-      ["ja", "言語を変更", "みんなのおすすめ", 320],
-      ["zh-TW", "切換語言", "鄰居推薦", 375],
-      ["en", "Change language", "Neighbors’ picks", 402],
-      ["ko", "언어 변경", "이웃의 책 추천", 430],
+      ["ja", "言語を変更", "好きな本を村のみんなに紹介しよう", 320],
+      ["zh-TW", "切換語言", "和村裡的鄰居分享你喜歡的書", 375],
+      ["en", "Change language", "Share books you love with neighbors", 402],
+      ["ko", "언어 변경", "좋아하는 책을 마을 이웃과 나눠요", 430],
     ]) {
       await page.setViewportSize({ width, height: 740 });
       await menu.selectOption(value);

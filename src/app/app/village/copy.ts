@@ -120,7 +120,7 @@ const words = {
   ],
 
   all: ["전체", "All", "すべて", "全部"],
-  feed: ["이웃의 책 추천", "Neighbors’ picks", "みんなのおすすめ", "鄰居推薦"],
+  feed: ["좋아하는 책을 마을 이웃과 나눠요", "Share books you love with neighbors", "好きな本を村のみんなに紹介しよう", "和村裡的鄰居分享你喜歡的書"],
   mine: ["내 추천", "My picks", "自分の投稿", "我的推薦"],
   recommend: ["책 추천하기", "Recommend", "本をすすめる", "推薦書籍"],
   edit: ["수정", "Edit", "編集", "編輯"],

@@ -171,9 +171,9 @@ try {
   await send("back", {}, "back2");
   assert.equal((await last()).payload.result, "close");
   for (const [lang, heading] of [
-    ["en", "Neighbors’ picks"],
-    ["ja", "みんなのおすすめ"],
-    ["zh-TW", "鄰居推薦"],
+    ["en", "Share books you love with neighbors"],
+    ["ja", "好きな本を村のみんなに紹介しよう"],
+    ["zh-TW", "和村裡的鄰居分享你喜歡的書"],
   ]) {
     await page.evaluate((l) => (localStorage.testLanguage = l), lang);
     await page.reload();

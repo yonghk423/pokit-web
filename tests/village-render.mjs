@@ -108,7 +108,7 @@ async function website() {
   await nav.nth(1).click();
   await p.waitForURL(base + "/app/village");
   await p.locator("main footer").waitFor();
-  assert.equal(await p.locator("h1").innerText(), "이웃의 책 추천");
+  assert.equal(await p.locator("h1").innerText(), "좋아하는 책을 마을 이웃과 나눠요");
   assert.equal(
     await p.locator('main [aria-current="page"]').innerText(),
     "Village",
@@ -185,7 +185,7 @@ async function feed(native) {
   assert.match(await resp.text(), /aria-busy="true"/);
   const main = p.locator("main");
   await main.locator("h1").waitFor();
-  assert.equal(await main.locator("h1").innerText(), "이웃의 책 추천");
+  assert.equal(await main.locator("h1").innerText(), "좋아하는 책을 마을 이웃과 나눠요");
   assert.equal(await main.getAttribute("aria-busy"), "true");
   assert.equal(await main.locator("button,article").count(), 0);
   assert.equal(await main.locator(".header-app-cta").count(), native ? 0 : 3);
