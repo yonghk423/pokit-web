@@ -546,20 +546,21 @@ export default function Village() {
                     if (entry) await open(entry,undefined,true);
                   });
                 }}>
-                  <label>{t("nameHint")}
-                    <input disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
+                  <label htmlFor="village-name">{t("nameHint")}</label>
+                  <div className={styles.nameLine}>
+                    <input id="village-name" placeholder={t("namePlaceholder")} disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
                       onChange={e=>setRename(e.target.value)} />
-                  </label>
+                    {!profile && <button type="button" disabled={busy} onClick={()=>setRename(suggest(t("reader")))}>↻ {t("nameSuggestion")}</button>}
+                  </div>
                   {name && !validText(name,true) && <small>{t("invalid")}</small>}
                   {profile ? <small>{t("names")}</small> : (
                     <>
-                      <button type="button" disabled={busy} onClick={()=>setRename(suggest(t("reader")))}>{t("suggest")}</button>
-                      <Rules visit={visit} t={t} />
-                      <label><input type="checkbox" checked={agreed} disabled={busy}
-                        onChange={e=>setAgreed(e.target.checked)} /> {t("consent")} {t("rulesConsent")}</label>
+                      <Rules visit={visit} t={t} naming />
+                      <label className={styles.agreement}><input type="checkbox" checked={agreed} disabled={busy}
+                        onChange={e=>setAgreed(e.target.checked)} /> {t("nameAgreement")}</label>
                     </>
                   )}
-                  <button disabled={busy || !validText(name,true) || (!profile && !agreed)}>
+                  <button type="submit" disabled={busy || !validText(name,true) || (!profile && !agreed)}>
                     {t(profile ? "save" : "enterVillage")}
                   </button>
                   {profile && <button type="button" disabled={busy} onClick={()=>setRename(undefined)}>{t("cancel")}</button>}

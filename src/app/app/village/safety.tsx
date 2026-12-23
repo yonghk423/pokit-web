@@ -27,10 +27,11 @@ export function Contact({ visit, t }: { visit: Visit; t: Translate }) {
     </p>
   );
 }
-export function Rules({ visit, t }: { visit: Visit; t: Translate }) {
+export function Rules({ visit, t, naming }: { visit: Visit; t: Translate; naming?: boolean }) {
   return (
     <details className={styles.rules}>
       <summary>{t("safety")}</summary>
+      {naming && <p>{t("consent")} {t("rulesConsent")}</p>}
       <p>{t("rules")}</p>
       <p>{t("data")}</p>
       <p>{t("retention")}</p>
