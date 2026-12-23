@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-cover";
 import { translate, type Locale } from "./copy";
-import { type Entry, type Note } from "./types";
-import { artwork, BookStore } from "./book-store";
+import { type Note } from "./types";
+import { BookButton, type BookDetails } from "./book-preview";
+import { BookStore } from "./book-store";
 import styles from "./village.module.css";
 
 function timeLabel(iso: string, locale: Locale, now: number) {
@@ -16,31 +16,6 @@ function timeLabel(iso: string, locale: Locale, now: number) {
   return format.format(-Math.floor(minutes / 1440), "day");
 }
 
-export function VillageCover({ entry, placement }: {
-  entry: Entry;
-  placement: "feed" | "paper" | "editor";
-}) {
-  const cover = artwork(entry);
-  const title = entry.book.title;
-  const immediate = placement === "editor";
-  const frame = placement === "feed" ? styles.jacket : cover ? styles.paperCover : styles.cover;
-  return (
-    <div className={frame} aria-hidden="true">
-      {cover ? (
-        <BookCoverImage
-          key={cover}
-          src={cover}
-          size={immediate ? "detail" : "thumbnail"}
-          immediate={immediate}
-          alt={title}
-        />
-      ) : (
-        <span dir="auto">{title}</span>
-      )}
-    </div>
-  );
-}
-
 function HeartIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -51,6 +26,7 @@ function HeartIcon() {
 
 export function FeedCard({
   note,
+  details,
   locale,
   month,
   busy,
@@ -65,12 +41,13 @@ export function FeedCard({
   children,
 }: {
   note: Note;
+  details: BookDetails;
   locale: Locale;
   month: string;
   busy: boolean;
   locked: boolean;
   result?: string;
-  onSave: () => void;
+  onSave?: () => void;
   bookmarking: boolean;
   liking: boolean;
   onBookmark: () => void;
@@ -79,7 +56,6 @@ export function FeedCard({
   children: ReactNode;
 }) {
   const t = translate(locale);
-  const { book } = note.entry;
   const nickname = note.nickname || t("anonymous");
   const [now] = useState(Date.now);
   const done = result === "added" || result === "exists";
@@ -105,14 +81,8 @@ export function FeedCard({
         {note.reason}
       </p>
       <div className={styles.edition}>
-        <VillageCover entry={note.entry} placement="feed" />
-        <div className={styles.details}>
-          <b dir="auto">{book.title}</b>
-          <div dir="auto">{book.author}</div>
-          <div className={styles.metadata}>
-            <BookStore entry={note.entry} />
-          </div>
-        </div>
+        <BookButton entry={note.entry} details={details} placement="feed" />
+        <BookStore entry={note.entry} />
         {children}
       </div>
       {note.moderated && <small>{t("moderated")}</small>}
@@ -138,16 +108,20 @@ export function FeedCard({
         )}
         {!note.mine && (
           <div className={styles.reactionButtons}>
-            <button
-              type="button"
-              disabled={busy || (done && !onReveal)}
-              onClick={done ? onReveal : onSave}
-              title={saveLabel}
-              aria-label={saveLabel}
-            >
-              {done ? saveLabel : t(result ? "retry" : "add")}
-            </button>
-            {done && onReveal && <span className="sr-only" aria-live="polite">{confirmation}</span>}
+            {onSave && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy || (done && !onReveal)}
+                  onClick={done ? onReveal : onSave}
+                  title={saveLabel}
+                  aria-label={saveLabel}
+                >
+                  {done ? saveLabel : t(result ? "retry" : "add")}
+                </button>
+                {done && onReveal && <span className="sr-only" aria-live="polite">{confirmation}</span>}
+              </>
+            )}
             <button
               className={styles.bookmark}
               type="button"

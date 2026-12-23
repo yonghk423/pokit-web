@@ -83,8 +83,10 @@ try {
   ticket = reader();
   await page.goto(pageURL);
   await page.getByText(marker + " yes24", { exact: true }).waitFor();
-  assert.equal(await page.locator("main button").count(), 0);
-  assert.equal(await page.locator("article a").count(), await page.locator("article").count());
+  const articles = await page.locator("article").count();
+  assert.equal(await page.locator('article button[aria-haspopup="dialog"]').count(), articles);
+  assert.equal(await page.locator('main button:not([aria-haspopup="dialog"])').count(), 0);
+  assert.equal(await page.locator("article a").count(), process.env.NEXT_PUBLIC_VILLAGE_STORE_LINKS === "1" ? articles : 0);
   const invitation = page.locator("main footer");
   const store = await invitation.locator(":scope > a").getAttribute("href");
   assert.match(store, /id6762331629$/);
@@ -156,18 +158,22 @@ try {
   assert.equal(await page.locator("textarea").inputValue(), "");
   await send("back", {}, "back1");
   assert.equal((await last()).payload.result, "handled");
-  for (const [i, entry] of books.entries()) {
-    const row = rows.filter({ hasText: marker + " " + entry.source });
-    await row.getByRole("button", { name: /서재에 담기/ }).click();
-    const msg = await last();
-    assert.equal(msg.type, "daylight.notes.save.v1");
-    assert.equal(msg.payload.source, entry.source);
-    assert.equal(msg.payload.book.itemId, entry.book.itemId);
-    assert.equal(msg.payload.book.title, entry.book.title);
-    assert.ok(msg.payload.book.author.includes(entry.book.author));
-    assert.ok(msg.payload.book.link.endsWith(String(entry.book.itemId)));
-    await send("saved", { result: i ? "exists" : "added" });
-    await row.getByText(i ? /이미 서재/ : /담았어요/).waitFor();
+  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+    for (const [i, entry] of books.entries()) {
+      const row = rows.filter({ hasText: marker + " " + entry.source });
+      await row.getByRole("button", { name: /서재에 담기/ }).click();
+      const msg = await last();
+      assert.equal(msg.type, "daylight.notes.save.v1");
+      assert.equal(msg.payload.source, entry.source);
+      assert.equal(msg.payload.book.itemId, entry.book.itemId);
+      assert.equal(msg.payload.book.title, entry.book.title);
+      assert.ok(msg.payload.book.author.includes(entry.book.author));
+      assert.ok(msg.payload.book.link.endsWith(String(entry.book.itemId)));
+      await send("saved", { result: i ? "exists" : "added" });
+      await row.getByText(i ? /이미 서재/ : /담았어요/).waitFor();
+    }
+  } else {
+    assert.equal(await rows.getByRole("button", { name: /서재에 담기/ }).count(), 0);
   }
   await send("back", {}, "back2");
   assert.equal((await last()).payload.result, "close");

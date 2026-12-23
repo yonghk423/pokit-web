@@ -188,8 +188,13 @@ try {
   await first.waitFor();
   assert.equal(await items.count(), 3);
   assert.equal(await first.locator("bdi").textContent(), "한서윤");
-  assert.equal(await first.getByRole("link", { name: /YES24 · 설국/ }).getAttribute("href"), posts[0].entry.book.link);
-  assert.equal(await second.getByRole("link", { name: /Apple Books · Bad Feminist/ }).getAttribute("href"), posts[1].entry.book.link);
+  assert.equal(await items.locator('button[aria-haspopup="dialog"]').count(), 3);
+  if (process.env.NEXT_PUBLIC_VILLAGE_STORE_LINKS === "1") {
+    assert.equal(await first.getByRole("link", { name: /YES24 · 설국/ }).getAttribute("href"), posts[0].entry.book.link);
+    assert.equal(await second.getByRole("link", { name: /Apple Books · Bad Feminist/ }).getAttribute("href"), posts[1].entry.book.link);
+  } else {
+    assert.equal(await items.getByRole("link").count(), 0);
+  }
   assert.doesNotMatch(await first.innerText(), /163쪽/);
   assert.equal(await second.locator("bdi").textContent(), posts[1].nickname);
   for (const item of [first, second, own]) {
@@ -208,7 +213,7 @@ try {
   assert.equal(await own.getByRole("button", { name: /수정|삭제/ }).count(), 0);
   await more(own).tap();
   await own.getByRole("button", { name: "삭제" }).waitFor();
-  assert.deepEqual(await own.locator("button").allTextContents(), ["•••", "수정", "삭제", "취소"]);
+  assert.deepEqual(await own.locator('button:not([aria-haspopup="dialog"])').allTextContents(), ["•••", "수정", "삭제", "취소"]);
   assert.equal(await first.locator("time").innerText(), "2분 전");
   assert.deepEqual(calls, ["session"]);
   if (process.env.VILLAGE_SHOTS) {
@@ -235,10 +240,14 @@ try {
     const bookmark = await first.getByRole("button", { name: "북마크 추가" }).boundingBox();
     const heart = await first.getByRole("button", { name: "공감 12" }).boundingBox();
     assert.equal(bookmark.y, heart.y);
-    const shelf = await first.getByRole("button", { name: /서재에 담기/ }).boundingBox();
-    assert.equal(bookmark.y, shelf.y);
-    assert.equal(shelf.x + shelf.width, bookmark.x);
-    assert(heart.x + heart.width < shelf.x);
+    if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+      const shelf = await first.getByRole("button", { name: /서재에 담기/ }).boundingBox();
+      assert.equal(bookmark.y, shelf.y);
+      assert.equal(shelf.x + shelf.width, bookmark.x);
+      assert(heart.x + heart.width < shelf.x);
+    } else {
+      assert(heart.x + heart.width < bookmark.x);
+    }
     assert(heart.width >= 44);
     for (const item of [first, second, own]) {
       const valid = await item.evaluate((el) => {
@@ -282,19 +291,23 @@ try {
   await count.tap({ position: { x: 30, y: 22 } });
   await btn("공감 12").waitFor();
   assert.equal(await count.innerText(), "12");
-  assert.equal(await textColor(btn(/서재에 담기/)), "rgb(0, 0, 0)");
-  await btn(/서재에 담기/).tap();
-  assert.equal(await textColor(btn("책 보기")), "rgb(0, 0, 0)");
-  const reveal = await btn("책 보기").boundingBox();
-  const bookmark = await btn("북마크 추가").boundingBox();
-  assert.equal(reveal.x + reveal.width, bookmark.x);
-  await btn("책 보기").tap();
-  const out = await page.evaluate(() => window.out);
-  assert.deepEqual(
-    out.find((m) => m.type === "daylight.notes.save.v1").payload,
-    posts[0].entry,
-  );
-  assert.equal(out.at(-1).type, "daylight.notes.reveal.v1");
+  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+    assert.equal(await textColor(btn(/서재에 담기/)), "rgb(0, 0, 0)");
+    await btn(/서재에 담기/).tap();
+    assert.equal(await textColor(btn("책 보기")), "rgb(0, 0, 0)");
+    const reveal = await btn("책 보기").boundingBox();
+    const bookmark = await btn("북마크 추가").boundingBox();
+    assert.equal(reveal.x + reveal.width, bookmark.x);
+    await btn("책 보기").tap();
+    const out = await page.evaluate(() => window.out);
+    assert.deepEqual(
+      out.find((m) => m.type === "daylight.notes.save.v1").payload,
+      posts[0].entry,
+    );
+    assert.equal(out.at(-1).type, "daylight.notes.reveal.v1");
+  } else {
+    assert.equal(await btn(/서재에 담기|책 보기/).count(), 0);
+  }
   await btn("더보기").tap();
   await btn("작성자 차단").waitFor();
   await btn("이 글 숨기기").waitFor();
@@ -455,7 +468,7 @@ try {
   assert.equal(await page.evaluate(() => window.out.some(m => m.type === "daylight.notes.draft.v1")), false);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: Village nickname, grapheme, anonymity, owner and reader menus, layout, like, library, direct posting, cancellation, lost response, editing and confirmed deletion",
+    "PASS: Village nickname, grapheme, anonymity, owner and reader menus, layout, like, library settings, direct posting, cancellation, lost response, editing and confirmed deletion",
   );
 } finally {
   await browser.close();

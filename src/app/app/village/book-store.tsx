@@ -1,21 +1,28 @@
 import type { Entry } from "./types";
+import { showStoreLinks } from "./book-settings";
 import styles from "./village.module.css";
 
-// Use only canonical product URLs handled by the Village WebView.
-function productUrl({ source, book: { itemId, link } }: Entry) {
-  if (!Number.isSafeInteger(itemId) || itemId < 1) return;
-  if (source === "yes24") return `https://www.yes24.com/product/goods/${itemId}`;
+// The edition's country is independent of the reader's interface language.
+export function appleCountry({ source, book: { itemId, link } }: Entry) {
   if (source !== "apple-books") return;
   const store = /^https:\/\/books\.apple\.com\/(us|jp|tw)\/book\/(?:[^?#]*\/)?id(\d+)\/?(?:[?#].*)?$/.exec(link);
-  if (store && store[2] === String(itemId)) {
-    return `https://books.apple.com/${store[1]}/book/id${itemId}`;
-  }
+  return store && store[2] === String(itemId) ? store[1] : undefined;
+}
+
+// The native app only handles canonical product URLs.
+function productUrl(entry: Entry) {
+  const { itemId } = entry.book;
+  if (!Number.isSafeInteger(itemId) || itemId < 1) return;
+  if (entry.source === "yes24") return `https://www.yes24.com/product/goods/${itemId}`;
+  const country = appleCountry(entry);
+  if (country) return `https://books.apple.com/${country}/book/id${itemId}`;
 }
 
 export function BookStore({ entry }: { entry: Entry }) {
+  if (!showStoreLinks) return null;
   const store = entry.source === "yes24" ? "YES24" : "Apple Books";
   const href = productUrl(entry);
-  if (!href) return <span>{store}</span>;
+  if (!href) return null;
   // The native app opens top-frame link taps externally.
   return (
     <a

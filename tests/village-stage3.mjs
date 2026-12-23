@@ -206,8 +206,12 @@ try {
   await act(b, "report", { id, kind: "post", reason: "personal" });
   await click(b, "전체");
   await b.getByText(/지금은 읽기 전용/).waitFor();
-  await click(row(b, qc), /서재에 담기/);
-  await row(b, qc).getByText("담았어요").waitFor();
+  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+    await click(row(b, qc), /서재에 담기/);
+    await row(b, qc).getByText("담았어요").waitFor();
+  } else {
+    assert.equal(await row(b, qc).getByRole("button", { name: /서재에 담기/ }).count(), 0);
+  }
   await click(row(b, qc), "더보기");
   await click(row(b, qc), "이 글 숨기기");
   await expectGone(b, qc);

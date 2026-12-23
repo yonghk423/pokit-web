@@ -5,7 +5,7 @@ import { AppStoreQr } from "@/components/app-store-qr";
 import { DaylightLinks } from "@/components/daylight-links";
 import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
 import styles from "./village.module.css";
-import { FeedCard, VillageCover } from "./feed-card";
+import { FeedCard } from "./feed-card";
 import { Rules, PostMenu, Contact } from "./safety";
 import { Visit, key, storeId } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
@@ -14,6 +14,8 @@ import { VillageStreet } from "./village-street";
 import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
 import { BookStore } from "./book-store";
+import { allowLibrarySave } from "./book-settings";
+import { BookButton, VillageBookPreview, VillageCover, type BookDetails, type Preview, type PreviewLabels } from "./book-preview";
 
 function LoadingCard() {
   return (
@@ -34,19 +36,19 @@ function LoadingCard() {
 
 function Card({
   note,
+  details,
   children,
 }: {
   note: Note;
+  details: BookDetails;
   children?: React.ReactNode;
 }) {
-  const { book } = note.entry;
   return (
     <article>
       <small>
         <span className={paper.marker} dir="auto">
           {note.nickname}
         </span>{" "}
-        · <BookStore entry={note.entry} />
         {note.createdAt && (
           <time dateTime={note.createdAt}>
             {" "}
@@ -54,15 +56,10 @@ function Card({
           </time>
         )}
       </small>
-      <div className={styles.row}>
-        <VillageCover entry={note.entry} placement="paper" />
-        <div>
-          <b dir="auto">{book.title}</b>
-          <small dir="auto">{book.author}</small>
-          <p dir="auto">{note.reason}</p>
-          {children}
-        </div>
-      </div>
+      <BookButton entry={note.entry} details={details} placement="paper" />
+      <BookStore entry={note.entry} />
+      <p dir="auto">{note.reason}</p>
+      {children}
     </article>
   );
 }
@@ -78,12 +75,18 @@ type Editor = {
 function suggest(label: string) {
   return label + String(100 + Math.floor(Math.random() * 900));
 }
-export default function Village() {
+export default function Village({ previewLabels }: { previewLabels: PreviewLabels }) {
+  const [preview, setPreview] = useState<Preview | null>(null);
+  function closePreview() {
+    setPreview(null);
+    requestAnimationFrame(() => preview?.trigger.focus({ preventScroll: true }));
+  }
   const [visit] = useState(() => new Visit());
   const [locale, setLocale] = useState<Locale>("en");
   const [surface, setSurface] = useState<"web" | "app" | "connecting">();
   const [fetching, setFetching] = useState<"append" | "replace">();
   const t = translate(locale);
+  const details = { label: previewLabels[locale].detail, open: setPreview };
   const [month, setMonth] = useState("");
   const [status, setStatus] = useState<"waiting" | "ready" | "offline">(
     "waiting",
@@ -331,11 +334,17 @@ export default function Village() {
       if (event === "resume") {
         if (p.month) setMonth(p.month);
         if (p.selection && !locked && !nameLimited) {
+          setPreview(null);
           if (!profile) queuedBook.current = p.selection;
           else void perform(() => open(p.selection!, undefined, true));
         }
       }
       if (event === "back") {
+        if (preview) {
+          closePreview();
+          visit.post("backResult", { result: "handled" }, id);
+          return;
+        }
         const handled = !!editor;
         visit.post("backResult", { result: handled ? "handled" : "close" }, id);
         if (handled && !lock.current) cancel();
@@ -390,7 +399,9 @@ export default function Village() {
     />
   );
   return (
+    <>
     <main
+      inert={!!preview}
       className={[paper.library, styles.page, reader && styles.reader, editor && styles.composing].filter(Boolean).join(" ")}
       aria-busy={status === "waiting" || !!fetching}
       data-locale={locale}
@@ -717,7 +728,7 @@ export default function Village() {
                   {displayedPosts.map((note) => {
                     if (!app) {
                       return (
-                        <Card key={note.id} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
+                        <Card key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
                           {note.moderated && <small>{t("moderated")}</small>}
                           <div className={styles.actions}><small>♡ {note.likes}</small></div>
                         </Card>
@@ -726,6 +737,7 @@ export default function Village() {
                     const result = saved[storeId(note.entry)];
                     return (
                       <FeedCard
+                        details={details}
                         key={note.id}
                         note={note}
                         locale={locale}
@@ -733,8 +745,8 @@ export default function Village() {
                         busy={busy}
                         locked={locked}
                         result={result?.result}
-                        onSave={() => perform(() => add(note.entry))}
-                        onReveal={result && visit.has("reveal") ? () => visit.post("reveal", { requestId: result.id }) : undefined}
+                        onSave={allowLibrarySave ? () => perform(() => add(note.entry)) : undefined}
+                        onReveal={allowLibrarySave && result && visit.has("reveal") ? () => visit.post("reveal", { requestId: result.id }) : undefined}
                         bookmarking={pendingReactions.has("bookmark:" + note.id)}
                         liking={pendingReactions.has("heart:" + note.id)}
                         onBookmark={() => reactTo(note, "bookmark")}
@@ -788,5 +800,15 @@ export default function Village() {
         )
       )}
     </main>
+    {preview && (
+      <VillageBookPreview
+        key={storeId(preview.entry)}
+        entry={preview.entry}
+        locale={locale}
+        labels={previewLabels[locale]}
+        onClose={closePreview}
+      />
+    )}
+    </>
   );
 }

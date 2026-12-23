@@ -23,6 +23,7 @@ try {
     const page = await browser.newPage({ locale: "ko-KR", viewport: { width: 320, height: 800 } });
     page.setDefaultTimeout(15000);
     const errors = [], navigations = [], lookups = [];
+    let unavailable = false;
     page.on("pageerror", e => errors.push(e.message));
     page.on("popup", () => errors.push("unexpected popup"));
     if (app) await page.addInitScript(() => {
@@ -53,18 +54,23 @@ try {
       if (url.pathname.startsWith("/api/library-notes/v1/"))
         return route.fulfill({ json: { mode: "on", csrf: "mock", nickname: "Leaf", posts, hasMore: false } });
       if (!url.pathname.startsWith("/api/")) return route.continue();
-      lookups.push(url.pathname);
-      return route.abort();
+      const { operation, query, country } = Object.fromEntries(url.searchParams);
+      lookups.push([url.pathname, operation, query, country]);
+      if (unavailable) return route.fulfill({ status: 502, json: { error: "provider_error" } });
+      if (operation !== "detail") return route.fulfill({ json: { text: "section-" + operation } });
+      return route.fulfill({ json: { items: [{
+        itemId: Number(query), description: "<b>소개 " + query + "</b>", pubDate: "2021-08-01",
+      }] } });
     });
     await page.goto(base + "/app/village", { waitUntil: "domcontentloaded" });
     const cards = page.locator("article");
     await cards.last().waitFor();
-    const expected = [
+    const expected = process.env.NEXT_PUBLIC_VILLAGE_STORE_LINKS === "1" ? [
       "https://www.yes24.com/product/goods/252513",
       "https://books.apple.com/us/book/id1486577298",
       "https://books.apple.com/jp/book/id101",
       "https://books.apple.com/tw/book/id102",
-    ];
+    ] : [];
     assert.equal(await cards.count(), posts.length);
     assert.equal(await cards.getByRole("link").count(), expected.length);
     for (const [i, href] of expected.entries()) {
@@ -80,7 +86,48 @@ try {
     assert.deepEqual(navigations, expected.map(href => [href, true]));
     assert.deepEqual(lookups, []);
     assert.equal(page.url(), base + "/app/village");
-    if (app) {
+    const modal = page.getByRole("dialog");
+    const triggers = cards.locator('button[aria-haspopup="dialog"]');
+    assert.equal(await triggers.count(), posts.length);
+    for (const [i, country] of [undefined, "us", "jp", "tw"].entries()) {
+      const { itemId, title } = posts[i].entry.book;
+      // Both the cover and the title belong to the same preview button.
+      await triggers.nth(i).locator(i % 2 ? "b" : ":scope > span:first-child").click();
+      await modal.getByText("소개 " + itemId).waitFor();
+      assert.equal(await modal.locator("h2").innerText(), title);
+      assert.deepEqual(lookups.at(-1), [
+        country ? "/api/library-books" : "/api/pokitstory-books", "detail", String(itemId), country,
+      ]);
+      assert.equal(await modal.locator("a").count(), 0);
+      assert.doesNotMatch(await modal.innerText(), /서재에 담기|에서 책 보기|상품 페이지/);
+      assert(await modal.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      if (!country) {
+        for (const [name, section] of [["목차", "content"], ["저자 소개", "author"]]) {
+          await modal.getByRole("button", { name: new RegExp(name) }).click();
+          await modal.getByText("section-" + section).waitFor();
+        }
+        await page.keyboard.press("Escape");
+      } else if (app && i === 1) {
+        await page.evaluate(() => window.receive("back", "test_back", {}));
+        assert.equal(await page.evaluate(() => window.sent.at(-1).payload.result), "handled");
+      } else {
+        await modal.getByRole("button", {name: "닫기"}).click();
+      }
+      await modal.waitFor({ state: "detached" });
+      await page.waitForFunction(() => document.activeElement?.matches('button[aria-haspopup="dialog"]'));
+    }
+    const requests = lookups.length;
+    await triggers.nth(4).click();
+    await modal.getByText("등록된 정보가 없습니다.").waitFor();
+    assert.equal(lookups.length, requests);
+    await modal.getByRole("button", {name: "닫기"}).click();
+    unavailable = true;
+    await triggers.nth(1).click();
+    await modal.getByText("정보를 불러오지 못했습니다.").waitFor();
+    assert.equal(await modal.locator("h2").innerText(), posts[1].entry.book.title);
+    await modal.getByRole("button", {name: "닫기"}).click();
+    if (app) assert.equal(await page.evaluate(() => window.sent.some(m => /\.(save|reveal)\./.test(m.type))), false);
+    if (app && process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
       const card = cards.nth(1);
       await card.getByRole("button", { name: /서재에 담기/ }).click();
       await card.getByRole("button", { name: "책 보기" }).click();
@@ -89,13 +136,18 @@ try {
       assert.deepEqual(save.payload, posts[1].entry);
       assert.equal(reveal.type, "daylight.notes.reveal.v1");
       assert.equal(reveal.payload.requestId, save.requestId);
+    } else {
+      assert.equal(await cards.getByRole("button", { name: /서재에 담기|책 보기/ }).count(), 0);
     }
     await page.locator("main select").selectOption("ja");
     assert.deepEqual(await cards.locator("a").evaluateAll(links => links.map(a => a.href)), expected);
+    await triggers.nth(0).click();
+    await modal.getByText("この本について").waitFor();
+    assert.deepEqual(navigations, expected.map(href => [href, true]));
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log("PASS: Village web and app direct store links, original editions, invalid entries, save and reveal");
+  console.log("PASS: Village previews on web and app, original editions, fallback, back and optional store/save actions");
 } finally {
   await browser.close();
 }

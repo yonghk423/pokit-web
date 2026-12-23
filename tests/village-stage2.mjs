@@ -151,19 +151,23 @@ try {
       .likes,
     0,
   );
-  await b.evaluate(() => (window.full = true));
-  await click(card, /서재에 담기/);
-  await b.evaluate(() => (window.full = false));
-  await click(card, "다시 시도");
-  await click(card, "책 보기");
-  assert.equal(
-    await b.evaluate(
-      () =>
-        window.log.at(-1).payload.requestId ===
-        window.log.filter((m) => m.action === "save").at(-1).requestId,
-    ),
-    true,
-  );
+  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+    await b.evaluate(() => (window.full = true));
+    await click(card, /서재에 담기/);
+    await b.evaluate(() => (window.full = false));
+    await click(card, "다시 시도");
+    await click(card, "책 보기");
+    assert.equal(
+      await b.evaluate(
+        () =>
+          window.log.at(-1).payload.requestId ===
+          window.log.filter((m) => m.action === "save").at(-1).requestId,
+      ),
+      true,
+    );
+  } else {
+    assert.equal(await card.getByRole("button", { name: /서재에 담기/ }).count(), 0);
+  }
   const pub = await b.request.get(api);
   const notes = (await pub.json()).posts.filter((n) => n.nickname === newName);
   assert.equal(notes.length, 2);
@@ -195,7 +199,7 @@ try {
   await row(a, "수정한 추천").waitFor({ state: "detached" });
   await act(b, "heart", { id, liked: true }, 404);
   console.log(
-    "PASS: two anonymous readers, direct publish, emoji, consent, dropped publish response, edition validation, version conflict, own list, profile, authorization, like rollback/renewal/replay/undo, storage retry/reveal, public privacy, cursor, delete",
+    "PASS: two anonymous readers, direct publish, emoji, consent, dropped publish response, edition validation, version conflict, own list, profile, authorization, like rollback/renewal/replay/undo, library action settings, public privacy, cursor, delete",
   );
 } finally {
   if (a)
