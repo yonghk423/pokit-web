@@ -139,7 +139,19 @@ try {
     }
     if (action === "edit") {
       assert.equal(data.id, published.id);
-      return route.fulfill({ json: { posts: [{ ...published, reason: data.reason, version: 2 }] } });
+      assert.equal(data.version, published.version);
+      published = { ...published, reason: data.reason, version: 2 };
+      return route.fulfill({ json: { posts: [published] } });
+    }
+    if (action === "list") {
+      assert.equal(data.scope, "mine");
+      return route.fulfill({ json: { nickname: "나무", mode: "on", posts: [published], hasMore: false } });
+    }
+    if (action === "remove") {
+      assert.equal(data.id, published.id);
+      assert.equal(data.version, 2);
+      assert.ok(data.key);
+      return route.fulfill({ json: { posts: [] } });
     }
     if (action === "heart") {
       const item = posts.find((p) => p.id === data.id);
@@ -186,8 +198,11 @@ try {
     await own.getByRole("button", { name: /공감|서재에 담기/ }).count(),
     0,
   );
-  await own.getByRole("button", { name: "수정" }).waitFor();
+  const more = (card) => card.getByRole("button", { name: "더보기" });
+  assert.equal(await own.getByRole("button", { name: /수정|삭제/ }).count(), 0);
+  await more(own).tap();
   await own.getByRole("button", { name: "삭제" }).waitFor();
+  assert.deepEqual(await own.locator("button").allTextContents(), ["•••", "수정", "삭제", "취소"]);
   assert.equal(await first.locator("time").innerText(), "2분 전");
   assert.deepEqual(calls, ["session"]);
   if (process.env.VILLAGE_SHOTS)
@@ -221,6 +236,7 @@ try {
       assert(valid, "card overflow or overlapping targets at " + width);
     }
   }
+  await more(own).tap();
   const btn = (name) => first.getByRole("button", { name });
   await btn("공감 12").tap();
   await btn("공감 13").waitFor();
@@ -236,6 +252,10 @@ try {
   assert.equal(out.at(-1).type, "daylight.notes.reveal.v1");
   await btn("더보기").tap();
   await btn("작성자 차단").waitFor();
+  await btn("이 글 숨기기").waitFor();
+  assert.equal(await btn(/수정|삭제|신고/).count(), 0);
+  await btn("작성자 차단").tap();
+  await first.getByText(/차단을 해제할 수 없어요/).waitFor();
   await btn("취소").tap();
   assert.deepEqual(calls, ["session", "heart", "heart"]);
   const reason = page.locator("main textarea");
@@ -288,8 +308,10 @@ try {
   await verify.waitFor();
   assert(await reason.isDisabled());
   await verify.tap();
-  await page.locator("article").filter({ hasText: "겨울에 읽기 좋아요." })
-    .getByRole("button", { name: "수정" }).tap();
+  const created = items.filter({ hasText: "겨울에 읽기 좋아요." });
+  await more(created).tap();
+  await created.getByRole("button", { name: "수정" }).tap();
+  assert.equal(await reason.inputValue(), "겨울에 읽기 좋아요.");
   await reason.fill("겨울마다 다시 읽어요.");
   await page.getByRole("button", { name: "저장", exact: true }).tap();
   await page.getByText("겨울마다 다시 읽어요.").waitFor();
@@ -303,10 +325,25 @@ try {
   });
   await page.getByText("계속 생각나는 문장이 있어요.").waitFor();
   assert.deepEqual(calls.slice(10), ["lookup", "publish"]);
+  await page.getByRole("button", { name: "내 추천", exact: true }).tap();
+  await page.locator('nav button[aria-current="page"]').filter({ hasText: "내 추천" }).waitFor();
+  const edited = items.filter({ hasText: "겨울마다 다시 읽어요." });
+  const remove = edited.getByRole("button", { name: "삭제", exact: true });
+  await more(edited).tap();
+  await remove.tap();
+  await edited.getByText(/서재의 책은 남아요/).waitFor();
+  await edited.getByRole("button", { name: "취소" }).tap();
+  assert.deepEqual(calls.slice(12), ["list"]);
+  await more(edited).tap();
+  await remove.tap();
+  await edited.getByText(/서재의 책은 남아요/).waitFor();
+  await remove.tap();
+  await edited.waitFor({ state: "detached" });
+  assert.deepEqual(calls.slice(12), ["list", "remove"]);
   assert.equal(await page.evaluate(() => window.out.some(m => m.type === "daylight.notes.draft.v1")), false);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: Village nickname, grapheme, anonymity, own actions, layout, like, library, direct posting, cancellation, lost response and editing",
+    "PASS: Village nickname, grapheme, anonymity, owner and reader menus, layout, like, library, direct posting, cancellation, lost response, editing and confirmed deletion",
   );
 } finally {
   await browser.close();

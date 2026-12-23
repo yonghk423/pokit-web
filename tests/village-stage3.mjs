@@ -157,17 +157,9 @@ try {
   assert.deepEqual((await act(b, "blocks", {})).blocks, []);
   await click(b, "전체");
   await row(b, qa).waitFor();
-  for (const [title, kind, reason] of [
-    [qa, "추천 글 신고", "personal"],
-    [qb, "닉네임 신고", "abuse"],
-  ]) {
-    const card = row(b, title);
-    await click(card, "더보기");
-    await click(card, kind);
-    await card.locator("select").selectOption(reason);
-    await click(card, "신고하고 숨기기");
-    await expectGone(b, title);
-  }
+  // Reports remain supported by the API but are no longer offered on cards.
+  await act(b, "report", { id, kind: "post", reason: "personal" });
+  await act(b, "report", { id: other.id, kind: "nickname", reason: "abuse" });
   await act(b, "report", { id, kind: "post", reason: "personal" });
   await view(b, qc);
   await expectGone(b, qa);

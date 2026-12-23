@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { site } from "@/config/site";
 import type { Word } from "./copy";
-import type { Visit } from "./visit";
+import { key, type Visit } from "./visit";
 import type { Note } from "./types";
 import styles from "./village.module.css";
 
@@ -40,99 +40,84 @@ export function Rules({ visit, t, naming }: { visit: Visit; t: Translate; naming
   );
 }
 
-export function SafetyMenu({
+export function PostMenu({
   note,
   visit,
   t,
   perform,
   busy,
+  locked,
+  onEdit,
   onHidden,
 }: Props & {
   note: Note;
-  onHidden: (author?: string, reported?: boolean) => void;
+  locked: boolean;
+  onEdit: () => Promise<void>;
+  onHidden: (author?: string) => void;
 }) {
-  const [panel, show] = useState<"menu" | "post" | "nickname" | "block">();
-  const [reason, choose] = useState("");
-  function reset() {
-    show(undefined);
-    choose("");
-  }
-  function apply(action: "hide" | "block" | "report") {
+  const [panel, show] = useState<"menu" | "confirm">();
+
+  function confirm() {
     void perform(async () => {
-      const result = await visit.run(action, {
-        id: note.id,
-        ...(action === "report" ? { kind: panel, reason } : {}),
-      });
-      reset();
-      onHidden(result.blocked, action === "report");
+      if (note.mine) {
+        await visit.run("remove", {
+          id: note.id,
+          version: note.version,
+          key: key(),
+        });
+        onHidden();
+      } else {
+        const result = await visit.run("block", { id: note.id });
+        onHidden(result.blocked);
+      }
     });
   }
+
   return (
     <div className={styles.menu}>
       <button
+        type="button"
         aria-label={t("menu")}
         aria-expanded={!!panel}
         disabled={busy}
-        onClick={() => (panel ? reset() : show("menu"))}
+        onClick={() => show(panel ? undefined : "menu")}
       >
         •••
       </button>
       {panel && (
         <div className={styles.options}>
-          {panel === "menu" ? (
-            <>
-              <button disabled={busy} onClick={() => show("post")}>
-                {t("reportPost")}
-              </button>
-              <button disabled={busy} onClick={() => show("nickname")}>
-                {t("reportName")}
-              </button>
-              <button disabled={busy} onClick={() => apply("hide")}>
-                {t("hide")}
-              </button>
-              <button disabled={busy} onClick={() => show("block")}>
-                {t("block")}
-              </button>
-            </>
-          ) : panel === "block" ? (
-            <>
-              <p>{t("blockAsk")}</p>
-              <button disabled={busy} onClick={() => apply("block")}>
-                {t("block")}
-              </button>
-            </>
+          {panel === "confirm" ? (
+            <p role="alert">{t(note.mine ? "confirm" : "blockAsk")}</p>
+          ) : note.mine ? (
+            <button disabled={busy || locked || note.moderated} onClick={() => perform(onEdit)}>
+              {t("edit")}
+            </button>
           ) : (
-            <>
-              <strong>
-                {t(panel === "post" ? "reportPost" : "reportName")}
-              </strong>
-              <select
-                aria-label={t("reason")}
-                value={reason}
-                onChange={(e) => choose(e.target.value)}
-              >
-                <option value="" disabled>
-                  {t("reason")}
-                </option>
-                {(
-                  ["personal", "threat", "abuse", "spam", "other"] as const
-                ).map((code) => (
-                  <option value={code} key={code}>
-                    {t(code)}
-                  </option>
-                ))}
-              </select>
-              <button
-                disabled={busy || !reason}
-                onClick={() => apply("report")}
-              >
-                {t("send")}
-              </button>
-            </>
+            <button
+              disabled={busy}
+              onClick={() =>
+                perform(async () => {
+                  await visit.run("hide", { id: note.id });
+                  onHidden();
+                })
+              }
+            >
+              {t("hide")}
+            </button>
           )}
-          <button disabled={busy} onClick={reset}>
+          {panel === "menu" && (
+            <button disabled={busy} onClick={() => show("confirm")}>
+              {t(note.mine ? "remove" : "block")}
+            </button>
+          )}
+          <button disabled={busy} onClick={() => show(undefined)}>
             {t("cancel")}
           </button>
+          {panel === "confirm" && (
+            <button disabled={busy} onClick={confirm}>
+              {t(note.mine ? "remove" : "block")}
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -45,7 +45,9 @@ try {
   );
   await click(a, "게시하기");
   await click(a, "등록 확인");
+  await click(row(a, text), "더보기");
   await row(a, text).getByText("수정").waitFor();
+  await click(row(a, text), "취소");
   assert.equal(
     await a.evaluate(() => localStorage.getItem("test-draft-yes24:252513")),
     null,
@@ -88,7 +90,7 @@ try {
   await start(a);
   await a.locator("textarea").fill("Another edition");
   await click(a, "게시하기");
-  await row(a, "Another edition").getByText("수정").waitFor();
+  await row(a, "Another edition").waitFor();
   await click(a, "내 추천");
   await click(a, /닉네임 변경/);
   const newName = "꽃" + marker;
@@ -172,7 +174,9 @@ try {
     before: { time: cursor.createdAt, id: cursor.id },
   });
   assert.equal(next.posts[0].id, id);
-  a.once("dialog", (dialog) => dialog.accept());
+  await click(row(a, "수정한 추천"), "더보기");
+  await click(row(a, "수정한 추천"), "삭제");
+  await row(a, "수정한 추천").getByText(/서재의 책은 남아요/).waitFor();
   await click(row(a, "수정한 추천"), "삭제");
   await row(a, "수정한 추천").waitFor({ state: "detached" });
   await act(b, "heart", { id, liked: true }, 404);

@@ -131,14 +131,12 @@ export function FeedCard({
             )}
           </div>
         </div>
-        {!note.mine && children}
+        {children}
       </div>
       {note.moderated && <small>{t("moderated")}</small>}
       <div className={styles.reactions}>
         <span>{likes}</span>
-        {note.mine ? (
-          children
-        ) : (
+        {!note.mine && (
           <>
             {done && <span aria-live="polite">{confirmation}</span>}
             <button

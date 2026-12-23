@@ -347,14 +347,6 @@
   padding-block: 10px;
   border-block: 1px solid var(--blue-line);
 }
-.options select {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 4px;
-  background: #fff9;
-  border-radius: 6px;
-  font: 400 16px var(--hand);
-}
 .rules summary {
   cursor: pointer;
   color: var(--color-green);

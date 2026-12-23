@@ -6,7 +6,7 @@ import { DaylightLinks } from "@/components/daylight-links";
 import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
 import styles from "./village.module.css";
 import { FeedCard, VillageCover } from "./feed-card";
-import { Rules, SafetyMenu, Contact } from "./safety";
+import { Rules, PostMenu, Contact } from "./safety";
 import { Visit, key, storeId } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
@@ -547,7 +547,7 @@ export default function Village() {
               </p>
             )}
             {notice && !nameRejected && notice !== "readOnly" && notice !== "restricted" && (
-              <p role={notice === "reported" ? "status" : "alert"}>
+              <p role="alert">
                 {t(notice)}
                 {notice === "limited" && visit.retryAfter > 0
                   ? " (" + visit.retryAfter + "s)"
@@ -697,54 +697,24 @@ export default function Village() {
                         onReveal={result && visit.has("reveal") ? () => visit.post("reveal", { requestId: result.id }) : undefined}
                         onHeart={() => perform(() => heart(note))}
                       >
-                        {note.mine ? (
-                          <>
-                            <button
-                              disabled={busy || locked || note.moderated}
-                              onClick={() =>
-                                perform(() => open(note.entry, note))
-                              }
-                            >
-                              {t("edit")}
-                            </button>
-                            <button
-                              disabled={busy}
-                              onClick={() => {
-                                if (window.confirm(t("confirm")))
-                                  void perform(async () => {
-                                    await visit.run("remove", {
-                                      id: note.id,
-                                      version: note.version,
-                                      key: key(),
-                                    });
-                                    setPosts((old) =>
-                                      old.filter((n) => n.id !== note.id),
-                                    );
-                                  });
-                              }}
-                            >
-                              {t("remove")}
-                            </button>
-                          </>
-                        ) : (
-                          <SafetyMenu
-                            t={t}
-                            visit={visit}
-                            busy={busy}
-                            perform={perform}
-                            note={note}
-                            onHidden={(author, reported) => {
-                              setPosts((rows) =>
-                                rows.filter(
-                                  (row) =>
-                                    row.id !== note.id &&
-                                    (!author || row.authorKey !== author),
-                                ),
-                              );
-                              if (reported) setNotice("reported");
-                            }}
-                          />
-                        )}
+                        <PostMenu
+                          t={t}
+                          visit={visit}
+                          busy={busy}
+                          locked={locked}
+                          perform={perform}
+                          note={note}
+                          onEdit={() => open(note.entry, note)}
+                          onHidden={(author) => {
+                            setPosts((rows) =>
+                              rows.filter(
+                                (row) =>
+                                  row.id !== note.id &&
+                                  (!author || row.authorKey !== author),
+                              ),
+                            );
+                          }}
+                        />
                       </FeedCard>
                     );
                   })}

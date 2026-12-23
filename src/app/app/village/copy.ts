@@ -17,8 +17,6 @@ const words = {
   language: ["언어 변경", "Change language", "言語を変更", "切換語言"],
   loading: ["추천을 불러오는 중", "Loading picks", "おすすめを読み込み中", "正在載入推薦"],
   menu: ["더보기", "More options", "その他", "更多選項"],
-  reportPost: ["추천 글 신고", "Report note", "投稿を通報", "檢舉貼文"],
-  reportName: ["닉네임 신고", "Report nickname", "名前を通報", "檢舉暱稱"],
   hide: ["이 글 숨기기", "Hide this note", "この投稿を非表示", "隱藏這篇貼文"],
   block: ["작성자 차단", "Block reader", "投稿者をブロック", "封鎖作者"],
   blockAsk: [
@@ -26,34 +24,6 @@ const words = {
     "All picks from this reader will be hidden. You can’t unblock them in the app.",
     "この読者の投稿はすべて非表示になります。アプリ内ではブロックを解除できません。",
     "此讀者的所有推薦都會隱藏。封鎖後無法在 App 內解除。",
-  ],
-  reported: [
-    "신고를 접수하고 이 글을 숨겼어요.",
-    "Report received. This note is now hidden.",
-    "通報を受け付け、投稿を非表示にしました。",
-    "已收到檢舉並隱藏貼文。",
-  ],
-  reason: ["신고 사유", "Reason for reporting", "通報の理由", "檢舉原因"],
-  send: ["신고하고 숨기기", "Report and hide", "通報して非表示", "檢舉並隱藏"],
-  spam: ["광고·도배", "Spam or advertising", "広告・スパム", "廣告或垃圾訊息"],
-  abuse: [
-    "욕설·혐오·괴롭힘",
-    "Abuse, hate or harassment",
-    "暴言・差別・嫌がらせ",
-    "辱罵、仇恨或騷擾",
-  ],
-  threat: ["위협·폭력", "Threats or violence", "脅迫・暴力", "威脅或暴力"],
-  personal: [
-    "개인정보 노출",
-    "Exposed personal details",
-    "個人情報の公開",
-    "洩漏個資",
-  ],
-  other: [
-    "기타 규칙 위반",
-    "Other rule violation",
-    "その他の違反",
-    "其他違規行為",
   ],
   anonymous: ["익명 독자", "Reader", "匿名の読者", "匿名讀者"],
   safety: [
@@ -63,10 +33,10 @@ const words = {
     "使用規範與隱私",
   ],
   rules: [
-    "책을 읽은 경험을 존중해 주세요. 개인정보, 광고, 혐오, 괴롭힘, 위협, 사칭은 허용하지 않아요. 부적절한 글과 닉네임은 더보기에서 신고하거나 차단할 수 있어요.",
-    "Respect other readers. No private details, ads, hate, harassment, threats or impersonation. Use More options to report a post or nickname, or block a reader.",
-    "読者を尊重しましょう。個人情報、広告、差別、嫌がらせ、脅迫、なりすましは禁止です。その他から投稿や名前の通報、ブロックができます。",
-    "請尊重其他讀者。禁止個資、廣告、仇恨、騷擾、威脅和冒名。可從更多選項檢舉貼文、暱稱或封鎖作者。",
+    "책을 읽은 경험을 존중해 주세요. 개인정보, 광고, 혐오, 괴롭힘, 위협, 사칭은 허용하지 않아요. 더보기에서 글을 숨기거나 작성자를 차단할 수 있어요.",
+    "Respect other readers. No private details, ads, hate, harassment, threats or impersonation. Use More options to hide a note or block a reader.",
+    "読者を尊重しましょう。個人情報、広告、差別、嫌がらせ、脅迫、なりすましは禁止です。「その他」から投稿を非表示にしたり、投稿者をブロックしたりできます。",
+    "請尊重其他讀者。禁止個資、廣告、仇恨、騷擾、威脅和冒名。可從更多選項隱藏貼文或封鎖作者。",
   ],
   data: [
     "닉네임, 책, 추천 이유와 게시 시각은 앱과 웹에 공개돼요. 공감 수만 공개하며 개인 서재와 일기는 공유하지 않아요. 익명 계정은 복구가 어려울 수 있어요.",
@@ -81,10 +51,10 @@ const words = {
     "為維護安全，檢舉內容與原因保留 30 天、處理紀錄 90 天、用量紀錄 24 小時後清除。檢舉人資訊不公開。我們以在 24 小時內初步審查檢舉為目標。",
   ],
   readOnly: [
-    "지금은 읽기 전용이에요. 담기, 신고, 차단과 삭제는 가능해요.",
-    "Read-only for now. Saving, reporting, blocking and deleting remain available.",
-    "現在は閲覧のみです。保存、通報、ブロック、削除は利用できます。",
-    "目前為唯讀。仍可收藏、檢舉、封鎖和刪除。",
+    "지금은 읽기 전용이에요. 서재에 담기, 글 숨기기, 작성자 차단, 내 글 삭제는 가능해요.",
+    "Read-only for now. You can still save books, hide notes, block readers and delete your own picks.",
+    "現在は閲覧のみです。本棚への追加、投稿の非表示、投稿者のブロック、自分の投稿の削除は利用できます。",
+    "目前為唯讀。仍可收藏書籍、隱藏貼文、封鎖作者及刪除自己的推薦。",
   ],
   maintenance: [
     "잠시 마을을 정비하고 있어요.",
