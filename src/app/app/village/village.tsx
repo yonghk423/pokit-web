@@ -13,7 +13,6 @@ import { initialLanguage, VillageLanguage } from "./village-language";
 import { VillageStreet } from "./village-street";
 import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
-import { BookStore } from "./book-store";
 import { allowLibrarySave } from "./book-settings";
 import { BookButton, VillageBookPreview, VillageCover, type BookDetails, type LibraryAction, type Preview, type PreviewLabels } from "./book-preview";
 
@@ -57,7 +56,6 @@ function Card({
         )}
       </small>
       <BookButton entry={note.entry} mine={note.mine} details={details} placement="paper" />
-      <BookStore entry={note.entry} />
       <p dir="auto">{note.reason}</p>
       {children}
     </article>
@@ -77,10 +75,18 @@ function suggest(label: string) {
 }
 export default function Village({ previewLabels }: { previewLabels: PreviewLabels }) {
   const [preview, setPreview] = useState<Preview | null>(null);
+  const returnFocus = useRef<HTMLButtonElement | null>(null);
   function closePreview() {
+    returnFocus.current = preview?.trigger ?? null;
     setPreview(null);
-    requestAnimationFrame(() => preview?.trigger.focus({ preventScroll: true }));
   }
+  // A WebView back event can arrive before React removes inert from the feed.
+  useEffect(() => {
+    if (!preview) {
+      returnFocus.current?.focus({ preventScroll: true });
+      returnFocus.current = null;
+    }
+  }, [preview]);
   const [visit] = useState(() => new Visit());
   const [locale, setLocale] = useState<Locale>("en");
   const [surface, setSurface] = useState<"web" | "app" | "connecting">();

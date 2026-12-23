@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { translate, type Locale } from "./copy";
 import { type Note } from "./types";
 import { BookButton, type BookDetails, type LibraryAction } from "./book-preview";
-import { BookStore } from "./book-store";
 import styles from "./village.module.css";
 
 function timeLabel(iso: string, locale: Locale, now: number) {
@@ -69,7 +68,6 @@ export function FeedCard({
       </p>
       <div className={styles.edition}>
         <BookButton entry={note.entry} mine={note.mine} details={details} placement="feed" />
-        <BookStore entry={note.entry} />
         {children}
       </div>
       {note.moderated && <small>{t("moderated")}</small>}

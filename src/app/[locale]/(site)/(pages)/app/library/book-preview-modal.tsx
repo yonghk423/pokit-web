@@ -21,6 +21,7 @@ export function BookPreviewModal({
   labels,
   onClose,
   promotion,
+  storeHref,
   action,
   detailUrl = provider === "yes24" ? `/api/pokitstory-books?operation=detail&query=${summary.itemId}` : undefined,
 }: {
@@ -29,6 +30,7 @@ export function BookPreviewModal({
   labels: BookPreviewLabels;
   onClose: () => void;
   promotion?: ReactNode;
+  storeHref?: string;
   action?: { label: string; disabled?: boolean; onClick: (book: LibraryBook) => void } | null;
   detailUrl?: string;
 }) {
@@ -162,16 +164,22 @@ export function BookPreviewModal({
           <p className={styles.credit}>{attribution}</p>
         </div>
 
-        <div className={styles.actions}>
+        <div className={cn(styles.actions, storeHref && styles.withStore)}>
           <button type="button" onClick={onClose} className={styles.strip}>
             {labels.close}
           </button>
+          {storeHref && (
+            // Village WebView handles direct taps in the top frame only.
+            <a href={storeHref} rel="noreferrer" className={cn(styles.strip, styles.mint)}>
+              <span>{buy}&nbsp;<span aria-hidden="true">↗</span></span>
+            </a>
+          )}
           {action ? (
             <button type="button" className={cn(styles.strip, styles.save)}
               disabled={action.disabled} onClick={() => action.onClick(book)}>
               <span className={styles.marker}>{action.label}</span>
             </button>
-          ) : action === undefined && book.link ? (
+          ) : !storeHref && action === undefined && book.link ? (
             <a href={book.link} target="_blank" rel="noreferrer" className={cn(styles.strip, styles.save)}>
               <span className={styles.marker}>{buy} ↗</span>
             </a>

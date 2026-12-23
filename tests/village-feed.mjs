@@ -189,12 +189,7 @@ try {
   assert.equal(await items.count(), 3);
   assert.equal(await first.locator("bdi").textContent(), "한서윤");
   assert.equal(await items.locator('button[aria-haspopup="dialog"]').count(), 3);
-  if (process.env.NEXT_PUBLIC_VILLAGE_STORE_LINKS === "1") {
-    assert.equal(await first.getByRole("link", { name: /YES24 · 설국/ }).getAttribute("href"), posts[0].entry.book.link);
-    assert.equal(await second.getByRole("link", { name: /Apple Books · Bad Feminist/ }).getAttribute("href"), posts[1].entry.book.link);
-  } else {
-    assert.equal(await items.getByRole("link").count(), 0);
-  }
+  assert.equal(await items.getByRole("link").count(), 0);
   assert.doesNotMatch(await first.innerText(), /163쪽/);
   assert.equal(await second.locator("bdi").textContent(), posts[1].nickname);
   for (const item of [first, second, own]) {

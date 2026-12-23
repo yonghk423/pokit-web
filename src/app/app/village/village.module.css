@@ -183,7 +183,7 @@
   aspect-ratio: 2 / 3;
   transform: rotate(-3deg);
 }
-.openBook + p, .storeLink + p {
+.openBook + p {
   margin: 8px 0;
   line-height: 1.45;
 }
@@ -356,15 +356,6 @@
   color: #325e53;
   font-size: 15px;
   line-height: 1.2;
-}
-.page .storeLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: inherit;
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 @media (max-width: 370px) {
   .page .sheet,
@@ -870,11 +861,6 @@
 .edition .openBook {
   margin: 0;
   background: transparent;
-}
-.edition .storeLink {
-  grid-column: 1 / -1;
-  justify-self: start;
-  margin-inline-start: 10px;
 }
 .jacket {
   position: relative;

@@ -684,6 +684,24 @@
 }
 .actions .strip:first-child { flex: none; }
 .actions .strip { padding-inline: clamp(14px, 5vw, 20px); }
+.actions.withStore {
+  align-items: stretch;
+  gap: 8px;
+}
+.actions.withStore .strip {
+  min-width: 44px;
+  padding-inline: clamp(6px, 2.5vw, 16px);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.actions.withStore .save { flex: none; max-width: 42%; }
+.actions.withStore a { text-decoration: none; }
+@media (max-width: 25rem) {
+  .actions.withStore .strip {
+    font-size: min(var(--label), 15px);
+    padding-inline: 2vw;
+  }
+}
 
 @media (hover: hover) {
   .library :is(.tab, .strip, .arrow, .subject):enabled:hover, .library a.strip:hover,

@@ -86,7 +86,7 @@ try {
   const articles = await page.locator("article").count();
   assert.equal(await page.locator('article button[aria-haspopup="dialog"]').count(), articles);
   assert.equal(await page.locator('main button:not([aria-haspopup="dialog"])').count(), 0);
-  assert.equal(await page.locator("article a").count(), process.env.NEXT_PUBLIC_VILLAGE_STORE_LINKS === "1" ? articles : 0);
+  assert.equal(await page.locator("article a").count(), 0);
   const invitation = page.locator("main footer");
   const store = await invitation.locator(":scope > a").getAttribute("href");
   assert.match(store, /id6762331629$/);

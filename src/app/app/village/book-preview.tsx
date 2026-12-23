@@ -6,7 +6,7 @@ import { yourdayFont } from "@/lib/yourday-font";
 import type { Locale } from "./copy";
 import type { Entry } from "./types";
 import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-cover";
-import { appleCountry, artwork } from "./book-store";
+import { appleCountry, artwork, productUrl } from "./book-store";
 import styles from "./village.module.css";
 
 export type Preview = { entry: Entry; mine?: boolean; trigger: HTMLButtonElement };
@@ -96,6 +96,7 @@ export function VillageBookPreview({ entry, labels, locale, action, onLibraryAct
         detailUrl={detailUrl}
         provider={entry.source}
         labels={labels}
+        storeHref={productUrl(entry)}
         action={action && { ...action, onClick: onLibraryAction }}
         onClose={onClose}
       />
