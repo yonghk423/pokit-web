@@ -188,17 +188,6 @@
   padding: 10px 15px 12px;
 }
 
-.providers {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: -3px 44px 0 0;
-  color: var(--color-muted);
-}
-.providers .topic[aria-pressed="true"] { color: var(--color-ink); }
-.providers + .search input { scroll-margin-top: calc(var(--anchor-offset) + 44px); }
-.storeHint { margin: -4px 0 16px; color: var(--color-muted); font-size: var(--small); }
-
 .search {
   position: relative;
   display: flex;

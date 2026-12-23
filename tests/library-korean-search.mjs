@@ -1,4 +1,4 @@
-// Korean library search should keep the selected edition's provider through the picker.
+// Korean web search and the in-app picker both use the YES24 catalogue.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -19,16 +19,14 @@ try {
       const url = new URL(route.request().url());
       if (url.origin !== base) return route.abort();
       if (!url.pathname.startsWith("/api/")) return route.continue();
-      const { operation, query, locale, page } = Object.fromEntries(url.searchParams);
+      const { operation, query, page } = Object.fromEntries(url.searchParams);
       if (query !== "어린 왕자") return route.fulfill({ json: { items: [] } });
-      requests.push([url.pathname, operation, query, locale, page]);
-      const apple = url.pathname === "/api/library-books";
-      const itemId = apple ? 1486577298 : 252513;
+      requests.push([url.pathname, operation, page]);
       return route.fulfill({ json: {
         items: [{
-          itemId, title: (apple ? "Apple판 " : "YES판 ") + query, author: "생텍쥐페리",
+          itemId: 252513, title: "YES판 " + query, author: "생텍쥐페리",
           description: "책의 줄거리", coverUrl: "", pubDate: "", publisher: "",
-          link: apple ? "https://books.apple.com/us/book/id1486577298" : "https://www.yes24.com/product/goods/252513",
+          link: "https://www.yes24.com/product/goods/252513",
         }],
         hasMore: page === "1", totalPages: 2,
       } });
@@ -36,57 +34,50 @@ try {
     await page.goto(base + "/ko/app/library" + (picker ? "?pokit_app=1&picker=1#library-search" : ""), {
       waitUntil: "domcontentloaded", timeout: 50000,
     });
-    const group = page.getByRole("group", { name: "검색할 서점" });
-    const store = name => group.getByRole("button", { name, exact: true });
     const input = page.locator("#library-search");
     const search = page.locator('section[aria-label="제목·저자 검색"]');
     const modal = page.getByRole("dialog");
     await page.locator("[data-library-guide]>button").waitFor();
-    assert.equal(await store("YES24").getAttribute("aria-pressed"), "true");
+    assert.equal(await search.getByRole("group", { name: "검색할 서점" }).count(), 0);
+    assert.equal(await search.getByRole("button", { name: /YES24|Apple Books/ }).count(), 0);
     await input.fill("어린 왕자");
     await input.press("Enter");
     await search.getByRole("button", { name: /YES판 어린 왕자/ }).waitFor();
-    await store("Apple Books").click();
-    await search.getByRole("button", { name: /Apple판 어린 왕자/ }).waitFor();
-    assert.equal(await input.inputValue(), "어린 왕자");
-    assert.deepEqual(requests.at(-1), ["/api/library-books", undefined, "어린 왕자", "ko", "1"]);
-    assert.equal(await store("Apple Books").getAttribute("aria-pressed"), "true");
+    assert.deepEqual(requests, [["/api/pokitstory-books", "search", "1"]]);
     await search.getByRole("button", { name: "다음", exact: true }).click();
     await search.getByText(/2페이지/).waitFor();
-    assert.equal(requests.at(-1)[4], "2");
-    await search.getByRole("button", { name: /Apple판 어린 왕자/ }).click();
+    assert.deepEqual(requests.at(-1), ["/api/pokitstory-books", "search", "2"]);
+    await search.getByRole("button", { name: /YES판 어린 왕자/ }).click();
     await modal.getByText("책의 줄거리").waitFor();
-    assert.doesNotMatch(await modal.innerText(), /YES24|목차/);
-    assert.match(await modal.innerText(), /Apple Books/);
-    async function checkAction(source) {
+    await modal.getByRole("button", { name: /목차/ }).waitFor();
+    assert.match(await modal.innerText(), /YES24/);
+    assert.doesNotMatch(await modal.innerText(), /Apple Books/);
+    async function checkAction() {
       if (picker) {
         await modal.getByRole("button", { name: "이 책 선택" }).click();
         const msg = await page.evaluate(() => window.selections.at(-1));
-        assert.equal(msg.source, source);
+        assert.equal(msg.source, "yes24");
         assert.equal(msg.type, "daylight.selectBook.v1");
       } else {
         const url = await modal.getByRole("link", { name: /에서 책 보기/ }).getAttribute("href");
-        assert.equal(new URL(url).hostname, source === "yes24" ? "www.yes24.com" : "books.apple.com");
+        assert.equal(new URL(url).hostname, "www.yes24.com");
       }
       await page.keyboard.press("Escape");
     }
-    await checkAction("apple-books");
+    await checkAction();
     const chart = page.locator("#library-charts ol button").first();
     if (await chart.count()) {
       await chart.click();
       await modal.getByRole("button", { name: /목차/ }).waitFor();
-      await checkAction("yes24");
+      await checkAction();
     }
-    await store("YES24").click();
-    await search.getByRole("button", { name: /YES판 어린 왕자/ }).click();
-    await modal.getByRole("button", { name: /목차/ }).waitFor();
-    assert.equal(requests.at(-1)[4], "1");
-    await checkAction("yes24");
+    await search.getByRole("button", { name: "책장으로", exact: true }).first().click();
+    assert.equal(await input.inputValue(), "");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log("PASS: Korean provider switching, pagination, chart identity, public and app book actions");
+  console.log("PASS: Korean YES24-only search, pagination, chart identity, public and app book actions");
 } finally {
   await browser.close();
 }

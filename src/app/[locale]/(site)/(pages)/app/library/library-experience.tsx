@@ -29,7 +29,6 @@ import { cn, monoContainer } from "@/lib/cn";
 import { LibraryGuide } from "./library-guide";
 import { sanitizeBookText } from "@/lib/library-book-text";
 import {
-  type LibraryProvider,
   type LibraryCategoryGroup,
   type LibraryTopic,
   type LibraryBook,
@@ -648,19 +647,14 @@ function LibraryContent({
   const searchSectionRef = useRef<HTMLElement>(null);
   const categoriesSectionRef = useRef<HTMLElement>(null);
 
-  const shelfProvider = locale === "ko" ? "yes24" : "apple-books";
-  const [selected, setSelected] = useState<{ book: LibraryBook; provider: LibraryProvider } | null>(null);
-  const selectShelfBook = useCallback((book: LibraryBook) => {
-    setSelected({ book, provider: shelfProvider });
-  }, [shelfProvider]);
+  const [selected, setSelected] = useState<LibraryBook | null>(null);
   const [books, setBooks] = useState<LibraryBook[]>([]);
   const [query, setQuery] = useState("");
   const [listing, setListing] = useState<{
-    provider: LibraryProvider;
     query: string;
     page: number;
     genreId?: string;
-  }>({ provider: shelfProvider, query: "", page: 1 });
+  }>({ query: "", page: 1 });
   const resultsRef = useRef<HTMLDivElement>(null);
   const [pendingHeight, setPendingHeight] = useState<number>();
   const [shownPage, setShownPage] = useState(1);
@@ -670,7 +664,8 @@ function LibraryContent({
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const isAppleBooks = listing.provider === "apple-books";
+  const provider = locale === "ko" ? "yes24" : "apple-books";
+  const isAppleBooks = provider === "apple-books";
 
   useEffect(() => {
     if (!listing.query) return;
@@ -722,25 +717,22 @@ function LibraryContent({
   }, [isAppleBooks, listing, locale]);
 
   const runSearch = useCallback(
-    (nextQuery: string, page = 1, genreId?: string, provider = listing.provider) => {
-      const normalized = nextQuery.trim();
-      if (!normalized) return;
-      const changed = normalized !== listing.query || genreId !== listing.genreId || provider !== listing.provider;
-      if (changed) {
-        setBooks([]);
-        setShownPage(1);
-        setTotalPages(1);
-        setHasMore(false);
-      }
-      setPendingHeight(changed ? undefined : resultsRef.current?.getBoundingClientRect().height);
-      setQuery(normalized);
-      setSelected(null);
-      setFailed(false);
-      setLoading(true);
-      setListing({ provider, query: normalized, page, genreId });
-      if (changed || (page === 1 && listing.page === 1)) {
-        searchSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+    (nextQuery: string, page = 1, genreId?: string) => {
+    const normalized = nextQuery.trim();
+    if (!normalized) return;
+    if (normalized !== listing.query || genreId !== listing.genreId) {
+      setBooks([]); setShownPage(1); setTotalPages(1); setHasMore(false);
+    }
+    setPendingHeight(normalized === listing.query && genreId === listing.genreId ? resultsRef.current?.getBoundingClientRect().height : undefined);
+    setQuery(normalized);
+    setSelected(null);
+    setFailed(false);
+    setLoading(true);
+    setListing({ query: normalized, page, genreId });
+    if (normalized !== listing.query || page === 1 && listing.page === 1) searchSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
     },
     [listing],
   );
@@ -750,17 +742,10 @@ function LibraryContent({
     runSearch(query, 1);
   }
 
-  function chooseProvider(provider: LibraryProvider) {
-    if (provider === listing.provider) return;
-    if (listing.query && query.trim()) runSearch(query, 1, undefined, provider);
-    else if (listing.query) clearSearch(provider);
-    else setListing({ ...listing, provider });
-  }
-
-  function clearSearch(provider = listing.provider) {
+  function clearSearch() {
     setLoading(false);
     setQuery("");
-    setListing({ provider, query: "", page: 1 });
+    setListing({ query: "", page: 1 });
     setBooks([]);
     setFailed(false);
     setHasMore(false);
@@ -782,17 +767,6 @@ function LibraryContent({
       >
         <div className={monoContainer}>
           <div className={styles.searchSlip}>
-            {locale === "ko" && (
-              <div className={styles.providers} role="group" aria-label={t("검색할 서점")}>
-                {(["yes24", "apple-books"] as const).map(provider => (
-                  <button key={provider} type="button" className={styles.topic}
-                    aria-pressed={listing.provider === provider}
-                    onClick={() => chooseProvider(provider)}>
-                    {provider === "yes24" ? "YES24" : "Apple Books"}
-                  </button>
-                ))}
-              </div>
-            )}
             <form onSubmit={submitSearch} className={styles.search}>
               <label className="sr-only" htmlFor="library-search">
                 {t("제목·저자 검색")}
@@ -813,7 +787,7 @@ function LibraryContent({
               {listing.query ? (
                 <button
                   type="button"
-                  onClick={() => clearSearch()}
+                  onClick={clearSearch}
                   className={styles.clear}
                   aria-label={t("책장으로")}
                 >
@@ -872,7 +846,7 @@ function LibraryContent({
               <div className={styles.resultsHeader}>
                 <div>
                   <p className="m-0 text-green">
-                    {locale === "ko" && isAppleBooks ? t("Apple Books 검색 결과") : t("국내도서 검색 결과")}
+                    {t("국내도서 검색 결과")}
                     {books.length > 0
                       ? ` · ${t("{{page}}페이지 · {{count}}권", { page: shownPage, count: books.length })}`
                       : null}
@@ -883,16 +857,13 @@ function LibraryContent({
                 </div>
                 <button
                   type="button"
-                  onClick={() => clearSearch()}
+                  onClick={clearSearch}
                   className={styles.link}
                 >
                   ← {t("책장으로")}
                 </button>
               </div>
 
-              {locale === "ko" && isAppleBooks && (
-                <p className={styles.storeHint}>{t("미국 Apple Books의 검색 결과예요. 한국 계정에서는 일부 책을 이용할 수 없어요.")}</p>
-              )}
               {loading && !books.length ? (
                 <div role="status">
                   <span className="sr-only">{t("책을 불러오고 있어요…")}</span>
@@ -915,7 +886,7 @@ function LibraryContent({
                     <li key={book.itemId}>
                       <button
                         type="button"
-                        onClick={() => setSelected({ book, provider: listing.provider })}
+                        onClick={() => setSelected(book)}
                         className="flex w-full flex-col text-left"
                       >
                         <span className={styles.coverSlot}>
@@ -970,23 +941,21 @@ function LibraryContent({
       </section>
 
       <Suspense fallback={<ChartSkeleton sheet />}>
-        <LibraryCharts chart={chart} key={locale} locale={locale} onSelect={selectShelfBook} />
+        <LibraryCharts chart={chart} key={locale} locale={locale} onSelect={setSelected} />
       </Suspense>
       <Suspense fallback={<ShelvesSkeleton count={topics.length} />}>
-        <CuratedShelves data={shelves} locale={locale} onSelect={selectShelfBook} runSearch={runSearch} />
+        <CuratedShelves data={shelves} locale={locale} onSelect={setSelected} runSearch={runSearch} />
       </Suspense>
       <section ref={categoriesSectionRef} id="library-categories"
         className={cn(styles.scrollTarget, "mt-16 max-nav:mt-12")} aria-labelledby="library-categories-heading">
         <Suspense fallback={<RowSkeleton />}>
-          <Categories data={groups} locale={locale} onSelect={selectShelfBook} runSearch={runSearch} />
+          <Categories data={groups} locale={locale} onSelect={setSelected} runSearch={runSearch} />
         </Suspense>
       </section>
 
       <div className={cn(monoContainer, "mt-10")}>
         <p className="m-0 leading-relaxed text-muted">
-          {t("도서 정보와 표지는 {{store}}에서 제공하며, 상품 페이지에서 최신 정보를 확인할 수 있어요.", {
-            store: locale === "ko" ? t("YES24와 Apple Books") : "Apple Books",
-          })}
+          {t("도서 정보와 표지는 YES24에서 제공하며, 상품 페이지에서 최신 정보를 확인할 수 있어요.")}
         </p>
       </div>
 
@@ -994,15 +963,15 @@ function LibraryContent({
 
       {selected ? (
         <BookPreviewModal
-          key={selected.provider + selected.book.itemId}
-          provider={selected.provider}
-          book={selected.book}
+          key={provider + selected.itemId}
+          provider={provider}
+          book={selected}
           labels={bookPreviewLabels(messages)}
           promotion={!picker && <AppPromotion locale={locale} placement="book" />}
           action={picker ? {
             label: t("이 책 선택"),
             onClick: (book) => window.ReactNativeWebView?.postMessage(JSON.stringify({
-              type: "daylight.selectBook.v1", source: selected.provider,
+              type: "daylight.selectBook.v1", source: provider,
               book: { itemId: book.itemId, title: book.title, author: book.author,
                 coverUrl: book.coverUrl, link: book.link, totalPages: book.totalPages },
             })),
