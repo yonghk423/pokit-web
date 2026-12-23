@@ -941,6 +941,61 @@
 .edition .options button, .feed .reactions button {
   font-size:16px;
 }
+/* Use the app's editor paper and graphite frame for the author's actions. */
+.options[data-owner] {
+  flex-flow: row wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-block: 10px 0;
+  border-bottom: 0;
+}
+.options[data-owner] p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.options[data-owner] button {
+  position: relative;
+  justify-content: center;
+  min-width: 60px;
+  padding: 8px 10px;
+  color: #393631;
+  font: 400 15px/22px var(--hand);
+}
+.options[data-owner] button::before {
+  --border-image: url("./button-border.webp");
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--frame, currentColor);
+  mask: var(--border-image) center / 100% 100% no-repeat;
+  opacity: .78;
+}
+/* Preserve the native frame's 18px corners on short labels in the WebView. */
+@supports (-webkit-mask-box-image: none) {
+  .options[data-owner] button::before {
+    mask: none;
+    -webkit-mask-box-image: var(--border-image) 18 / 4px stretch;
+  }
+}
+.options[data-owner] .edit,
+.options[data-owner] .remove {
+  background-image: url("../../../assets/daylight/clean-paper.webp");
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+.options[data-owner] .edit {
+  --frame: #29483e;
+  background-color: #d2eddf;
+  color: #203d33;
+}
+.options[data-owner] .remove {
+  background-color: #f9e7e2;
+  color: #983d35;
+}
+.options[data-owner] button:enabled:active {
+  opacity: .7;
+}
 .reactions {
   min-height:48px;
   display:flex;

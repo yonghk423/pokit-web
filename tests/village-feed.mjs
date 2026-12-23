@@ -211,12 +211,27 @@ try {
   assert.deepEqual(await own.locator("button").allTextContents(), ["•••", "수정", "삭제", "취소"]);
   assert.equal(await first.locator("time").innerText(), "2분 전");
   assert.deepEqual(calls, ["session"]);
-  if (process.env.VILLAGE_SHOTS)
+  if (process.env.VILLAGE_SHOTS) {
     await page.screenshot({
       path: process.env.VILLAGE_SHOTS + "/village-feed.png",
     });
+    await own.getByRole("button", { name: "수정" }).locator("..").screenshot({
+      path: process.env.VILLAGE_SHOTS + "/owner-actions.png",
+    });
+  }
+  const checkActionRow = async (card, labels) => {
+    const boxes = await Promise.all(labels.map((name) =>
+      card.getByRole("button", { name, exact: true }).boundingBox(),
+    ));
+    for (const [i, box] of boxes.entries()) {
+      assert.equal(box.y, boxes[0].y);
+      assert(box.width >= 44 && box.height >= 44);
+      if (i) assert(boxes[i - 1].x + boxes[i - 1].width < box.x);
+    }
+  };
   for (const width of [320, 375, 390, 430, 744]) {
     await page.setViewportSize({ width, height: 844 });
+    await checkActionRow(own, ["수정", "삭제", "취소"]);
     const bookmark = await first.getByRole("button", { name: "북마크 추가" }).boundingBox();
     const heart = await first.getByRole("button", { name: "공감 12" }).boundingBox();
     assert.equal(bookmark.y, heart.y);
@@ -363,6 +378,7 @@ try {
   await more(edited).tap();
   await remove.tap();
   await edited.getByText(/서재의 책은 남아요/).waitFor();
+  await checkActionRow(edited, ["취소", "삭제"]);
   await edited.getByRole("button", { name: "취소" }).tap();
   assert.deepEqual(calls.slice(12), ["list"]);
   await more(edited).tap();
