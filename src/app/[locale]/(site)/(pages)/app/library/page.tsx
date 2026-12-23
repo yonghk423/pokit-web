@@ -22,7 +22,9 @@ import styles from "./library.module.css";
 import { getLibraryMessages } from "@/i18n/get-library-messages";
 import { LibraryExperience } from "./library-experience";
 
-export const revalidate = 1800;
+// Share one page per locale. WebView and picker state belong to the browser.
+export const dynamic = "force-static";
+export const revalidate = 300; // Match the shortest data interval (the chart).
 
 const LIBRARY_COPY = {
   ko: {

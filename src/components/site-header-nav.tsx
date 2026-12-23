@@ -31,6 +31,16 @@ function pathMatches(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+// The cached library HTML has no request headers. Apply the same hints as
+// isPokitAppContext before the browser paints the header or the promotions.
+const libraryAppFlag = `
+  if (new URLSearchParams(location.search).get("pokit_app") === "1" ||
+      /POKIT/i.test(navigator.userAgent) || window.POKIT_APP === true ||
+      window.ReactNativeWebView?.postMessage || window.webkit?.messageHandlers?.pokit?.postMessage) {
+    document.documentElement.dataset.pokitApp = "1";
+  }
+`;
+
 export function SiteHeaderNav({
   initialInApp,
   locale,
@@ -85,16 +95,18 @@ export function SiteHeaderNav({
           : "border-b border-ink/8 bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md",
       )}
     >
+      {libraryActive && <script dangerouslySetInnerHTML={{ __html: libraryAppFlag }} />}
       <div className={cn(monoContainer, "flex flex-nowrap items-center justify-between gap-3 py-3 max-[760px]:gap-2 max-[760px]:py-2")}>
         <div className="flex min-w-0 items-center gap-2 max-[760px]:gap-1.5">
-          {hideLibraryNav && (
-            <>
-              <Image unoptimized loading="eager" src={daylightIcon.src} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
+          {libraryActive && (
+            <span className="hidden [[data-pokit-app='1']_&]:contents">
+              <Image unoptimized src={daylightIcon.src} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
               <span className="text-base font-bold tracking-tight text-ink">Daylight</span>
-            </>
+            </span>
           )}
           {inApp ? null : (
             <Link
+              data-hide-in-pokit-app={libraryActive || undefined}
               href={homeHref}
               className="flex shrink-0 items-center gap-2.5 no-underline max-[760px]:gap-2"
               aria-label={homeAria}
@@ -120,7 +132,7 @@ export function SiteHeaderNav({
               <span className="truncate font-medium text-ink/70">Daylight</span>
             </p>
           ) : (
-            <p className="m-0 hidden truncate font-sans text-[0.72rem] text-muted nav:block">
+            <p data-hide-in-pokit-app={libraryActive || undefined} className="m-0 hidden truncate font-sans text-[0.72rem] text-muted nav:block">
               {tagline}
             </p>
           )}
@@ -128,22 +140,21 @@ export function SiteHeaderNav({
 
         <div className="flex shrink-0 flex-nowrap items-center gap-1.5 max-[760px]:gap-1">
           {!hideLibraryNav && (
-            <DaylightLinks
-              locale={locale}
-              active={libraryActive ? "library" : appActive ? "app" : undefined}
-              library={library}
-              showVillage={!inApp}
-            />
+            <div className="contents" data-hide-in-pokit-app={libraryActive || undefined}>
+              <DaylightLinks
+                locale={locale}
+                active={libraryActive ? "library" : appActive ? "app" : undefined}
+                library={library}
+                showVillage={!inApp}
+              />
+              <SupportEmailLink className="hidden rounded-full px-3 py-1.5 font-sans text-[0.78rem] font-medium text-muted no-underline hover:text-ink md:inline-flex">
+                {contact}
+              </SupportEmailLink>
+              <LanguageSwitcher locale={locale} labels={languageLabels} className="max-archive:hidden" />
+            </div>
           )}
-          {!hideLibraryNav && (
-            <SupportEmailLink className="hidden rounded-full px-3 py-1.5 font-sans text-[0.78rem] font-medium text-muted no-underline hover:text-ink md:inline-flex">
-              {contact}
-            </SupportEmailLink>
-          )}
-          {!hideLibraryNav && (
-            <LanguageSwitcher locale={locale} labels={languageLabels} className="max-archive:hidden" />
-          )}
-          <LanguageSwitcher locale={locale} labels={languageLabels} dropdown className={hideLibraryNav ? undefined : "archive:hidden"} />
+          <LanguageSwitcher locale={locale} labels={languageLabels} dropdown
+            className={libraryActive ? "archive:hidden [[data-pokit-app='1']_&]:block" : "archive:hidden"} />
         </div>
       </div>
     </header>

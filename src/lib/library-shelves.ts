@@ -542,7 +542,7 @@ function buildYes24CategoryGroups(
   });
 }
 
-/** Each ISR regeneration (30 min) draws a different sample per shelf. */
+/** Each page regeneration samples from search results cached for 30 minutes. */
 const SHELF_SAMPLE_PAGES = 4;
 
 function shuffled<T>(items: readonly T[]): T[] {
