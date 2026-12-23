@@ -85,12 +85,12 @@ export function PostMenu({
         •••
       </button>
       {panel && (
-        <div className={styles.options} data-owner={note.mine || undefined}>
+        <div className={styles.options} data-confirm={panel === "confirm" || undefined}>
           {panel === "confirm" ? (
             <p role="alert">{t(note.mine ? "confirm" : "blockAsk")}</p>
           ) : note.mine ? (
             <button
-              className={styles.edit}
+              className={styles.primary}
               disabled={busy || locked || note.moderated}
               onClick={() => perform(onEdit)}
             >
@@ -98,6 +98,7 @@ export function PostMenu({
             </button>
           ) : (
             <button
+              className={styles.primary}
               disabled={busy}
               onClick={() =>
                 perform(async () => {
@@ -110,7 +111,7 @@ export function PostMenu({
             </button>
           )}
           {panel === "menu" && (
-            <button className={styles.remove} disabled={busy} onClick={() => show("confirm")}>
+            <button className={styles.danger} disabled={busy} onClick={() => show("confirm")}>
               {t(note.mine ? "remove" : "block")}
             </button>
           )}
@@ -118,7 +119,7 @@ export function PostMenu({
             {t("cancel")}
           </button>
           {panel === "confirm" && (
-            <button className={styles.remove} disabled={busy} onClick={confirm}>
+            <button className={styles.danger} disabled={busy} onClick={confirm}>
               {t(note.mine ? "remove" : "block")}
             </button>
           )}

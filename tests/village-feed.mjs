@@ -299,11 +299,27 @@ try {
   await btn("더보기").tap();
   await btn("작성자 차단").waitFor();
   await btn("이 글 숨기기").waitFor();
-  assert.equal(await textColor(btn("이 글 숨기기")), "rgb(0, 0, 0)");
+  assert.equal(await textColor(btn("이 글 숨기기")), "rgb(32, 61, 51)");
+  assert.equal(await textColor(btn("작성자 차단")), "rgb(152, 61, 53)");
+  assert.equal(await textColor(btn("취소")), "rgb(57, 54, 49)");
   assert.equal(await btn(/수정|삭제|신고/).count(), 0);
+  for (const width of [320, 375, 390, 430, 744]) {
+    await page.setViewportSize({ width, height: 844 });
+    await checkActionRow(first, ["이 글 숨기기", "작성자 차단", "취소"]);
+    assert(await first.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (process.env.VILLAGE_SHOTS) {
+    await first.screenshot({ path: process.env.VILLAGE_SHOTS + "/reader-actions.png" });
+  }
   await btn("작성자 차단").tap();
   await first.getByText(/차단을 해제할 수 없어요/).waitFor();
+  await checkActionRow(first, ["취소", "작성자 차단"]);
+  if (process.env.VILLAGE_SHOTS) {
+    await first.screenshot({ path: process.env.VILLAGE_SHOTS + "/reader-confirm.png" });
+  }
   await btn("취소").tap();
+  assert.equal(await btn("더보기").getAttribute("aria-expanded"), "false");
   assert.deepEqual(calls, ["session", "heart", "heart"]);
   const reason = page.locator("main textarea");
   const publish = page.getByRole("button", { name: "게시하기" });

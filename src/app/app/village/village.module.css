@@ -350,15 +350,6 @@
   justify-content: center;
   letter-spacing: 2px;
 }
-.options {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 3px;
-  padding-block: 10px;
-  border-block: 1px solid var(--blue-line);
-}
 .rules summary {
   cursor: pointer;
   color: #000;
@@ -374,8 +365,7 @@
 .rules[open] summary::before {
   content: "−";
 }
-.rules p,
-.options p {
+.rules p {
   font: 400 var(--label)/1.5 var(--hand);
   margin: 8px 0;
 }
@@ -942,32 +932,37 @@
 .edition .options {
   grid-column:1/-1;
   margin-top:12px;
-  padding:4px 0;
 }
-.edition .options button, .feed .reactions button {
+.feed .reactions button {
   font-size:16px;
 }
-/* Use the app's editor paper and graphite frame for the author's actions. */
-.options[data-owner] {
-  flex-flow: row wrap;
+/* Keep each set of actions in one row, below any confirmation text. */
+.options {
+  width: 100%;
+  display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding-block: 10px 0;
-  border-bottom: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--blue-line);
 }
-.options[data-owner] p {
+.options[data-confirm] {
+  flex-wrap: wrap;
+}
+.options p {
   flex-basis: 100%;
+  font: 400 var(--label)/1.5 var(--hand);
   margin: 0;
 }
-.options[data-owner] button {
+.menu .options button {
   position: relative;
   justify-content: center;
   min-width: 60px;
+  text-wrap: balance;
   padding: 8px 10px;
   color: #393631;
   font: 400 15px/22px var(--hand);
 }
-.options[data-owner] button::before {
+.menu .options button::before {
   --border-image: url("./button-border.webp");
   content: "";
   position: absolute;
@@ -979,27 +974,27 @@
 }
 /* Preserve the native frame's 18px corners on short labels in the WebView. */
 @supports (-webkit-mask-box-image: none) {
-  .options[data-owner] button::before {
+  .menu .options button::before {
     mask: none;
     -webkit-mask-box-image: var(--border-image) 18 / 4px stretch;
   }
 }
-.options[data-owner] .edit,
-.options[data-owner] .remove {
+.menu .options .primary,
+.menu .options .danger {
   background-image: url("../../../assets/daylight/clean-paper.webp");
   background-size: cover;
   background-blend-mode: multiply;
 }
-.options[data-owner] .edit {
+.menu .options .primary {
   --frame: #29483e;
   background-color: #d2eddf;
   color: #203d33;
 }
-.options[data-owner] .remove {
+.menu .options .danger {
   background-color: #f9e7e2;
   color: #983d35;
 }
-.options[data-owner] button:enabled:active {
+.menu .options button:enabled:active {
   opacity: .7;
 }
 .reactions {
@@ -1034,6 +1029,7 @@
 .feed .placeholder > .line { height:36px; margin-bottom:36px; border-radius:12px; }
 @media(max-width:360px) {
   .edition { column-gap:10px; }
+  .menu .options button { padding-inline:6px; }
   .metadata .storePreview span { font-size:13px; padding-inline:5px; }
   .reactions { gap:0 7px; font-size:15px; }
 }
