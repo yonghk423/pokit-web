@@ -7,7 +7,7 @@ import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css"
 import styles from "./village.module.css";
 import { FeedCard, VillageCover } from "./feed-card";
 import { Rules, SafetyMenu, SafetySettings, Contact } from "./safety";
-import { Visit, key, storeId, type Draft } from "./visit";
+import { Visit, key, storeId } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
 import { VillageStreet } from "./village-street";
@@ -35,7 +35,7 @@ function Card({
   note,
   children,
 }: {
-  note: Pick<Note, "nickname" | "reason" | "entry"> & Partial<Note>;
+  note: Note;
   children?: React.ReactNode;
 }) {
   const { book, source } = note.entry;
@@ -54,7 +54,7 @@ function Card({
         )}
       </small>
       <div className={styles.row}>
-        <VillageCover entry={note.entry} placement={note.id ? "paper" : "editor"} />
+        <VillageCover entry={note.entry} placement="paper" />
         <div>
           <b dir="auto">{book.title}</b>
           <small dir="auto">{book.author}</small>
@@ -68,9 +68,10 @@ function Card({
 type Editor = {
   entry: Entry;
   note?: Note;
-  draft: Draft;
-  backup?: Draft;
-  preview?: boolean;
+  reason: string;
+  nickname: string;
+  key: string;
+  pending?: boolean;
   direct?: boolean;
 };
 function suggest(label: string) {
@@ -112,14 +113,9 @@ export default function Village() {
   const [editor, setEditor] = useState<Editor>();
   const [consent, setConsent] = useState(false);
   const [notice, setNotice] = useState<Word>();
-  const [cached, setCached] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const scroll = useRef(0);
-  const timer = useRef<number | undefined>(undefined);
-  const dirty = useRef(false);
-  const [changed, setChanged] = useState(false);
-  const pendingDraft = useRef<Promise<unknown> | undefined>(undefined);
   const app = status === "ready" && visit.app;
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -137,11 +133,7 @@ export default function Village() {
         setMode("off");
         setPosts([]);
         setMore(false);
-        if (editor) {
-          if (dirty.current)
-            await persist(editor).catch(() => setNotice("storage"));
-          exit();
-        }
+        if (editor) exit();
       }
       if (code === "readOnly") setMode("read_only");
       if (code === "restricted") setRestricted(true);
@@ -150,18 +142,6 @@ export default function Village() {
       lock.current = false;
       setBusy(false);
     }
-  }
-  function persist(e: Editor) {
-    clearTimeout(timer.current);
-    const job = visit.draft(storeId(e.entry), "write", e.draft);
-    pendingDraft.current = job;
-    return job.then(() => {
-      if (job === pendingDraft.current) {
-        dirty.current = false;
-        setChanged(false);
-        setCached(true);
-      }
-    });
   }
   async function list(own: boolean, append = false) {
     setFetching(append ? "append" : "replace");
@@ -196,56 +176,17 @@ export default function Village() {
     if (note?.moderated) throw Error("moderated");
     if (visit.has("editing"))
       visit.post("editing", { open: true, edition, postId: note?.id });
-    let backup: Draft | undefined;
-    try {
-      backup = await visit.draft(edition, "read");
-    } catch {
-      if (visit.has("editing")) visit.post("editing", { open: false });
-      throw Error("storage");
-    }
-    if (backup?.pending) {
-      const result = await visit
-        .run("status", {
-          operation: backup.postId ? "edit" : "publish",
-          key: backup.key,
-        })
-        .catch(() => undefined);
-      if (result?.posts?.[0]) {
-        merge(result.posts[0]);
-        setProfile(result.posts[0].nickname);
-        try {
-          await visit.draft(edition, "clear");
-        } catch {
-          setNotice("storage");
-        }
-        if (visit.has("editing")) visit.post("editing", { open: false });
-        return;
-      }
-    }
-    if (
-      backup &&
-      (backup.postId !== note?.id || backup.version !== note?.version)
-    )
-      setNotice("conflict");
-    else if (note && !existing) setNotice("duplicate");
+    if (note && !existing) setNotice("duplicate");
     scroll.current = window.scrollY;
     window.scrollTo(0, 0);
     setConsent(false);
-    setCached(false);
-    dirty.current = false;
-    setChanged(false);
     setEditor({
       entry: note?.entry ?? entry,
       note,
       direct,
-      backup,
-      draft: {
-        nickname: name || suggest(t("reader")),
-        reason: note?.reason ?? "",
-        key: key(),
-        postId: note?.id,
-        version: note?.version,
-      },
+      nickname: name || suggest(t("reader")),
+      reason: note?.reason ?? "",
+      key: key(),
     });
   }
   function merge(row: Note) {
@@ -256,75 +197,47 @@ export default function Village() {
     );
   }
   function exit(direct?: boolean) {
-    clearTimeout(timer.current);
-    pendingDraft.current = undefined;
-    dirty.current = false;
-    setChanged(false);
     setEditor(undefined);
-    setCached(false);
     setConsent(false);
     if (visit.has("editing")) visit.post("editing", { open: false });
     requestAnimationFrame(() => window.scrollTo(0, scroll.current));
     if (direct) visit.post("close");
   }
-  async function close(discard: boolean) {
-    if (!editor) return;
-    clearTimeout(timer.current);
-    if (discard) await visit.draft(storeId(editor.entry), "clear");
-    else if (dirty.current) await persist(editor);
-    exit(editor.direct);
-  }
-  function update(patch: Partial<Draft>) {
-    if (!editor) return;
-    const next = {
-      ...editor,
-      draft: { ...editor.draft, ...patch, key: key(), pending: false },
-    };
-    setEditor(next);
+  function cancel() {
     setNotice(undefined);
-    pendingDraft.current = undefined;
-    dirty.current = true;
-    setChanged(true);
-    setCached(false);
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      void persist(next).catch(() => setNotice("storage"));
-    }, 1000);
+    exit(editor?.direct);
   }
-  async function finish(row: Note) {
-    if (!editor) return;
+  function update(patch: Partial<Pick<Editor, "nickname" | "reason">>) {
+    if (!editor || editor.pending || lock.current) return;
+    setEditor({ ...editor, ...patch, key: key() });
+    setNotice(undefined);
+  }
+  function finish(row: Note) {
     merge(row);
     setProfile(row.nickname);
-    try {
-      await visit.draft(storeId(editor.entry), "clear");
-    } catch {
-      setNotice("storage");
-    }
-    if (!editor.note) scroll.current = 0;
+    if (!editor?.note) scroll.current = 0;
     exit();
   }
   async function submit() {
     if (!editor) return;
-    const { note, entry, draft } = editor;
+    const { note, entry } = editor;
     const action = note ? "edit" : "publish";
-    if (draft.pending) {
+    if (editor.pending) {
       const response = await visit.run("status", {
         operation: action,
-        key: draft.key,
+        key: editor.key,
       });
       if (!response.pending) {
-        await finish(response.posts[0]);
+        finish(response.posts[0]);
         return;
       }
-      setEditor({ ...editor, draft: { ...draft, pending: false } });
+      setEditor({ ...editor, pending: false });
       return;
     }
-    const pending = { ...editor, draft: { ...draft, pending: true } };
-    await persist(pending);
     try {
       const result = await visit.run(action, {
-        key: draft.key,
-        reason: clean(draft.reason),
+        key: editor.key,
+        reason: clean(editor.reason),
         ...(note
           ? { version: note.version, id: note.id }
           : {
@@ -335,16 +248,15 @@ export default function Village() {
               locale,
               consent,
               consentVersion: 1,
-              nickname: clean(draft.nickname),
+              nickname: clean(editor.nickname),
             }),
       });
-      await finish(result.posts[0]);
+      finish(result.posts[0]);
     } catch (e) {
       if (message(e) === "failed") {
-        setEditor(pending);
+        setEditor({ ...editor, pending: true });
         throw Error("uncertain");
       }
-      await persist(editor);
       throw e;
     }
   }
@@ -371,13 +283,8 @@ export default function Village() {
     }));
     if (result !== "added" && result !== "exists") throw Error("failed");
   }
-  function flush() {
-    if (editor && dirty.current && !editor.backup)
-      void persist(editor).catch(() => setNotice("storage"));
-  }
   const nativeEvent = useEffectEvent(
     (event: string, id: string, p: { selection?: Entry; month?: string }) => {
-      if (event === "pause") flush();
       if (event === "resume") {
         if (p.month) setMonth(p.month);
         if (p.selection && !locked && !nameLimited) {
@@ -388,15 +295,12 @@ export default function Village() {
       if (event === "back") {
         const handled = !!editor;
         visit.post("backResult", { result: handled ? "handled" : "close" }, id);
-        if (handled && !lock.current) void perform(() => close(false));
+        if (handled && !lock.current) cancel();
       }
     },
   );
-  const onPause = useEffectEvent(() => {
-    if (document.visibilityState === "hidden") flush();
-  });
   useEffect(() => {
-    const dispose = visit.connect(
+    return visit.connect(
       (native, lang) => {
         setSurface(native ? (lang ? "app" : "connecting") : "web");
         if (lang) setLocale(initialLanguage(native, lang));
@@ -413,20 +317,13 @@ export default function Village() {
       () => setStatus("offline"),
       (event, id, p) => nativeEvent(event, id, p),
     );
-    const pause = () => onPause();
-    document.addEventListener("visibilitychange", pause);
-    return () => {
-      dispose();
-      clearTimeout(timer.current);
-      document.removeEventListener("visibilitychange", pause);
-    };
   }, [visit]);
   const displayedPosts = fetching === "replace" ? [] : posts;
-  const draft = editor?.draft;
-  const valid =
-    draft &&
-    validText(clean(draft.nickname), true) &&
-    validText(clean(draft.reason));
+  const validReason = !!editor && validText(clean(editor.reason));
+  const valid = validReason && validText(clean(editor.nickname), true);
+  const canSubmit = app && !busy && (
+    editor?.pending || (valid && !locked && !nameLimited && (!!profile || consent))
+  );
   const name = rename === undefined ? "" : clean(rename);
   const naming = app && !locked && !nameLimited && !editor && (!profile || rename !== undefined);
   const nameValid = validText(name, true);
@@ -451,7 +348,7 @@ export default function Village() {
   );
   return (
     <main
-      className={[paper.library, styles.page, reader && styles.reader].filter(Boolean).join(" ")}
+      className={[paper.library, styles.page, reader && styles.reader, editor && styles.composing].filter(Boolean).join(" ")}
       aria-busy={status === "waiting" || !!fetching}
       data-locale={locale}
       data-surface={surface}
@@ -473,11 +370,21 @@ export default function Village() {
           <span className={styles.line} />
         </div>
       )}
-      {showIdentity && (
+      {editor ? (
+        <div className={styles.editorBar}>
+          {profile && <span dir="auto">{profile}</span>}
+          {languagePicker}
+          <button type="button" aria-label={t("close")} disabled={busy} onClick={cancel}>
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M5 5 19 19M19 5 5 19" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+      ) : showIdentity && (
         <div className={styles.identity}>
           <span className={headingStyle} dir="auto">{profile}</span>
           {languagePicker}
-          {!locked && !nameLimited && !editor && (
+          {!locked && !nameLimited && (
             <button disabled={busy} onClick={() => {
               setRename(profile);
               window.scrollTo(0, 0);
@@ -491,10 +398,12 @@ export default function Village() {
           <span>BOOK VILLAGE</span>
         </div>
       )}
-      <div className={styles.masthead}>
-        <VillageStreet />
-        {!showIdentity && languagePicker}
-      </div>
+      {!editor && (
+        <div className={styles.masthead}>
+          <VillageStreet />
+          {!showIdentity && languagePicker}
+        </div>
+      )}
       {mode === "off" ? (
         <section className={paper.chartSheet}>
           <h2>{t("maintenance")}</h2>
@@ -614,36 +523,32 @@ export default function Village() {
                 </form>
               </section>
             )}
-            <header className={headerStyle}>
-              <h1 className={headingStyle}>
-                {t(
-                  editor
-                    ? editor.preview
-                      ? "preview"
-                      : editor.note
-                        ? "edit"
-                        : "recommend"
-                    : "feed",
+            {editor ? (
+              <h1 className="sr-only">{t(editor.note ? "edit" : "recommend")}</h1>
+            ) : (
+              <header className={headerStyle}>
+                <h1 className={headingStyle}>
+                  {t("feed")}
+                </h1>
+                {app && profile && rename === undefined && !locked && !nameLimited && (
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      perform(async () => {
+                        const response = await visit.ask("pick", "picked", {});
+                        if (response.result === "selected" && response.selection)
+                          await open(response.selection);
+                      })
+                    }
+                  >
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m16 4 1.4-1.4a2.85 2.85 0 0 1 4 4L8 20l-6 2 2-6L16 4Zm-2 2 4 4" />
+                    </svg>
+                    {t("recommend")}
+                  </button>
                 )}
-              </h1>
-              {app && profile && rename === undefined && !editor && !locked && !nameLimited && (
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    perform(async () => {
-                      const response = await visit.ask("pick", "picked", {});
-                      if (response.result === "selected" && response.selection)
-                        await open(response.selection);
-                    })
-                  }
-                >
-                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m16 4 1.4-1.4a2.85 2.85 0 0 1 4 4L8 20l-6 2 2-6L16 4Zm-2 2 4 4" />
-                  </svg>
-                  {t("recommend")}
-                </button>
-              )}
-            </header>
+              </header>
+            )}
             {(locked || nameLimited) && (
               <p role="status">
                 {t(mode === "read_only" ? "readOnly" : "restricted")}
@@ -663,203 +568,85 @@ export default function Village() {
                   : ""}
               </p>
             )}
-            {editor && draft ? (
-              <section className={paper.chartSheet}>
-                {editor.backup ? (
-                  <div className={styles.actions}>
-                    <h2 dir="auto">{editor.entry.book.title}</h2>
-                    <button
-                      disabled={busy}
-                      onClick={() => {
-                        const backup = editor.backup!;
-                        const same =
-                          backup.version === editor.note?.version &&
-                          backup.postId === editor.note?.id;
-                        const next = {
-                          ...editor,
-                          backup: undefined,
-                          draft: {
-                            ...editor.draft,
-                            reason: backup.reason,
-                            nickname: profile || backup.nickname,
-                            key: same ? backup.key : key(),
-                            pending: same && backup.pending,
-                          },
-                          preview: same && backup.pending,
-                        };
-                        setEditor(next);
-                        setCached(true);
-                      }}
-                    >
-                      {t("restore")}
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        perform(async () => {
-                          await visit.draft(storeId(editor.entry), "clear");
-                          setEditor({ ...editor, backup: undefined });
-                        })
-                      }
-                    >
-                      {t("discard")}
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() => perform(() => close(false))}
-                    >
-                      {t("cancel")}
-                    </button>
-                  </div>
-                ) : editor.preview ? (
-                  <>
-                    <Card
-                      note={{
-                        entry: editor.entry,
-                        nickname: clean(draft.nickname),
-                        reason: clean(draft.reason),
-                      }}
-                    />
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void perform(submit);
-                      }}
-                    >
-                      {!profile && !draft.pending && (
-                        <Rules visit={visit} t={t} />
-                      )}
-                      {!profile && !draft.pending && (
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={consent}
-                            onChange={(e) => setConsent(e.target.checked)}
-                          />{" "}
-                          {t("consent")} {t("rulesConsent")}
-                        </label>
-                      )}
-                      <div className={styles.actions}>
-                        {!draft.pending && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() =>
-                              setEditor({ ...editor, preview: false })
-                            }
-                          >
-                            ‹ {t("back")}
-                          </button>
-                        )}
-                        <button
-                          type="submit"
-                          disabled={
-                            busy ||
-                            (!draft.pending &&
-                              (locked || !valid || (!profile && !consent)))
-                          }
-                        >
-                          {t(
-                            draft.pending
-                              ? "verify"
-                              : editor.note
-                                ? "save"
-                                : "publish",
-                          )}
-                        </button>
-                        {draft.pending && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => perform(() => close(false))}
-                          >
-                            {t("done")}
-                          </button>
-                        )}
-                      </div>
-                    </form>
-                  </>
-                ) : (
-                  <>
-                    <div className={styles.selectedBook}>
-                      <VillageCover entry={editor.entry} placement="editor" />
-                      <div>
-                        <h2 dir="auto">{editor.entry.book.title}</h2>
-                        <small>
-                          {editor.entry.book.author && <><bdi>{editor.entry.book.author}</bdi> · </>}
-                          {editor.entry.source === "yes24" ? "YES24" : "Apple Books"}
-                        </small>
-                      </div>
-                    </div>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (valid) setEditor({ ...editor, preview: true });
-                      }}
-                    >
-                      {!profile ? (
-                        <>
-                          <label>
-                            {t("nick")}
-                            <input
-                              disabled={busy}
-                              value={draft.nickname}
-                              maxLength={96}
-                              onChange={(e) =>
-                                update({ nickname: e.target.value })
-                              }
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() =>
-                              update({ nickname: suggest(t("reader")) })
-                            }
-                          >
-                            {t("suggest")}
-                          </button>
-                        </>
-                      ) : (
-                        <p>{profile}</p>
-                      )}
+            {editor ? (
+              <section className={styles.composer}>
+                <div className={styles.selectedBook}>
+                  <VillageCover entry={editor.entry} placement="editor" />
+                  <h2 dir="auto">{editor.entry.book.title}</h2>
+                  {editor.entry.book.author && <p dir="auto">{editor.entry.book.author}</p>}
+                  <small>{editor.entry.source === "yes24" ? "YES24" : "Apple Books"}</small>
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (canSubmit) void perform(submit);
+                  }}
+                >
+                  {!profile && (
+                    <>
                       <label>
-                        {t("why")}
-                        <textarea
-                          disabled={busy}
-                          rows={3}
-                          maxLength={1024}
-                          value={draft.reason}
-                          onChange={(e) => update({ reason: e.target.value })}
+                        {t("nick")}
+                        <input
+                          disabled={busy || editor.pending}
+                          value={editor.nickname}
+                          maxLength={96}
+                          onChange={(e) => update({ nickname: e.target.value })}
                         />
                       </label>
-                      <small>
-                        {size(clean(draft.reason))} / 120{" "}
-                        {cached && t("cached")}
-                      </small>
-                      {draft.reason && !valid && <small>{t("invalid")}</small>}
-                      <button disabled={busy || !valid} type="submit">
-                        {t("preview")} ›
-                      </button>
-                    </form>
-                    <div className={styles.actions}>
                       <button
-                        disabled={busy}
-                        onClick={() => perform(() => close(false))}
+                        type="button"
+                        disabled={busy || editor.pending}
+                        onClick={() => update({ nickname: suggest(t("reader")) })}
                       >
-                        {t(cached || changed ? "keep" : "cancel")}
+                        {t("suggest")}
                       </button>
-                      {(cached || changed) && (
-                        <button
-                          disabled={busy}
-                          onClick={() => perform(() => close(true))}
-                        >
-                          {t("discard")}
-                        </button>
-                      )}
+                    </>
+                  )}
+                  <div className={styles.reviewPaper}>
+                    <div className={styles.reviewLabel}>
+                      <label htmlFor="village-reason" className={paper.marker}>{t("reasonTitle")}</label>
+                      <small id="village-limit">{size(clean(editor.reason))} / 120</small>
                     </div>
-                  </>
-                )}
+                    <textarea
+                      id="village-reason"
+                      aria-describedby="village-limit"
+                      aria-invalid={!!editor.reason && !validReason}
+                      placeholder={t("why")}
+                      disabled={busy || editor.pending}
+                      rows={5}
+                      maxLength={1024}
+                      value={editor.reason}
+                      onChange={(e) => update({ reason: e.target.value })}
+                    />
+                  </div>
+                  {editor.reason && !validReason && <small>{t("invalidReason")}</small>}
+                  {!profile && !editor.pending && (
+                    <>
+                      <Rules visit={visit} t={t} />
+                      <label>
+                        <input
+                          type="checkbox"
+                          disabled={busy}
+                          checked={consent}
+                          onChange={(e) => setConsent(e.target.checked)}
+                        />{" "}
+                        {t("consent")} {t("rulesConsent")}
+                      </label>
+                    </>
+                  )}
+                  <div className={styles.postActions}>
+                    <button type="button" disabled={busy} onClick={cancel}>
+                      <span className={paper.strip}>{t(editor.pending ? "done" : "cancel")}</span>
+                    </button>
+                    <button type="submit" disabled={!canSubmit}>
+                      <span className={paper.strip + " " + paper.save}>
+                        <span className={paper.marker}>
+                          {t(editor.pending ? "verify" : editor.note ? "save" : "publish")}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </form>
               </section>
             ) : (
               <>

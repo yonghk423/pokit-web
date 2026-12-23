@@ -171,12 +171,6 @@
 .page article:nth-child(even) .cover {
   background: linear-gradient(140deg, #ffe5c7, #e6ad90);
 }
-.selectedBook {
-  display: grid;
-  grid-template-columns: clamp(54px, 16vw, 72px) minmax(0, 1fr);
-  align-items: center;
-  gap: 15px;
-}
 .paperCover {
   position: relative;
   display: grid;
@@ -1004,3 +998,134 @@
   .metadata > span { font-size:13px; padding-inline:5px; }
   .reactions { gap:0 7px; font-size:15px; }
 }
+
+/* Village uses the Library's book detail and review paper only while composing. */
+.page.composing {
+  background: #f7f6f4;
+  color: #2f2923;
+  border-radius: 36px 36px 0 0;
+  padding: 0 24px calc(16px + env(safe-area-inset-bottom));
+}
+.editorBar {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  gap: 4px;
+}
+.editorBar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editorBar .language { gap: 4px; }
+.page .editorBar button {
+  width: 46px;
+  height: 52px;
+  margin-left: auto;
+  flex-shrink: 0;
+  justify-content: center;
+  color: inherit;
+}
+.page .composer {
+  padding: 6px 0 0;
+}
+.selectedBook {
+  text-align: center;
+  margin-bottom: -12px;
+}
+.selectedBook > div {
+  width: min(42%, 176px);
+  aspect-ratio: .69;
+  margin: 0 auto 8px;
+  padding: 0;
+  transform: none;
+  border-radius: 4px;
+  background: #e4e2dd;
+  box-shadow: 2px 4px 10px rgb(52 52 52 / 16%);
+  overflow: hidden;
+}
+.selectedBook picture {
+  inset: 0 3px 6px 0;
+  background: #f1efeb;
+  box-shadow: 1px 3px 0 #eceae5;
+}
+.selectedBook picture::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: rgb(30 30 30 / 12%);
+  border-right: 1px solid rgb(255 255 255 / 27%);
+}
+.selectedBook img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  box-shadow: none;
+}
+.page .selectedBook h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 31px;
+}
+.selectedBook p {
+  font-size: 16px;
+  margin: 2px 0 0;
+}
+.page .selectedBook small {
+  color: inherit;
+  font-size: 14px;
+  line-height: 44px;
+}
+.page .composer form { margin: 0; }
+.reviewPaper {
+  background: var(--paper) center / 100% 100% no-repeat;
+  margin-inline: -12px;
+  padding: 42px 28px 22px;
+}
+.reviewLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px 14px;
+}
+.page .reviewLabel label {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+.reviewLabel small { white-space: nowrap; }
+.page .reviewPaper textarea {
+  --pitch: 28px;
+  padding: 0 2px 0 26px;
+  color: #2f2923;
+  font: 400 17px/var(--pitch) var(--hand);
+  background:
+    linear-gradient(rgb(195 101 87 / 33%) 0 0) 14px 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 27px, rgb(85 120 146 / 42%) 27px var(--pitch)) local;
+  border-radius: 0;
+  resize: none;
+  min-height: calc(5 * var(--pitch));
+  scroll-margin-block: 32px;
+}
+.reviewPaper textarea::placeholder { color: rgb(36 32 29 / 58%); }
+.reviewPaper textarea:focus-visible { outline: 1px solid #23857c; }
+.postActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.page .postActions button {
+  margin: 0;
+  padding: 0;
+  background: none;
+  min-width: 0;
+}
+.page .postActions button > span {
+  padding: 4px 20px;
+  min-height: 36px;
+  font-size: 16px;
+}
+.postActions button:active { opacity: .7; }
