@@ -603,9 +603,7 @@ export default function Village() {
                   >
                     {profile ? <span className={paper.marker}>{t("save")}</span> : (
                       <>
-                        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                          <path d="M12 6C9.3 4 5 3.3 1.8 4.8L2 20q5-2.1 10 .5 5.5-2.8 10-.5l.1-15.3Q17 3 12 6v14.5" />
-                        </svg>
+                        <span aria-hidden="true" className={styles.bookCrate} />
                         {t("enterVillage")}
                       </>
                     )}
@@ -895,10 +893,7 @@ export default function Village() {
                   {!fetching && !posts.length && (
                     <p className={styles.empty}>
                       {app && (
-                        <svg aria-hidden="true" width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M16 9c-3-2.5-8-3-13-2v17c5-1 10-.5 13 2 3-2.5 8-3 13-2V7c-5-1-10-.5-13 2Zm0 0v17" />
-                          <path d="M7 12q2.5-.3 5 .6M7 16q2.5-.3 5 .6M20 12.6q2.5-.9 5-.6" />
-                        </svg>
+                        <span aria-hidden="true" className={styles.bookCrate} />
                       )}
                       {t("empty")}
                     </p>

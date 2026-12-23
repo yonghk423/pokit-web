@@ -673,13 +673,12 @@
   color: #2f2923;
 }
 .reader .naming form > button[type="submit"]:last-child {
+  width: fit-content;
+  margin-inline: auto;
+  padding-inline: 14px;
+  justify-content: center;
+  gap: 6px;
   background-color: var(--mint);
-}
-.reader .naming form > button[type="submit"]:last-child::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 14px;
-  border-left: 1px solid var(--margin);
 }
 .reader .naming form > button[type="submit"]:not(:last-child) {
   background-color: #393734;
@@ -776,8 +775,15 @@
   padding: 44px 0;
   font-size: 17px;
 }
-.feed .empty svg {
-  color: #a4a6ad;
+.bookCrate {
+  display: block;
+  flex: none;
+  width: 108px;
+  aspect-ratio: 171 / 122;
+  background: url("./book-crate.webp") center / contain no-repeat;
+}
+.naming .bookCrate {
+  width: 30px;
 }
 
 /* Load both pencil states together so the first tap only moves the artwork. */

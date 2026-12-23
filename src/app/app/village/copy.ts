@@ -6,7 +6,7 @@ const words = {
   welcomeName: ["마을에서 어떤 이름으로 불릴까요?", "Choose a name your neighbors will see", "村のみんなに表示する名前を決めてください", "請取一個讓村裡的朋友看見的名字"],
   nameHint: ["이웃에게 보일 닉네임을 2~10자로 지어주세요.", "Nickname, 2–10 characters", "ニックネーム（2〜10文字）", "暱稱（2 至 10 個字）"],
   nameUnavailable: ["이 닉네임은 사용할 수 없어요.", "This nickname can’t be used.", "この名前は使えません。", "這個暱稱無法使用。"],
-  enterVillage: ["이 이름으로 시작하기", "Use this name", "この名前で始める", "使用這個名字"],
+  enterVillage: ["확인", "OK", "確認", "確認"],
 
   language: ["언어 변경", "Change language", "言語を変更", "切換語言"],
   loading: ["추천을 불러오는 중", "Loading picks", "おすすめを読み込み中", "正在載入推薦"],
