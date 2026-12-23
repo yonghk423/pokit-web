@@ -10,7 +10,7 @@ import { Rules, SafetyMenu, SafetySettings, Contact } from "./safety";
 import { Visit, key, storeId, type Draft } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
-import { size, clean, validText } from "./validation";
+import { size, clean, validText, initial } from "./validation";
 import { type Entry, type Note } from "./types";
 
 function LoadingCard() {
@@ -429,9 +429,12 @@ export default function Village() {
     validText(clean(draft.nickname), true) &&
     validText(clean(draft.reason));
   const name = rename === undefined ? "" : clean(rename);
+  const reader = !editor && (surface === "app" || surface === "connecting");
+  const headingStyle = reader ? undefined : paper.marker;
+  const headerStyle = reader ? styles.readerHeader : paper.searchSlip;
   return (
     <main
-      className={paper.library + " " + styles.page}
+      className={[paper.library, styles.page, reader && styles.reader].filter(Boolean).join(" ")}
       aria-busy={status === "waiting" || !!fetching}
       data-locale={locale}
       aria-label="Village"
@@ -454,7 +457,7 @@ export default function Village() {
       )}
       {app && profile && mode !== "off" && (
         <div className={styles.identity}>
-          <span className={paper.marker} dir="auto">{profile}</span>
+          <span className={headingStyle} dir="auto">{profile}</span>
           {!locked && !nameLimited && !editor && (
             <button disabled={busy} onClick={() => {
               setRename(profile);
@@ -499,9 +502,9 @@ export default function Village() {
         <button onClick={() => location.reload()}>{t("retry")}</button>
       ) : status === "waiting" ? (
         <>
-          <header className={paper.searchSlip}>
+          <header className={headerStyle}>
             {surface === "web" || surface === "app" ? (
-              <h1 className={paper.marker}>{t("feed")}</h1>
+              <h1 className={headingStyle}>{t("feed")}</h1>
             ) : (
               <span className={styles.line} aria-hidden />
             )}
@@ -527,7 +530,7 @@ export default function Village() {
         status === "ready" && (
           <>
             {app && !locked && !nameLimited && !editor && (!profile || rename !== undefined) && (
-              <section className={paper.chartSheet + " " + styles.naming}>
+              <section className={styles.naming}>
                 <h2>{t(profile ? "rename" : "welcomeName")}</h2>
                 <form onSubmit={e => {
                   e.preventDefault();
@@ -549,9 +552,24 @@ export default function Village() {
                 }}>
                   <label htmlFor="village-name">{t("nameHint")}</label>
                   <div className={styles.nameLine}>
+                    <span className={styles.initial} aria-hidden="true">
+                      {name ? initial(name) : (
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                          <circle cx="12" cy="8" r="4" />
+                          <path d="M4.5 21a7.5 6.5 0 0 1 15 0" />
+                        </svg>
+                      )}
+                    </span>
                     <input id="village-name" placeholder={t("namePlaceholder")} disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
                       onChange={e=>setRename(e.target.value)} />
-                    {!profile && <button type="button" disabled={busy} onClick={()=>setRename(suggest(t("reader")))}>↻ {t("nameSuggestion")}</button>}
+                    {!profile && (
+                      <button type="button" disabled={busy} onClick={() => setRename(suggest(t("reader")))}>
+                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M20 10a8.5 8.5 0 1 0-.4 6M20 4v6h-6" />
+                        </svg>
+                        {t("nameSuggestion")}
+                      </button>
+                    )}
                   </div>
                   {name && !validText(name,true) && <small>{t("invalid")}</small>}
                   {profile ? <small>{t("names")}</small> : (
@@ -568,8 +586,8 @@ export default function Village() {
                 </form>
               </section>
             )}
-            <header className={paper.searchSlip}>
-              <h1 className={paper.marker}>
+            <header className={headerStyle}>
+              <h1 className={headingStyle}>
                 {t(
                   editor
                     ? editor.preview
@@ -591,7 +609,10 @@ export default function Village() {
                     })
                   }
                 >
-                  ✎ {t("recommend")}
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m16 4 1.4-1.4a2.85 2.85 0 0 1 4 4L8 20l-6 2 2-6L16 4Zm-2 2 4 4" />
+                  </svg>
+                  {t("recommend")}
                 </button>
               )}
             </header>
@@ -844,7 +865,15 @@ export default function Village() {
                     </>
                   )}
                   {!fetching && !posts.length && (
-                    <p className={styles.empty}>{t("empty")}</p>
+                    <p className={styles.empty}>
+                      {app && (
+                        <svg aria-hidden="true" width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M16 9c-3-2.5-8-3-13-2v17c5-1 10-.5 13 2 3-2.5 8-3 13-2V7c-5-1-10-.5-13 2Zm0 0v17" />
+                          <path d="M7 12q2.5-.3 5 .6M7 16q2.5-.3 5 .6M20 12.6q2.5-.9 5-.6" />
+                        </svg>
+                      )}
+                      {t("empty")}
+                    </p>
                   )}
                   {displayedPosts.map((note) => {
                     if (!app) {

@@ -497,33 +497,249 @@
 }
 .identity span { min-width: 0; }
 .identity button { flex-shrink: 0; }
-.page .naming { margin-bottom: 16px; }
-.page .naming h2 { text-wrap: balance; }
-.page .naming form button[type="button"] { margin-inline-start: 8px; }
-
-:global(html body):has(.page),
-:global(html body):has(.page) > header {
-  --color-paper: #faf7ef;
-  --grain: linear-gradient(#faf7efdc, #faf7efdc),
-    url("../../../assets/daylight/clean-paper.webp") center top / 448px 448px var(--color-paper);
+/* Keep the cream masthead; only the app's reading surface transitions to white. */
+.page.reader {
+  --reader-ink: #19191b;
+  --reader-muted: #696970;
+  --reader-line: #ededf0;
+  --reader-soft: #f5f5f7;
+  --reader-green: #325e53;
+  --blue-line: var(--reader-line);
+  background: linear-gradient(transparent, white 175px);
+  color: var(--reader-ink);
+  font:
+    400 15px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.015em;
 }
-.page .naming { padding: 42px 23px 26px; }
-.page .naming h2 { font-size: clamp(18px,5.5vw,22px); margin: 0; }
-.page .naming form { font: 14px/1.5 system-ui,sans-serif; }
-.page .naming form label { margin: 5px 0; font: inherit; }
-.nameLine { display:flex; align-items:center; border-bottom:1px solid #8e9689; }
-.page .nameLine input:not([type="checkbox"]) { flex:1; min-width:0; background:none; min-height:44px; }
-.page .nameLine button { background:none; margin-top:0; font:inherit; min-height:44px; }
-.page .naming summary { min-height:44px; display:flex; align-items:center; font:inherit; gap:5px; }
-.page .naming form .agreement {
+.reader button {
+  touch-action: manipulation;
+}
+.reader .identity {
+  margin: 0 -14px 8px;
+  padding-inline: 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.reader .identity button {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--reader-muted);
+}
+.reader .naming {
+  padding: 7px 4px 20px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--reader-line);
+}
+.reader .naming h2,
+.reader .readerHeader h1 {
+  margin: 0;
+  font:
+    700 clamp(18px, 5vw, 21px)/1.35 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.reader .naming form {
+  margin: 0;
+}
+.reader .naming form label {
+  font:
+    400 14px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  color: var(--reader-muted);
+  margin: 5px 0 14px;
+}
+.nameLine {
+  display: flex;
+  align-items: center;
+  background: var(--reader-soft);
+  border-radius: 13px;
+  min-height: 52px;
+  padding: 0 6px 0 10px;
+}
+.nameLine:focus-within {
+  box-shadow: inset 0 0 0 1.5px #83b7a9;
+}
+.nameLine .initial {
+  flex-basis: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+.reader .nameLine input:not([type="checkbox"]) {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  padding: 0 9px;
+  font:
+    400 16px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  min-height: 46px;
+  outline: none;
+}
+.reader .nameLine button {
+  flex: none;
+  gap: 4px;
+  margin: 0;
+  padding: 0 7px;
+  background: none;
+  color: var(--reader-green);
+  font-size: 13px;
+  font-weight: 600;
+}
+.reader .naming summary {
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--reader-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.reader .naming summary::-webkit-details-marker {
+  display: none;
+}
+.reader .naming summary::before {
+  content: none;
+}
+.reader .naming summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: translateY(-2px) rotate(45deg);
+}
+.reader .naming details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.reader .naming details[open] {
+  border-bottom: 1px solid var(--reader-line);
+}
+.reader .naming details p {
+  font-size: 14px;
+  color: #44444a;
+}
+.reader .naming details button {
+  font-size: 14px;
+  background: none;
+  margin: 0;
+}
+.reader .naming form .agreement {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: 46px;
   margin: 0;
+  color: var(--reader-ink);
   touch-action: manipulation;
 }
+.agreement:has(input:focus-visible) {
+  outline: 2px solid var(--reader-green);
+}
+.reader .naming form button[type="submit"] {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  border-radius: 13px;
+  background: var(--mint);
+  color: #1f463d;
+  border: 1px solid #b9e3d9;
+  font-size: 16px;
+  font-weight: 600;
+}
+.reader .naming form button[type="submit"]:disabled {
+  background: #f1f2f4;
+  color: #777a82;
+  opacity: 1;
+  border-color: transparent;
+}
+.reader .naming form > button[type="button"] {
+  background: none;
+  justify-content: center;
+  width: 100%;
+  color: var(--reader-muted);
+  font-size: 14px;
+  margin: 0;
+}
+.reader .readerHeader {
+  margin: 0 3px;
+  padding: 0;
+  gap: 0 6px;
+  min-height: 44px;
+}
+.reader .readerHeader h1 {
+  font-size: clamp(17px, 4.85vw, 20px);
+}
+.reader .readerHeader button {
+  justify-content: center;
+  gap: 6px;
+  padding: 0 13px;
+  position: relative;
+  isolation: isolate;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--reader-green);
+}
+.reader .readerHeader button::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  z-index: -1;
+  border-radius: 18px;
+  background: var(--mint);
+}
+@media (max-width: 360px) {
+  .reader .readerHeader button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .reader .nameLine button {
+    padding-inline: 4px;
+  }
+}
+.reader nav {
+  margin: 0;
+  gap: 20px;
+  border-color: var(--reader-line);
+}
+.reader nav button {
+  font-size: 15px;
+  font-weight: 500;
+  padding: 0 4px;
+  border-bottom: 2px solid transparent;
+}
+.reader nav button[aria-current] {
+  color: var(--reader-ink);
+  border-color: currentColor;
+  font-weight: 650;
+}
+.reader nav button:not([aria-current]) {
+  color: var(--reader-muted);
+}
+.reader .navPreview {
+  height: 44px;
+}
+.feed .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  padding: 44px 0;
+  font-size: 14px;
+}
+.feed .empty svg {
+  color: #a4a6ad;
+}
+
 /* Load both pencil states together so the first tap only moves the artwork. */
 .agreement::before {
   content: "";
@@ -548,12 +764,6 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.agreement:has(input:focus-visible) { outline:2px solid var(--color-green); }
-.page .naming form button[type="submit"] {
-  width:100%; justify-content:center; min-height:48px; background:var(--mint); color:var(--color-ink);
-  border:1px solid #aac6bc; border-radius:12px; font:600 16px/1.4 system-ui,sans-serif;
-}
-
 /* Only the native reader's feed uses the full-width white surface. */
 .feed {
   margin: 0 -14px;
@@ -565,8 +775,7 @@
   --color-muted: #68686e;
   --blue-line: #ededee;
 }
-.page nav:has(+ .feed) { margin-bottom: 0; }
-.feed .empty { padding: 32px 0; margin: 0; }
+
 .feed button { touch-action: manipulation; }
 .feed .post {
   padding: 18px 0 0;
