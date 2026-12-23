@@ -334,8 +334,7 @@
   justify-content: center;
   letter-spacing: 2px;
 }
-.options,
-.safety {
+.options {
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -351,9 +350,6 @@
   background: #fff9;
   border-radius: 6px;
   font: 400 16px var(--hand);
-}
-.safety {
-  margin-block: 16px;
 }
 .rules summary {
   cursor: pointer;
@@ -371,13 +367,9 @@
   content: "−";
 }
 .rules p,
-.safety p,
 .options p {
   font: 400 var(--label)/1.5 var(--hand);
   margin: 8px 0;
-}
-.page .danger {
-  color: #9d3a32;
 }
 .page [role="status"] {
   color: var(--color-green);

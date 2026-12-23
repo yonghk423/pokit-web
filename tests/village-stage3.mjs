@@ -125,8 +125,8 @@ try {
     await click(row(b, qa), opts);
     await row(b, qa).getByText(block).waitFor();
     await click(b, me);
-    await b.getByText(privacy, { exact: true }).click();
-    await b.getByText(/pokit.app.help/).waitFor();
+    await b.locator('nav button[aria-current="page"]').filter({ hasText: me }).waitFor();
+    assert.equal(await b.getByText(privacy, { exact: true }).count(), 0);
     assert.ok(
       await b.evaluate(() => document.documentElement.scrollWidth <= 320),
     );
@@ -151,13 +151,10 @@ try {
   await act(c, "unblock", { blockId: blockList[0].id });
   assert.equal((await act(b, "blocks", {})).blocks.length, 1);
   await click(b, "내 추천");
-  await click(b, "차단한 독자");
-  if (process.env.VILLAGE_CAPTURE)
-    await b
-      .locator("main")
-      .screenshot({ path: process.env.VILLAGE_CAPTURE + "/blocks.png" });
-  await click(b, "차단 해제");
-  await b.getByText("차단한 독자가 없어요.").waitFor();
+  await b.locator('nav button[aria-current="page"]').filter({ hasText: "내 추천" }).waitFor();
+  assert.equal(await b.getByText("차단한 독자", { exact: true }).count(), 0);
+  await act(b, "unblock", { blockId: blockList[0].id });
+  assert.deepEqual((await act(b, "blocks", {})).blocks, []);
   await click(b, "전체");
   await row(b, qa).waitFor();
   for (const [title, kind, reason] of [
@@ -242,16 +239,9 @@ try {
   await act(b, "activity", { confirm: false }, 422);
   await click(b, "내 추천");
   await row(b, "어느 겨울밤에 펼쳐 보기 좋은 책이에요.").waitFor();
-  await click(b, "내 공개 활동 삭제");
-  if (process.env.VILLAGE_CAPTURE)
-    await b
-      .locator("main")
-      .screenshot({ path: process.env.VILLAGE_CAPTURE + "/activity.png" });
-  await click(b, "취소");
+  assert.equal(await b.getByText("내 공개 활동 삭제", { exact: true }).count(), 0);
   assert.ok((await pub(b)).some((n) => n.id === own.id));
-  await click(b, "내 공개 활동 삭제");
-  await click(b, "내 공개 활동 삭제");
-  await b.getByText(/공개 활동을 삭제했어요/).waitFor();
+  assert.equal((await act(b, "activity", { confirm: true })).erased, true);
   await act(b, "list", {}, 401);
   assert.ok(!(await pub(a)).some((n) => n.id === own.id));
   await b.reload();

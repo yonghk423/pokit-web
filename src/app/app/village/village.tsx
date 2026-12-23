@@ -6,7 +6,7 @@ import { DaylightLinks } from "@/components/daylight-links";
 import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
 import styles from "./village.module.css";
 import { FeedCard, VillageCover } from "./feed-card";
-import { Rules, SafetyMenu, SafetySettings, Contact } from "./safety";
+import { Rules, SafetyMenu, Contact } from "./safety";
 import { Visit, key, storeId } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
@@ -555,13 +555,7 @@ export default function Village() {
               </p>
             )}
             {notice && !nameRejected && notice !== "readOnly" && notice !== "restricted" && (
-              <p
-                role={
-                  notice === "reported" || notice === "erased"
-                    ? "status"
-                    : "alert"
-                }
-              >
+              <p role={notice === "reported" ? "status" : "alert"}>
                 {t(notice)}
                 {notice === "limited" && visit.retryAfter > 0
                   ? " (" + visit.retryAfter + "s)"
@@ -771,25 +765,6 @@ export default function Village() {
                   >
                     {t("more")}
                   </button>
-                )}
-                {app && mine && (
-                  <SafetySettings
-                    t={t}
-                    visit={visit}
-                    busy={busy}
-                    perform={perform}
-                    erased={() => {
-                      setPosts([]);
-                      setMore(false);
-                      setProfile("");
-                      setAgreed(false);
-                      queuedBook.current = undefined;
-                      setRename(undefined);
-                      setSaved({});
-                      setNotice("erased");
-                      window.scrollTo(0, 0);
-                    }}
-                  />
                 )}
                 {!app && (
                   <footer className={styles.invitation}>

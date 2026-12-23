@@ -20,9 +20,7 @@ type Result = {
   nameLimited?: boolean;
   restricted?: boolean;
   blocked?: string;
-  blocks?: { id: string; nickname?: string }[];
   retryAfter?: number;
-  erased?: boolean;
   posts: Note[];
   hasMore: boolean;
   nickname?: string;

@@ -271,6 +271,10 @@ async function feed(native) {
     assert.equal(await main.locator("article").count(), 0);
     release();
     await main.locator("article").waitFor();
+    assert.equal(await main.locator("nav [aria-current]").innerText(), "내 추천");
+    for (const label of ["이용 규칙과 개인정보", "차단한 독자", "내 공개 활동 삭제"]) {
+      assert.equal(await main.getByText(label, { exact: true }).count(), 0);
+    }
     await main.getByRole("button", { name: "닉네임 변경" }).click();
     const input = main.locator("#village-name");
     await input.fill("Daylight");

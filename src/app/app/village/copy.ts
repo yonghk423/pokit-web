@@ -22,10 +22,10 @@ const words = {
   hide: ["이 글 숨기기", "Hide this note", "この投稿を非表示", "隱藏這篇貼文"],
   block: ["작성자 차단", "Block reader", "投稿者をブロック", "封鎖作者"],
   blockAsk: [
-    "이 독자가 쓴 추천이 모두 숨겨져요. 내 추천에서 차단을 해제할 수 있어요.",
-    "All picks from this reader will be hidden. Unblock them in My picks.",
-    "この人の投稿をすべて非表示にします。自分の投稿から解除できます。",
-    "此作者的所有推薦都會隱藏，可在我的推薦中解除。",
+    "이 독자의 추천이 모두 숨겨져요. 앱에서는 차단을 해제할 수 없어요.",
+    "All picks from this reader will be hidden. You can’t unblock them in the app.",
+    "この読者の投稿はすべて非表示になります。アプリ内ではブロックを解除できません。",
+    "此讀者的所有推薦都會隱藏。封鎖後無法在 App 內解除。",
   ],
   reported: [
     "신고를 접수하고 이 글을 숨겼어요.",
@@ -55,19 +55,6 @@ const words = {
     "その他の違反",
     "其他違規行為",
   ],
-  blocks: [
-    "차단한 독자",
-    "Blocked readers",
-    "ブロック中の読者",
-    "已封鎖的讀者",
-  ],
-  noBlocks: [
-    "차단한 독자가 없어요.",
-    "No blocked readers.",
-    "ブロック中の読者はいません。",
-    "尚未封鎖任何讀者。",
-  ],
-  unblock: ["차단 해제", "Unblock", "解除", "解除封鎖"],
   anonymous: ["익명 독자", "Reader", "匿名の読者", "匿名讀者"],
   safety: [
     "이용 규칙과 개인정보",
@@ -92,24 +79,6 @@ const words = {
     "We keep reported content and reasons for 30 days, moderation logs for 90 days and usage limit records for 24 hours before cleanup. Reporter details stay private. We aim to review each report within 24 hours.",
     "安全のため通報内容と理由は30日、対応履歴は90日、利用制限の記録は24時間の保存後に削除します。通報者は非公開です。通報は24時間以内の初回確認を目指します。",
     "為維護安全，檢舉內容與原因保留 30 天、處理紀錄 90 天、用量紀錄 24 小時後清除。檢舉人資訊不公開。我們以在 24 小時內初步審查檢舉為目標。",
-  ],
-  erase: [
-    "내 공개 활동 삭제",
-    "Delete public activity",
-    "公開した活動を削除",
-    "刪除公開活動",
-  ],
-  eraseAsk: [
-    "닉네임, 추천과 공감이 영구 삭제돼요. 계정, 차단 설정, 서재와 일기는 남아요. 익명 계정 전체 삭제는 앱 설정에서 할 수 있어요.",
-    "Permanently delete your nickname, picks and likes. Your account, blocks, library and diary remain. To delete the anonymous account, use app settings.",
-    "名前、投稿、共感を完全に削除します。アカウント、ブロック設定、本棚、日記は残ります。匿名アカウントはアプリ設定で削除できます。",
-    "永久刪除暱稱、推薦和愛心。帳號、封鎖設定、書櫃及日記會保留。若要刪除匿名帳號，請前往 App 設定。",
-  ],
-  erased: [
-    "공개 활동을 삭제했어요.",
-    "Public activity deleted.",
-    "公開した活動を削除しました。",
-    "已刪除公開活動。",
   ],
   readOnly: [
     "지금은 읽기 전용이에요. 담기, 신고, 차단과 삭제는 가능해요.",
