@@ -445,6 +445,11 @@ export default function Village() {
           )}
         </div>
       )}
+      {status === "waiting" && (surface === "app" || surface === "connecting") && (
+        <div className={styles.identity} aria-hidden>
+          <span className={styles.line} />
+        </div>
+      )}
       {app && profile && mode !== "off" && (
         <div className={styles.identity}>
           <span className={paper.marker} dir="auto">{profile}</span>

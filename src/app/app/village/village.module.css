@@ -451,7 +451,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 44px;
+  min-height: 45px;
   padding-inline: 12px;
   background: var(--grain);
   border-bottom: 1px solid var(--blue-line);
