@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { appStoreUrl } from "@/config/site";
+import { AppStoreQr } from "@/components/app-store-qr";
 import { DaylightLinks } from "@/components/daylight-links";
 import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
 import styles from "./village.module.css";
@@ -991,7 +992,12 @@ export default function Village() {
                 {!app && (
                   <footer className={styles.invitation}>
                     <p>{t("invite")}</p>
-                    <a href={appStoreUrl(locale)}>{t("install")} ↗</a>
+                    <a className={styles.install} href={appStoreUrl(locale)}>
+                      {t("install")} ↗
+                    </a>
+                    <div className={styles.qr}>
+                      <AppStoreQr locale={locale} />
+                    </div>
                   </footer>
                 )}
               </>

@@ -90,7 +90,7 @@
   line-height: 1.35;
 }
 .page button,
-.invitation a,
+.install,
 .page > a {
   font: inherit;
   font-size: var(--label);
@@ -205,7 +205,7 @@
   accent-color: var(--color-green);
 }
 .page form button,
-.invitation a {
+.install {
   background: linear-gradient(
     transparent 63%,
     #a8c99d9c 63% 79%,
@@ -224,6 +224,11 @@
 }
 .empty {
   padding: 22px 0;
+}
+.qr {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
 }
 .invitation {
   padding: 20px 12px;

@@ -84,10 +84,12 @@ try {
   await page.goto(pageURL);
   await page.getByText(marker + " yes24", { exact: true }).waitFor();
   assert.equal(await page.locator("main button").count(), 0);
-  assert.match(
-    await page.locator("main a[href*=apple]").getAttribute("href"),
-    /id6762331629$/,
-  );
+  const invitation = page.locator("main footer");
+  const store = await invitation.locator(":scope > a").getAttribute("href");
+  assert.match(store, /id6762331629$/);
+  const qr = invitation.getByRole("link", { name: /QR/ });
+  assert.equal(await qr.getAttribute("href"), store);
+  await qr.locator("svg").waitFor();
   const rows = page.locator("article").filter({ hasText: marker });
   const publicNotes = await rows.locator("p").allTextContents();
   assert.equal(publicNotes.length, 2);
