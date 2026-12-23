@@ -9,6 +9,25 @@
   font-display: swap;
   unicode-range: U+AC00-D7A3;
 }
+/* HakgyoansimNalgaeR.ttf, subset to "DAYLIGHT BOOK VILLAGE" with OFL metadata. */
+@font-face {
+  font-family: "VillageTitle";
+  src: url("./village-title.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* Match the iOS Village safe area while keeping the library paper texture. */
+:global(html):has(.page) {
+  background-color: #faf7ef;
+}
+:global(html body):has(.page),
+:global(html body):has(.page) > header {
+  --color-paper: #faf7ef;
+  --grain: linear-gradient(#faf7efdc, #faf7efdc),
+    url("../../../assets/daylight/clean-paper.webp") center top / 448px 448px var(--color-paper);
+}
+
 .page {
   --font-yourday: "VillageUI", "VillageBooks";
   max-width: 548px;
@@ -23,11 +42,13 @@
   white-space: nowrap;
   gap: 8px;
   margin: 0 2px 4px;
-  font: 900 min(7.2vw, 28px)/34px var(--font-yourday), sans-serif;
-  color: var(--color-ink);
+  /* Store's single-face font uses the regular weight and 0.95 optical scale. */
+  font: 400 26.6px/32px "VillageTitle", var(--font-yourday), sans-serif;
+  font-synthesis: none;
+  color: #242321;
 }
 .villageTitle span:last-child {
-  font-size: min(5.15vw, 20px);
+  font-size: 19px;
 }
 .masthead {
   position: relative;

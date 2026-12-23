@@ -194,6 +194,29 @@ async function feed(native) {
     "추천을 불러오는 중",
   );
   await p.evaluate(() => document.fonts.ready);
+  if (native) {
+    const heading = main.locator('[role="heading"][aria-level="1"]');
+    const style = await heading.evaluate((el) => ({
+      paper: getComputedStyle(document.body).backgroundColor,
+      loaded: [...document.fonts].some(
+        (font) => font.family === "VillageTitle" && font.status === "loaded",
+      ),
+      titles: [...el.children].map((span) => {
+        const css = getComputedStyle(span);
+        return [span.textContent, css.fontSize, css.fontWeight];
+      }),
+      fits: el.scrollWidth <= el.clientWidth,
+    }));
+    assert.deepEqual(style, {
+      paper: "rgb(250, 247, 239)",
+      loaded: true,
+      titles: [
+        ["DAYLIGHT", "26.6px", "400"],
+        ["BOOK VILLAGE", "19px", "400"],
+      ],
+      fits: true,
+    });
+  }
   const y = (await main.locator("header").boundingBox()).y;
   await snap(p, native ? "app-loading" : "web-loading");
   release();
