@@ -36,6 +36,7 @@ try {
   for (const create of [true, false]) {
     if (!create) await page.getByRole("button", { name: "닉네임 변경" }).click();
     await field.fill("새봄");
+    assert(await field.evaluate((el) => el.previousElementSibling === null));
     if (create) await page.locator('form:has(#village-name) input[type=checkbox]').check();
     await submit.click();
     await error.waitFor();

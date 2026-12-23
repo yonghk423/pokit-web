@@ -173,10 +173,14 @@ try {
   await first.waitFor();
   assert.equal(await items.count(), 3);
   assert.equal(await first.locator("bdi").textContent(), "한서윤");
-  assert.equal(
-    await second.locator("span[aria-hidden=true]").first().textContent(),
-    "🧑‍🎨",
-  );
+  assert.equal(await second.locator("bdi").textContent(), posts[1].nickname);
+  for (const item of [first, second, own]) {
+    const name = item.locator("bdi");
+    const reason = item.locator(":scope > p");
+    assert.equal(await name.evaluate((el) => el.previousElementSibling === null), true);
+    assert.equal((await name.boundingBox()).x, (await reason.boundingBox()).x);
+    assert.equal((await item.locator("time").boundingBox()).x, (await reason.boundingBox()).x);
+  }
   assert.equal(await own.locator("bdi").textContent(), "익명 독자");
   assert.equal(
     await own.getByRole("button", { name: /공감|서재에 담기/ }).count(),

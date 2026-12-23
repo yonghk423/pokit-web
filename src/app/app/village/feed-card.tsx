@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-cover";
 import { translate, type Locale } from "./copy";
 import { type Entry, type Note } from "./types";
-import { initial } from "./validation";
 import styles from "./village.module.css";
 
 function timeLabel(iso: string, locale: Locale, now: number) {
@@ -94,15 +93,10 @@ export function FeedCard({
   return (
     <article className={styles.post}>
       <div className={styles.byline}>
-        <span className={styles.initial} aria-hidden="true">
-          {initial(nickname)}
-        </span>
-        <div>
-          <bdi>{nickname}</bdi>
-          <time dateTime={note.createdAt}>
-            {timeLabel(note.createdAt, locale, now)}
-          </time>
-        </div>
+        <bdi>{nickname}</bdi>
+        <time dateTime={note.createdAt}>
+          {timeLabel(note.createdAt, locale, now)}
+        </time>
       </div>
       <p className={styles.reason} dir="auto">
         {note.reason}

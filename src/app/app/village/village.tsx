@@ -11,7 +11,7 @@ import { Visit, key, storeId } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
 import { VillageStreet } from "./village-street";
-import { size, clean, validText, initial } from "./validation";
+import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
 
 function LoadingCard() {
@@ -477,14 +477,6 @@ export default function Village() {
                     </label>
                     <div className={styles.nameRules}>
                       <div className={styles.nameLine}>
-                        <span className={styles.initial} aria-hidden="true">
-                          {name ? initial(name) : (
-                            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M10 3.7C4.5 6.6 7.5 14 13 12c5.9-1.9 3.3-10.9-3.7-8M4 21q.2-7.8 8-7.1 7.6.1 7.8 7.4" />
-                              <path d="M8.9 5.9q1-1.8 4-1.5M6 19.2q.2-2.4 3-3.6" strokeWidth=".75" />
-                            </svg>
-                          )}
-                        </span>
                         <input id="village-name" placeholder={t("namePlaceholder")} disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
                           aria-invalid={nameRejected || (!!name && !nameValid)}
                           onChange={e=>changeName(e.target.value)} />

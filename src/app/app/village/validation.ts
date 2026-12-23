@@ -1,7 +1,4 @@
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-export function initial(s: string) {
-  return segmenter.segment(s).containing(0)?.segment ?? "";
-}
 export function size(s: string) {
   return Array.from(segmenter.segment(s)).length;
 }
