@@ -2,6 +2,7 @@ import type { Locale } from "@/i18n/config";
 import type { LibraryBook } from "@/lib/library-shelves";
 
 type ITunesEbookResult = {
+  kind?: string;
   trackId?: number;
   trackName?: string;
   artistName?: string;
@@ -375,32 +376,40 @@ export async function fetchAppleBooksChart(locale: Exclude<Locale, "ko">, feed: 
   })).filter(book => Number.isSafeInteger(book.itemId) && book.itemId > 0 && book.title && book.link.startsWith("https://books.apple.com/"));
 }
 
-async function lookupAppleEbook(id: number, country: string) {
-  if (!Number.isSafeInteger(id) || id < 1 || !/^[a-z]{2}$/.test(country)) return null;
+async function lookupAppleEbooks(ids: number[], country: string) {
+  const books = new Map<number, { raw: ITunesEbookResult; url: URL }>();
+  if (!ids.length || ids.some(id => !Number.isSafeInteger(id) || id < 1) || !/^[a-z]{2}$/.test(country)) return books;
   const response = await fetch(
-    `https://itunes.apple.com/lookup?id=${id}&country=${country}&entity=ebook`,
+    `https://itunes.apple.com/lookup?id=${ids.join(",")}&country=${country}&entity=ebook`,
     { signal: AbortSignal.timeout(7500), cache: "no-store" },
   );
   if (!response.ok) throw Error("catalogue");
-  const { results, resultCount } = await response.json();
+  const { results, resultCount }: ITunesSearchResponse = await response.json();
   if (!Array.isArray(results) || resultCount !== results.length) throw Error("catalogue");
-  const raw = results[0];
-  if (raw?.kind !== "ebook" || raw.trackId !== id || typeof raw.trackViewUrl !== "string") return null;
-  const url = new URL(raw.trackViewUrl);
-  if (url.origin !== "https://books.apple.com" || !url.pathname.startsWith("/"+country+"/book/") || !url.pathname.endsWith("/id"+id)) return null;
-  return { raw: raw as ITunesEbookResult, url };
+  // Apple can omit unavailable editions and return the remaining IDs in any order.
+  for (const raw of results) {
+    const id = raw?.trackId;
+    if (!id || !ids.includes(id) || raw.kind !== "ebook" || typeof raw.trackViewUrl !== "string") continue;
+    if (!URL.canParse(raw.trackViewUrl)) continue;
+    const url = new URL(raw.trackViewUrl);
+    if (url.origin !== "https://books.apple.com" || !url.pathname.startsWith(`/${country}/book/`) || !url.pathname.endsWith(`/id${id}`)) continue;
+    books.set(id, { raw, url });
+  }
+  return books;
 }
 
-export async function isAppleEbookAvailable(id: number, country: string) {
-  const match = await lookupAppleEbook(id, country);
-  const price = match?.raw.price;
-  // A free ebook has a price of zero. A metadata-only result is insufficient.
-  return typeof price === "number" && Number.isFinite(price) && price >= 0;
+export async function availableAppleEbooks(ids: number[], country: string) {
+  const books = await lookupAppleEbooks(ids, country);
+  return ids.filter(id => {
+    const price = books.get(id)?.raw.price;
+    // A free ebook has a price of zero. A metadata-only result is insufficient.
+    return typeof price === "number" && Number.isFinite(price) && price >= 0;
+  });
 }
 
 export async function lookupAppleBookDetail(id: number, country: string) {
   if (!/^(us|jp|tw)$/.test(country)) return null;
-  const match = await lookupAppleEbook(id, country);
+  const match = (await lookupAppleEbooks([id], country)).get(id);
   if (!match) return null;
   const { raw, url } = match;
   const book = mapAppleBook(raw, country === "jp" ? "ja" : country === "tw" ? "zh-TW" : "en");

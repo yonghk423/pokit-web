@@ -123,6 +123,9 @@ try {
       },
     };
   });
+  // Localhost has no storefront header. Simulate the US listing for the save round-trip.
+  await page.route("**/api/library-books?operation=app-availability&*", route =>
+    route.fulfill({ json: { items: [{ itemId: books[1].book.itemId, country: "us" }] } }));
   await page.reload();
   const last = () => page.evaluate(() => window.calls.at(-1));
   const send = async (action, payload, requestId) =>

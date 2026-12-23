@@ -98,7 +98,10 @@ export function FeedCard({
                 <button
                   type="button"
                   disabled={libraryAction.disabled}
-                  onClick={onLibraryAction}
+                  aria-haspopup={libraryAction.opensPreview ? "dialog" : undefined}
+                  onClick={event => libraryAction.opensPreview
+                    ? details.open({ entry: note.entry, trigger: event.currentTarget })
+                    : onLibraryAction()}
                   title={libraryAction.title}
                   aria-label={libraryAction.title}
                 >

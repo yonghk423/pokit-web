@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { BookPreviewModal } from "@/app/[locale]/(site)/(pages)/app/library/book-preview-modal";
 import type { BookPreviewLabels } from "@/app/[locale]/(site)/(pages)/app/library/book-preview-labels";
 import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
@@ -15,6 +15,7 @@ export type LibraryAction = {
   label: string;
   title: string;
   confirmation?: string;
+  opensPreview?: boolean;
   disabled: boolean;
 };
 export type PreviewLabels = Record<Locale, BookPreviewLabels>;
@@ -70,30 +71,10 @@ export function BookButton({ entry, mine, details, placement }: {
   );
 }
 
-function useLocalEdition(itemId: number | undefined) {
-  const [edition, setEdition] = useState<LocalEdition>();
-  useEffect(() => {
-    if (!showStoreLinks || !itemId || itemId < 1 || !Number.isSafeInteger(itemId)) return;
-    const controller = new AbortController();
-    fetch(`/api/library-books?operation=availability&query=${itemId}`, {
-      cache: "no-store", signal: controller.signal,
-    }).then(async response => {
-      if (!response.ok) return;
-      const result = await response.json();
-      if (!controller.signal.aborted && result?.itemId === itemId && typeof result.country === "string") {
-        setEdition({ itemId, country: result.country });
-      }
-    }).catch(() => {
-      // Leave the link hidden. Details and saving are independent of local availability.
-    });
-    return () => controller.abort();
-  }, [itemId]);
-  return edition;
-}
-
-export function VillageBookPreview({ entry, app, labels, locale, action, onLibraryAction, onClose }: {
+export function VillageBookPreview({ entry, app, edition, labels, locale, action, onLibraryAction, onClose }: {
   entry: Entry;
   app: boolean;
+  edition?: LocalEdition;
   labels: BookPreviewLabels;
   locale: Locale;
   action: LibraryAction | null;
@@ -109,7 +90,6 @@ export function VillageBookPreview({ entry, app, labels, locale, action, onLibra
     publisher: "",
   }), [entry]);
   const country = appleCountry(entry);
-  const edition = useLocalEdition(country ? summary.itemId : undefined);
   const detailUrl = country
     ? `/api/library-books?operation=detail&country=${country}&query=${summary.itemId}`
     : undefined;
@@ -120,7 +100,7 @@ export function VillageBookPreview({ entry, app, labels, locale, action, onLibra
         detailUrl={detailUrl}
         provider={entry.source}
         labels={labels}
-        storeHref={productUrl(entry, app, edition)}
+        storeHref={showStoreLinks ? productUrl(entry, app, edition) : undefined}
         action={action && { ...action, onClick: onLibraryAction }}
         onClose={onClose}
       />

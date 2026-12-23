@@ -12,11 +12,13 @@ const posts = [
   ["apple-books", 103, "Unmatched", "A", "https://books.apple.com/us/book/id104"],
   ["apple-books", 104, "Unknown", "A", "https://example.com/us/book/id104"],
   ["yes24", 0, "Invalid", "A", ""],
+  ["apple-books", 105, "Unavailable", "A", "https://books.apple.com/jp/book/id105"],
 ].map(([source, itemId, title, author, link]) => ({
   id: String(itemId), likes: 1, nickname: "Leaf", reason: "추천해요.",
   createdAt: new Date().toISOString(), mine: false, version: 1,
   entry: { source, book: { itemId, title, author, link } },
 }));
+posts.push({ ...posts[2], id: "duplicate-edition" });
 const browser = await chromium.launch();
 try {
   for (const app of [true, false]) {
@@ -25,7 +27,13 @@ try {
     const errors = [], navigations = [], lookups = [];
     const saving = app && process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0";
     let unavailable = false;
-    const checks = [];
+    const checks = [], groups = [];
+    const pendingFeed = Promise.withResolvers();
+    if (!saving) pendingFeed.resolve();
+    let batch = { json: { items: [
+      { itemId: 1486577298, country: "us" }, { itemId: 101, country: "us" },
+      { itemId: 102, country: "tw" },
+    ] } };
     let availability = (route, itemId) => route.fulfill({
       json: { itemId, country: itemId === 102 ? "tw" : "us" },
     });
@@ -60,6 +68,10 @@ try {
         return route.fulfill({ json: { mode: "on", csrf: "mock", nickname: "Leaf", posts, hasMore: false } });
       if (!url.pathname.startsWith("/api/")) return route.continue();
       const { operation, query, country } = Object.fromEntries(url.searchParams);
+      if (operation === "app-availability") {
+        groups.push(query);
+        return pendingFeed.promise.then(() => route.fulfill(batch));
+      }
       if (url.pathname === "/api/library-books" && operation === "availability") {
         // Strict Mode may start and abort the same request before mounting again.
         if (checks.at(-1)?.[0] !== Number(query)) checks.push([Number(query), country]);
@@ -91,6 +103,27 @@ try {
     const modal = page.getByRole("dialog");
     const triggers = cards.locator('button[aria-haspopup="dialog"]');
     assert.equal(await triggers.count(), posts.length);
+    const add = node => node.getByRole("button", { name: /서재에 담기/ });
+    if (saving) {
+      // The preflight has not finished. Both surfaces stay hidden, but details are usable.
+      assert.equal(await add(cards).count(), 2); // YES24 fixtures only
+      await triggers.nth(2).click();
+      await modal.getByText("소개 101").waitFor();
+      assert.equal(await add(modal).count(), 0);
+      assert.equal(await modal.getByRole("link").count(), 0);
+      pendingFeed.resolve();
+      await add(modal).waitFor();
+      await modal.getByRole("button", { name: "닫기" }).click();
+      await add(cards.nth(2)).waitFor();
+      await add(cards.last()).waitFor();
+      assert.equal(await add(cards.nth(7)).count(), 0);
+      assert.equal(await cards.nth(7).getByRole("button", { name: "북마크 추가" }).count(), 1);
+      await triggers.nth(7).click();
+      await modal.getByText("소개 105").waitFor();
+      assert.equal(await add(modal).count(), 0);
+      assert.equal(await modal.getByRole("link").count(), 0);
+      await modal.getByRole("button", { name: "닫기" }).click();
+    }
     for (const [i, country] of [undefined, "us", "jp", "tw"].entries()) {
       const { itemId, title } = posts[i].entry.book;
       // Both the cover and the title belong to the same preview button.
@@ -143,8 +176,9 @@ try {
       }
       await modal.getByRole("button", { name: "닫기" }).click();
     }
-    assert.deepEqual(checks, expected.length ? [[1486577298, undefined], [101, undefined], [102, undefined]] : []);
-    if (expected.length) {
+    if (saving) assert.deepEqual(groups, ["1486577298,101,102,105"]);
+    assert.deepEqual(checks, !app && expected.length ? [[1486577298, undefined], [101, undefined], [102, undefined]] : []);
+    if (!app && expected.length) {
       // Even a complete source description must not enable an unchecked purchase.
       for (const result of [
         { itemId: 101, country: null }, { itemId: 101, country: "kr" },
@@ -173,23 +207,31 @@ try {
     await triggers.nth(1).click();
     await modal.getByText("정보를 불러오지 못했습니다.").waitFor();
     assert.equal(await modal.locator("h2").innerText(), posts[1].entry.book.title);
-    assert.equal(await modal.getByRole("link").count(), 0);
+    if (app && expected.length) assert.equal(await modal.getByRole("link").getAttribute("href"), expected[1]);
+    else assert.equal(await modal.getByRole("link").count(), 0);
     await modal.getByRole("button", {name: "닫기"}).click();
     if (app) assert.equal(await page.evaluate(() => window.sent.some(m => /\.(save|reveal)\./.test(m.type))), false);
     if (saving) {
-      // A failed description lookup must not prevent saving the original book.
-      await triggers.nth(1).click();
-      await modal.getByText("정보를 불러오지 못했습니다.").waitFor();
-      await modal.getByRole("button", { name: "서재에 담기" }).click();
-      await modal.getByRole("button", { name: "책 보기" }).waitFor();
-      assert.equal(await modal.getByRole("link").count(), 0);
+      // A confirmed cross-market save keeps the edition ID and uses the verified store.
+      unavailable = false;
+      await triggers.nth(2).click();
+      await add(modal).click();
+      await modal.getByRole("button", { name: "담았어요" }).waitFor();
+      assert.equal(await modal.getByRole("button", { name: "책 보기" }).count(), 0);
       await modal.getByRole("button", { name: "닫기" }).click();
-      await cards.nth(1).getByRole("button", { name: "책 보기" }).click();
-      const [save, reveal] = await page.evaluate(() => window.sent.slice(-2));
-      assert.equal(save.type, "daylight.notes.save.v1");
-      assert.deepEqual(save.payload, posts[1].entry);
-      assert.equal(reveal.type, "daylight.notes.reveal.v1");
-      assert.equal(reveal.payload.requestId, save.requestId);
+      const view = cards.nth(2).getByRole("button", { name: "책 보기" });
+      await view.click();
+      await modal.getByText("소개 101").waitFor();
+      assert.equal(await modal.locator("h2").innerText(), posts[2].entry.book.title);
+      assert(await modal.getByRole("button", { name: "담았어요" }).isDisabled());
+      await modal.getByRole("button", { name: "닫기" }).click();
+      await page.waitForFunction(() => document.activeElement?.textContent === "책 보기");
+      const appleMessages = await page.evaluate(() => window.sent.filter(m => /\.(save|reveal)\./.test(m.type)));
+      assert.equal(appleMessages.length, 1);
+      assert.equal(appleMessages[0].type, "daylight.notes.save.v1");
+      assert.deepEqual(appleMessages[0].payload, {
+        ...posts[2].entry, book: { ...posts[2].entry.book, link: "https://books.apple.com/us/book/id101" },
+      });
 
       // The reverse path shares retry, duplicate and reveal state too.
       unavailable = false;
@@ -202,9 +244,9 @@ try {
       await modal.getByRole("button", { name: "책 보기" }).click();
       await modal.waitFor({ state: "detached" });
       const messages = await page.evaluate(() => window.sent.filter(m => /\.(save|reveal)\./.test(m.type)));
-      assert.equal(messages.length, 5);
-      assert.deepEqual(messages[3].payload, posts[0].entry);
-      assert.equal(messages[4].payload.requestId, messages[3].requestId);
+      assert.equal(messages.length, 4);
+      assert.deepEqual(messages[2].payload, posts[0].entry);
+      assert.equal(messages[3].payload.requestId, messages[2].requestId);
       await cards.nth(0).getByRole("button", { name: "책 보기" }).waitFor();
     } else {
       assert.equal(await cards.getByRole("button", { name: /서재에 담기|책 보기/ }).count(), 0);
@@ -217,10 +259,29 @@ try {
       assert.equal(await modal.getByRole("link", { name: "YES24で見る" }).getAttribute("href"), expected[0]);
     }
     assert.deepEqual(navigations, expected.map(href => [href, true]));
+    if (saving) {
+      for (batch of [
+        { json: { items: [] } },
+        { json: { items: [{ itemId: 101, country: "kr" }, { itemId: 900, country: "us" }] } },
+        { status: 502, json: { error: "provider_error" } },
+      ]) {
+        const checked = page.waitForResponse(r => r.url().includes("operation=app-availability"));
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await (await checked).finished();
+        await triggers.nth(2).click();
+        await modal.getByText("소개 101").waitFor();
+        assert.equal(await modal.getByRole("link").count(), 0);
+        assert.equal(await add(modal).count(), 0);
+        await page.keyboard.press("Escape");
+        await modal.waitFor({ state: "detached" });
+        assert.equal(await add(cards.nth(2)).count(), 0);
+        assert.equal(await add(cards.nth(0)).count(), 1);
+      }
+    }
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log("PASS: Village dialog store links, local availability, pending and invalid links, lookup failure, back, save and reveal");
+  console.log("PASS: Village feed and dialog availability, pending and failed lookups, localized saves, in-place Apple preview, YES24 reveal");
 } finally {
   await browser.close();
 }

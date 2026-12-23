@@ -68,3 +68,38 @@ test("provider failures never return a store or a cacheable response", async t =
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(await response.json(), { error: "provider_error" });
 });
+
+function appLookup(headers, ids = "101,102,103,101") {
+  return GET(new Request(
+    "https://example.com/api/library-books?operation=app-availability&country=us&query=" + ids, { headers },
+  ));
+}
+
+test("app lookup groups unique IDs and matches each local listing independently", async t => {
+  const upstream = t.mock.method(globalThis, "fetch", async () => catalog(
+    { ...item, trackId: 103, trackViewUrl: "https://books.apple.com/jp/book/id103", price: 0 },
+    { ...item, trackId: 104, trackViewUrl: "https://books.apple.com/jp/book/id104" },
+    { ...item, trackId: 102, trackViewUrl: "https://books.apple.com/us/book/id102" },
+    item,
+  ));
+  const response = await appLookup(japan);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await response.json(), { items: [
+    { itemId: 101, country: "jp" }, { itemId: 103, country: "jp" },
+  ] });
+  assert.equal(upstream.mock.callCount(), 1);
+  assert.equal(upstream.mock.calls[0].arguments[0], "https://itunes.apple.com/lookup?id=101,102,103&country=jp&entity=ebook");
+});
+
+test("unknown or unsupported app markets return no links or saves, without contacting Apple", async t => {
+  const upstream = t.mock.method(globalThis, "fetch", async () => catalog(item));
+  for (const headers of [{}, { ...japan, "cf-ipcountry": "KR" }, { "x-vercel-ip-country": "FR" }]) {
+    const response = await appLookup(headers);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(await response.json(), { items: [] });
+  }
+  for (const ids of ["", "101,", "101,-1", "101,1e2", Array(21).fill("101").join(",")]) {
+    assert.equal((await appLookup(japan, ids)).status, 400);
+  }
+  assert.equal(upstream.mock.callCount(), 0);
+});

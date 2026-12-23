@@ -14,6 +14,7 @@ import { VillageStreet } from "./village-street";
 import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
 import { allowLibrarySave } from "./book-settings";
+import { appleCountry, productUrl, useLocalEditions } from "./book-store";
 import { BookButton, VillageBookPreview, VillageCover, type BookDetails, type LibraryAction, type Preview, type PreviewLabels } from "./book-preview";
 
 function LoadingCard() {
@@ -129,6 +130,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   const [pendingReactions, setPendingReactions] = useState<Set<string>>(() => new Set());
   const scroll = useRef(0);
   const app = status === "ready" && visit.app;
+  const editions = useLocalEditions(app, posts, preview?.entry);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
@@ -336,29 +338,44 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     if (result !== "added" && result !== "exists") throw Error("failed");
   }
 
+  function libraryEntry(entry: Entry): Entry | undefined {
+    if (!allowLibrarySave || !app || editor) return;
+    if (entry.source === "yes24") return entry;
+    const edition = editions?.get(entry.book.itemId);
+    const link = productUrl(entry, true, edition);
+    if (!link) return;
+    // The native library opens the saved link directly, without another storefront check.
+    if (edition?.country === appleCountry(entry)) return entry;
+    return { ...entry, book: { ...entry.book, link } };
+  }
+
   function handleLibraryAction(entry: Entry) {
+    const selection = libraryEntry(entry);
+    if (!selection) return;
     const save = saved[storeId(entry)];
     if (save?.result === "added" || save?.result === "exists") {
-      if (visit.has("reveal")) {
+      if (entry.source === "yes24" && visit.has("reveal")) {
         if (preview) closePreview();
         visit.post("reveal", { requestId: save.id });
       }
       return;
     }
-    // The native library needs the original entry, even when details are unavailable.
-    void perform(() => add(entry));
+    void perform(() => add(selection));
   }
 
-  function libraryAction({ entry, mine }: { entry: Entry; mine?: boolean }): LibraryAction | null {
-    if (!allowLibrarySave || !app || mine || editor) return null;
+  function libraryAction({ entry, mine }: { entry: Entry; mine?: boolean }, inPreview = false): LibraryAction | null {
+    if (mine || !libraryEntry(entry)) return null;
     const save = saved[storeId(entry)];
     const done = save?.result === "added" || save?.result === "exists";
-    const reveal = done && visit.has("reveal");
+    // Apple Books: show this edition here; the native tab switch cannot confirm it opened.
+    const opensPreview = done && entry.source === "apple-books" && !inPreview;
+    const reveal = opensPreview || (done && entry.source === "yes24" && visit.has("reveal"));
     const confirmation = done ? t(save.result === "added" ? "added" : "exists") : undefined;
     const label = reveal ? t("reveal") : confirmation ?? t(save ? "retry" : "add");
     return {
       label,
       title: !save && month ? label + " · " + month : label,
+      opensPreview,
       confirmation: reveal ? confirmation : undefined,
       disabled: busy || (done && !reveal),
     };
@@ -837,9 +854,10 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
         key={storeId(preview.entry)}
         entry={preview.entry}
         app={app}
+        edition={editions?.get(preview.entry.book.itemId)}
         locale={locale}
         labels={previewLabels[locale]}
-        action={libraryAction(preview)}
+        action={libraryAction(preview, true)}
         onLibraryAction={() => handleLibraryAction(preview.entry)}
         onClose={closePreview}
       />

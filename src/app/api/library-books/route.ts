@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { isLocale, type Locale } from "@/i18n/config";
-import { fetchAppleBooksChart, isAppleEbookAvailable, lookupAppleBookDetail, searchAppleBooks } from "@/lib/apple-books";
+import { availableAppleEbooks, fetchAppleBooksChart, lookupAppleBookDetail, searchAppleBooks } from "@/lib/apple-books";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +13,27 @@ function visitorCountry(headers: Headers) {
   return code.toLowerCase();
 }
 
-async function availability(request: Request, itemId: number) {
+function validItemId(value: string) {
+  return /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value));
+}
+
+async function availability(request: Request, query: string, app: boolean) {
   // Never put a visitor-specific response in the shared book detail cache.
   const headers = { "Cache-Control": "private, no-store" };
+  const values = app ? query.split(",") : [query];
+  if (values.length > 20 || !values.every(validItemId)) {
+    return NextResponse.json({ error: "invalid_request" }, { status: 400, headers });
+  }
+  const ids = [...new Set(values.map(Number))];
   const country = visitorCountry(request.headers);
   try {
-    const available = country && await isAppleEbookAvailable(itemId, country);
-    return NextResponse.json({ itemId, country: available ? country : null }, { headers });
+    // The current Village WebView can only open these three Apple storefronts.
+    const available = country && (!app || /^(us|jp|tw)$/.test(country))
+      ? await availableAppleEbooks(ids, country) : [];
+    if (app) {
+      return NextResponse.json({ items: available.map(itemId => ({ itemId, country })) }, { headers });
+    }
+    return NextResponse.json({ itemId: ids[0], country: available.length ? country : null }, { headers });
   } catch {
     return NextResponse.json({ error: "provider_error" }, { status: 502, headers });
   }
@@ -34,14 +48,13 @@ export async function GET(request: Request) {
   const genreId = url.searchParams.get("genre") ?? undefined;
 
   const operation = url.searchParams.get("operation");
-  if (operation === "detail" || operation === "availability") {
+  if (operation === "availability" || operation === "app-availability") {
+    return availability(request, query, operation === "app-availability");
+  }
+  if (operation === "detail") {
     const id = Number(query);
-    if (!/^[1-9]\d{0,15}$/.test(query) || !Number.isSafeInteger(id)) {
-      return NextResponse.json({ error: "invalid_request" }, { status: 400 });
-    }
-    if (operation === "availability") return availability(request, id);
     const country = url.searchParams.get("country") ?? "";
-    if (!/^(us|jp|tw)$/.test(country)) {
+    if (!validItemId(query) || !/^(us|jp|tw)$/.test(country)) {
       return NextResponse.json({ error: "invalid_request" }, { status: 400 });
     }
     try {
