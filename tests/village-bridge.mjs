@@ -83,7 +83,8 @@ try {
   ticket = reader();
   await page.goto(pageURL);
   await page.getByText(marker + " yes24", { exact: true }).waitFor();
-  assert.equal(await page.locator("main button").count(), 0);
+  assert.equal(await page.locator('main button:not([aria-haspopup="dialog"])').count(), 0);
+  assert.equal(await page.locator('article button[aria-haspopup="dialog"]').count(), await page.locator("article").count());
   const invitation = page.locator("main footer");
   const store = await invitation.locator(":scope > a").getAttribute("href");
   assert.match(store, /id6762331629$/);

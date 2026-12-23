@@ -1,6 +1,7 @@
 /* Keep the native grain visible when the WebView downsamples the tile. */
 :global(body):has(.library),
-:global(body):has(.library) > header {
+:global(body):has(.library) > header,
+.note {
   --color-paper: #f8f7f4;
   --color-ink: #24201d;
   --grain: linear-gradient(#f8f7f4a8, #f8f7f4a8),
@@ -186,6 +187,17 @@
   border-image: var(--blue-slip) 130 180 24 30 fill / 52px 72px 10px 12px;
   padding: 10px 15px 12px;
 }
+
+.providers {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -3px 44px 0 0;
+  color: var(--color-muted);
+}
+.providers .topic[aria-pressed="true"] { color: var(--color-ink); }
+.providers + .search input { scroll-margin-top: calc(var(--anchor-offset) + 44px); }
+.storeHint { margin: -4px 0 16px; color: var(--color-muted); font-size: var(--small); }
 
 .search {
   position: relative;

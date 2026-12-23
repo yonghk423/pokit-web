@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { isLocale, type Locale } from "@/i18n/config";
-import { fetchAppleBooksChart, searchAppleBooks } from "@/lib/apple-books";
+import { fetchAppleBooksChart, lookupAppleBookDetail, searchAppleBooks } from "@/lib/apple-books";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +12,22 @@ export async function GET(request: Request) {
   const query = url.searchParams.get("query")?.trim() ?? "";
   const page = Number(url.searchParams.get("page") ?? "1");
   const genreId = url.searchParams.get("genre") ?? undefined;
+
+  if (url.searchParams.get("operation") === "detail") {
+    const country = url.searchParams.get("country") ?? "";
+    const id = Number(query);
+    if (!/^(us|jp|tw)$/.test(country) || !/^[1-9]\d{0,15}$/.test(query) || !Number.isSafeInteger(id)) {
+      return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+    }
+    try {
+      const book = await lookupAppleBookDetail(id, country);
+      return NextResponse.json({ items: book ? [book] : [] }, {
+        headers: { "Cache-Control": "public, max-age=300, s-maxage=3600" },
+      });
+    } catch {
+      return NextResponse.json({ error: "provider_error" }, { status: 502 });
+    }
+  }
 
   if (url.searchParams.get("operation") === "chart") {
     if (locale === "ko" || (query !== "topfreeebooks" && query !== "toppaidebooks")) {

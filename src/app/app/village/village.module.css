@@ -319,6 +319,18 @@
 .page time {
   white-space: nowrap;
 }
+.page button.storePreview {
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+.page small .storePreview span {
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (max-width: 370px) {
   .page .sheet,
   .page section {
@@ -888,13 +900,7 @@
   margin:auto 0 -10px;
   min-height:44px;
 }
-.metadata > a {
-  display:inline-flex;
-  align-items:center;
-  min-height:44px;
-  text-decoration:none;
-}
-.metadata > span, .metadata > a > span {
+.metadata .storePreview span {
   border-radius:20px;
   background:#fff;
   padding:4px 8px;
@@ -1028,7 +1034,7 @@
 .feed .placeholder > .line { height:36px; margin-bottom:36px; border-radius:12px; }
 @media(max-width:360px) {
   .edition { column-gap:10px; }
-  .metadata > span, .metadata > a > span { font-size:13px; padding-inline:5px; }
+  .metadata .storePreview span { font-size:13px; padding-inline:5px; }
   .reactions { gap:0 7px; font-size:15px; }
 }
 

@@ -375,17 +375,27 @@ export async function fetchAppleBooksChart(locale: Exclude<Locale, "ko">, feed: 
   })).filter(book => Number.isSafeInteger(book.itemId) && book.itemId > 0 && book.title && book.link.startsWith("https://books.apple.com/"));
 }
 
-export async function lookupVillageEbook(id: number, country: string) {
-  if (!Number.isSafeInteger(id) || !/^(us|jp|tw)$/.test(country)) return null;
+export async function lookupAppleBookDetail(id: number, country: string) {
+  if (!Number.isSafeInteger(id) || id < 1 || !/^(us|jp|tw)$/.test(country)) return null;
   const response = await fetch(
-    "https://itunes.apple.com/lookup?id="+id+"&country="+country+"&entity=ebook",
-    { signal: AbortSignal.timeout(7500), cache:"no-store" },
+    `https://itunes.apple.com/lookup?id=${id}&country=${country}&entity=ebook`,
+    { signal: AbortSignal.timeout(7500), cache: "no-store" },
   );
   if (!response.ok) throw Error("catalogue");
-  const raw = (await response.json()).results?.[0];
+  const { results, resultCount } = await response.json();
+  if (!Array.isArray(results) || resultCount !== results.length) throw Error("catalogue");
+  const raw = results[0];
   if (raw?.kind !== "ebook" || raw.trackId !== id || typeof raw.trackViewUrl !== "string") return null;
   const url = new URL(raw.trackViewUrl);
   if (url.origin !== "https://books.apple.com" || !url.pathname.startsWith("/"+country+"/book/") || !url.pathname.endsWith("/id"+id)) return null;
-  const { itemId, title, author, coverUrl } = mapAppleBook(raw, country === "jp" ? "ja" : "en");
-  return { itemId, title, author, coverUrl, link:url.origin+url.pathname };
+  const book = mapAppleBook(raw, country === "jp" ? "ja" : country === "tw" ? "zh-TW" : "en");
+  return { ...book, link: url.origin + url.pathname };
+}
+
+// Published entries contain only the original selection, never the long description.
+export async function lookupVillageEbook(id: number, country: string) {
+  const book = await lookupAppleBookDetail(id, country);
+  if (!book) return null;
+  const { itemId, title, author, coverUrl, link } = book;
+  return { itemId, title, author, coverUrl, link };
 }

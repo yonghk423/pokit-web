@@ -2,17 +2,8 @@ import { useState, type ReactNode } from "react";
 import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-cover";
 import { translate, type Locale } from "./copy";
 import { type Entry, type Note } from "./types";
+import { artwork, BookStore, type Preview } from "./book-store";
 import styles from "./village.module.css";
-
-// Match the native WebView's product URL allowlist.
-function productUrl({ source, book }: Entry) {
-  const { itemId, link } = book;
-  if (!Number.isSafeInteger(itemId) || itemId < 1) return;
-  if (source === "yes24") return `https://www.yes24.com/product/goods/${itemId}`;
-  const store = /^https:\/\/books\.apple\.com\/(us|jp|tw)\/book\//.exec(link);
-  if (source === "apple-books" && store)
-    return `https://books.apple.com/${store[1]}/book/id${itemId}`;
-}
 
 function timeLabel(iso: string, locale: Locale, now: number) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
@@ -23,19 +14,6 @@ function timeLabel(iso: string, locale: Locale, now: number) {
   if (minutes < 60) return format.format(-minutes, "minute");
   if (minutes < 1440) return format.format(-Math.floor(minutes / 60), "hour");
   return format.format(-Math.floor(minutes / 1440), "day");
-}
-
-// Only catalogue artwork can be requested by the app. Never load profile URLs.
-function artwork({ source, book }: Entry) {
-  const url = book.coverUrl;
-  if (!url && source === "yes24" && Number.isSafeInteger(book.itemId) && book.itemId > 0)
-    return `https://image.yes24.com/goods/${book.itemId}/L`;
-  if (!url) return;
-  const allowed =
-    source === "yes24"
-      ? /^https:\/\/image\.yes24\.com\/goods\/\d+\//i
-      : /^https:\/\/[a-z0-9.-]+\.mzstatic\.com\//i;
-  return allowed.test(url) ? url : undefined;
 }
 
 export function VillageCover({ entry, placement }: {
@@ -79,6 +57,7 @@ export function FeedCard({
   locked,
   result,
   onSave,
+  onPreview,
   bookmarking,
   liking,
   onBookmark,
@@ -93,6 +72,7 @@ export function FeedCard({
   locked: boolean;
   result?: string;
   onSave: () => void;
+  onPreview: (preview: Preview) => void;
   bookmarking: boolean;
   liking: boolean;
   onBookmark: () => void;
@@ -101,9 +81,7 @@ export function FeedCard({
   children: ReactNode;
 }) {
   const t = translate(locale);
-  const { book, source } = note.entry;
-  const href = productUrl(note.entry);
-  const store = source === "yes24" ? "YES24" : "Apple Books";
+  const { book } = note.entry;
   const nickname = note.nickname || t("anonymous");
   const [now] = useState(Date.now);
   const done = result === "added" || result === "exists";
@@ -134,13 +112,7 @@ export function FeedCard({
           <b dir="auto">{book.title}</b>
           <div dir="auto">{book.author}</div>
           <div className={styles.metadata}>
-            {href ? (
-              <a href={href} aria-label={store + " · " + book.title} rel="noreferrer">
-                <span>{store} <span aria-hidden="true">↗</span></span>
-              </a>
-            ) : (
-              <span>{store}</span>
-            )}
+            <BookStore entry={note.entry} onPreview={onPreview} />
           </div>
         </div>
         {children}

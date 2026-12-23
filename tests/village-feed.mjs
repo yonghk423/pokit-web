@@ -188,8 +188,9 @@ try {
   await first.waitFor();
   assert.equal(await items.count(), 3);
   assert.equal(await first.locator("bdi").textContent(), "한서윤");
-  assert.equal(await first.getByRole("link").getAttribute("href"), posts[0].entry.book.link);
-  assert.equal(await second.getByRole("link").getAttribute("href"), posts[1].entry.book.link);
+  assert.equal(await items.getByRole("link").count(), 0);
+  await first.getByRole("button", { name: /YES24 · 설국/ }).waitFor();
+  await second.getByRole("button", { name: /Apple Books · Bad Feminist/ }).waitFor();
   assert.doesNotMatch(await first.innerText(), /163쪽/);
   assert.equal(await second.locator("bdi").textContent(), posts[1].nickname);
   for (const item of [first, second, own]) {
@@ -208,7 +209,7 @@ try {
   assert.equal(await own.getByRole("button", { name: /수정|삭제/ }).count(), 0);
   await more(own).tap();
   await own.getByRole("button", { name: "삭제" }).waitFor();
-  assert.deepEqual(await own.locator("button").allTextContents(), ["•••", "수정", "삭제", "취소"]);
+  assert.deepEqual(await own.locator('button:not([aria-haspopup="dialog"])').allTextContents(), ["•••", "수정", "삭제", "취소"]);
   assert.equal(await first.locator("time").innerText(), "2분 전");
   assert.deepEqual(calls, ["session"]);
   if (process.env.VILLAGE_SHOTS) {
