@@ -241,11 +241,14 @@ try {
   }
   await more(own).tap();
   const btn = (name) => first.getByRole("button", { name });
+  const textColor = (button) => button.evaluate((el) => getComputedStyle(el).color);
   await btn("공감 12").tap();
   await btn("공감 13").waitFor();
   await btn("공감 13").tap();
   await btn("공감 12").waitFor();
+  assert.equal(await textColor(btn(/서재에 담기/)), "rgb(0, 0, 0)");
   await btn(/서재에 담기/).tap();
+  assert.equal(await textColor(btn("책 보기")), "rgb(0, 0, 0)");
   await btn("책 보기").tap();
   const out = await page.evaluate(() => window.out);
   assert.deepEqual(
@@ -256,6 +259,7 @@ try {
   await btn("더보기").tap();
   await btn("작성자 차단").waitFor();
   await btn("이 글 숨기기").waitFor();
+  assert.equal(await textColor(btn("이 글 숨기기")), "rgb(0, 0, 0)");
   assert.equal(await btn(/수정|삭제|신고/).count(), 0);
   await btn("작성자 차단").tap();
   await first.getByText(/차단을 해제할 수 없어요/).waitFor();
