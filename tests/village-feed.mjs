@@ -185,6 +185,9 @@ try {
   await first.waitFor();
   assert.equal(await items.count(), 3);
   assert.equal(await first.locator("bdi").textContent(), "한서윤");
+  assert.equal(await first.getByRole("link").getAttribute("href"), posts[0].entry.book.link);
+  assert.equal(await second.getByRole("link").getAttribute("href"), posts[1].entry.book.link);
+  assert.doesNotMatch(await first.innerText(), /163쪽/);
   assert.equal(await second.locator("bdi").textContent(), posts[1].nickname);
   for (const item of [first, second, own]) {
     const name = item.locator("bdi");
@@ -213,7 +216,7 @@ try {
     await page.setViewportSize({ width, height: 844 });
     for (const item of [first, second, own]) {
       const valid = await item.evaluate((el) => {
-        const rects = Array.from(el.querySelectorAll("button")).map((b) =>
+        const rects = Array.from(el.querySelectorAll("button,a")).map((b) =>
           b.getBoundingClientRect(),
         );
         return (

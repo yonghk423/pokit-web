@@ -47,6 +47,7 @@ async function feed(req: NextRequest) {
         "publish",
         "edit",
         "heart",
+        "bookmark",
         "remove",
         "rename",
         "hide",

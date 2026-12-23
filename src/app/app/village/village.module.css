@@ -729,7 +729,7 @@
 }
 .reader nav {
   margin: 0;
-  gap: 20px;
+  gap: clamp(8px, 4vw, 20px);
   border-color: var(--reader-line);
 }
 .reader nav button {
@@ -888,7 +888,13 @@
   margin:auto 0 -10px;
   min-height:44px;
 }
-.metadata > span, .metadata .bookmark::before {
+.metadata > a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  text-decoration:none;
+}
+.metadata > span, .metadata > a > span, .metadata .bookmark::before {
   border-radius:20px;
   background:#fff;
   padding:4px 8px;
@@ -902,7 +908,7 @@
   position:relative;
   justify-content:center;
   padding:0;
-  margin:0 -6px;
+  margin:0;
   color:#77777f;
 }
 .metadata .bookmark::before {
@@ -920,7 +926,7 @@
   stroke-width:1.7;
   fill:none;
 }
-.bookmark[data-saved=true] svg {
+.bookmark[aria-pressed=true] svg {
   color:#db5044;
   fill:currentColor;
 }
@@ -965,7 +971,7 @@
 .feed .placeholder > .line { height:36px; margin-bottom:36px; border-radius:12px; }
 @media(max-width:360px) {
   .edition { column-gap:10px; }
-  .metadata > span { font-size:13px; padding-inline:5px; }
+  .metadata > span, .metadata > a > span { font-size:13px; padding-inline:5px; }
   .reactions { gap:0 7px; font-size:15px; }
 }
 

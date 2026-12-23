@@ -16,6 +16,7 @@ export type Note = {
   reason: string;
   likes: number;
   liked: boolean;
+  bookmarked?: boolean;
   mine: boolean;
   authorKey?: string;
   moderated?: boolean;

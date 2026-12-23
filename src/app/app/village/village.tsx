@@ -105,7 +105,7 @@ export default function Village() {
   const [profile, setProfile] = useState("");
   const [rename, setRename] = useState<string>();
   const [posts, setPosts] = useState<Note[]>([]);
-  const [mine, setMine] = useState(false);
+  const [scope, setScope] = useState<"feed" | "mine" | "bookmarks">("feed");
   const [more, setMore] = useState(false);
   const [saved, setSaved] = useState<
     Record<string, { id: string; result: string }>
@@ -143,12 +143,12 @@ export default function Village() {
       setBusy(false);
     }
   }
-  async function list(own: boolean, append = false) {
+  async function list(next: typeof scope, append = false) {
     setFetching(append ? "append" : "replace");
     try {
       const last = posts.at(-1);
       const r = await visit.run("list", {
-        scope: own ? "mine" : "feed",
+        scope: next,
         before:
           append && last ? { time: last.createdAt, id: last.id } : undefined,
       });
@@ -156,7 +156,7 @@ export default function Village() {
       setMore(r.hasMore);
       policy(r);
       setProfile(r.nickname ?? "");
-      setMine(own);
+      setScope(next);
       setRename(undefined);
     } finally {
       setFetching(undefined);
@@ -190,6 +190,10 @@ export default function Village() {
     });
   }
   function merge(row: Note) {
+    if (scope === "bookmarks" && !row.bookmarked) {
+      setPosts((old) => old.filter((p) => p.id !== row.id));
+      return;
+    }
     setPosts((old) =>
       old.some((p) => p.id === row.id)
         ? old.map((p) => (p.id === row.id ? row : p))
@@ -257,6 +261,17 @@ export default function Village() {
         setEditor({ ...editor, pending: true });
         throw Error("uncertain");
       }
+      throw e;
+    }
+  }
+  async function bookmark(note: Note) {
+    const bookmarked = !note.bookmarked;
+    try {
+      await visit.run("bookmark", { id: note.id, bookmarked });
+      merge({ ...note, bookmarked });
+    } catch (e) {
+      if (message(e) === "missing")
+        setPosts((old) => old.filter((p) => p.id !== note.id));
       throw e;
     }
   }
@@ -408,7 +423,7 @@ export default function Village() {
         <section className={paper.chartSheet}>
           <h2>{t("maintenance")}</h2>
           <div className={styles.actions}>
-            <button disabled={busy} onClick={() => perform(() => list(false))}>
+            <button disabled={busy} onClick={() => perform(() => list("feed"))}>
               {t("retry")}
             </button>
             {app && (
@@ -435,6 +450,7 @@ export default function Village() {
           </header>
           {(surface === "app" || surface === "connecting") && (
             <div className={styles.navPreview} aria-hidden>
+              <span className={styles.line} />
               <span className={styles.line} />
               <span className={styles.line} />
             </div>
@@ -638,20 +654,16 @@ export default function Village() {
               <>
                 {app && (
                   <nav className={styles.actions}>
-                    <button
-                      disabled={busy}
-                      aria-current={!mine ? "page" : undefined}
-                      onClick={() => perform(() => list(false))}
-                    >
-                      {t("all")}
-                    </button>
-                    <button
-                      disabled={busy}
-                      aria-current={mine ? "page" : undefined}
-                      onClick={() => perform(() => list(true))}
-                    >
-                      {t("mine")}
-                    </button>
+                    {(["feed", "mine", "bookmarks"] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        disabled={busy}
+                        aria-current={scope === tab ? "page" : undefined}
+                        onClick={() => perform(() => list(tab))}
+                      >
+                        {t(tab === "feed" ? "all" : tab)}
+                      </button>
+                    ))}
                   </nav>
                 )}
                 <div className={app ? styles.feed : paper.chartSheet + " " + styles.sheet}>
@@ -666,12 +678,12 @@ export default function Village() {
                       <LoadingCard />
                     </>
                   )}
-                  {!fetching && !posts.length && (
+                  {!fetching && !posts.length && !more && (
                     <p className={styles.empty}>
                       {app && (
                         <span aria-hidden="true" className={styles.bookCrate} />
                       )}
-                      {t("empty")}
+                      {t(scope === "bookmarks" ? "noBookmarks" : "empty")}
                     </p>
                   )}
                   {displayedPosts.map((note) => {
@@ -695,6 +707,7 @@ export default function Village() {
                         result={result?.result}
                         onSave={() => perform(() => add(note.entry))}
                         onReveal={result && visit.has("reveal") ? () => visit.post("reveal", { requestId: result.id }) : undefined}
+                        onBookmark={() => perform(() => bookmark(note))}
                         onHeart={() => perform(() => heart(note))}
                       >
                         <PostMenu
@@ -723,7 +736,7 @@ export default function Village() {
                 {more && !fetching && (
                   <button
                     disabled={busy}
-                    onClick={() => perform(() => list(mine, true))}
+                    onClick={() => perform(() => list(scope, true))}
                   >
                     {t("more")}
                   </button>

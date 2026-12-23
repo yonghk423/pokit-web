@@ -108,17 +108,31 @@ try {
     { entry: yes, reason: text, nickname: "NoConsent", locale: "en" },
     422,
   );
+  await act(a, "bookmark", { id, bookmarked: true }, 403);
+  await click(card, "북마크 추가");
+  await card.getByRole("button", { name: "북마크 해제" }).waitFor();
+  assert.equal(await b.evaluate(() => window.log.some((m) => m.action === "save")), false);
+  await b.reload();
+  await click(b, "북마크");
+  await b.locator('nav [aria-current="page"]').filter({ hasText: "북마크" }).waitFor();
+  assert.equal(await b.locator("article").count(), 1);
+  assert.equal((await act(a, "list", { scope: "bookmarks" })).posts.length, 0);
+  await click(card, "북마크 해제");
+  await card.waitFor({ state: "detached" });
+  await b.getByText(/추천 글의 북마크 아이콘/).waitFor();
+  await click(b, "전체");
+  await card.getByRole("button", { name: "북마크 추가" }).waitFor();
   await b.route(api, (route) => route.abort(), { times: 1 });
   await click(card, /공감/);
   await b.locator("main [role=alert]").waitFor();
-  await card.locator("button[aria-pressed]:enabled").waitFor();
+  await card.locator('button[aria-label^="공감"]:enabled').waitFor();
   assert.equal(
-    await card.locator("button[aria-pressed]").getAttribute("aria-pressed"),
+    await card.getByRole("button", { name: /공감/ }).getAttribute("aria-pressed"),
     "false",
   );
   await b.context().clearCookies();
   await click(card, /공감/);
-  await card.locator("[aria-pressed=true]:enabled").waitFor();
+  await card.locator('button[aria-label^="공감"][aria-pressed=true]:enabled').waitFor();
   assert.equal(
     await b.evaluate(
       () => window.log.filter((m) => m.action === "renew").length,
@@ -131,7 +145,7 @@ try {
   );
   for (const r of result) assert.equal(r.posts[0].likes, 1);
   await click(card, /공감/);
-  await card.locator("[aria-pressed=false]:enabled").waitFor();
+  await card.locator('button[aria-label^="공감"][aria-pressed=false]:enabled').waitFor();
   assert.equal(
     (await act(a, "lookup", { source: "yes24", itemId: 252513 })).posts[0]
       .likes,
@@ -154,7 +168,7 @@ try {
   const notes = (await pub.json()).posts.filter((n) => n.nickname === newName);
   assert.equal(notes.length, 2);
   for (const n of notes)
-    for (const k of ["mine", "liked", "version", "owner_id", "userId"])
+    for (const k of ["mine", "liked", "bookmarked", "version", "owner_id", "userId"])
       assert.ok(!(k in n));
   assert.deepEqual(
     notes.map((n) => n.entry.source),

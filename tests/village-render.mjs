@@ -266,7 +266,8 @@ async function feed(native) {
     held = new Promise((r) => {
       release = r;
     });
-    await p.locator("nav button").last().click();
+    assert.deepEqual(await main.locator("nav button").allTextContents(), ["전체", "내 추천", "북마크"]);
+    await main.getByRole("button", { name: "내 추천", exact: true }).click();
     await p.locator('main[aria-busy="true"]').waitFor();
     assert.equal(await main.locator("article").count(), 0);
     release();

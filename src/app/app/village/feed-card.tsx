@@ -4,6 +4,16 @@ import { translate, type Locale } from "./copy";
 import { type Entry, type Note } from "./types";
 import styles from "./village.module.css";
 
+// Match the native WebView's product URL allowlist.
+function productUrl({ source, book }: Entry) {
+  const { itemId, link } = book;
+  if (!Number.isSafeInteger(itemId) || itemId < 1) return;
+  if (source === "yes24") return `https://www.yes24.com/product/goods/${itemId}`;
+  const store = /^https:\/\/books\.apple\.com\/(us|jp|tw)\/book\//.exec(link);
+  if (source === "apple-books" && store)
+    return `https://books.apple.com/${store[1]}/book/id${itemId}`;
+}
+
 function timeLabel(iso: string, locale: Locale, now: number) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
   if (!Number.isFinite(minutes)) return "";
@@ -61,6 +71,7 @@ export function FeedCard({
   locked,
   result,
   onSave,
+  onBookmark,
   onReveal,
   onHeart,
   children,
@@ -72,12 +83,15 @@ export function FeedCard({
   locked: boolean;
   result?: string;
   onSave: () => void;
+  onBookmark: () => void;
   onReveal?: () => void;
   onHeart: () => void;
   children: ReactNode;
 }) {
   const t = translate(locale);
   const { book, source } = note.entry;
+  const href = productUrl(note.entry);
+  const store = source === "yes24" ? "YES24" : "Apple Books";
   const nickname = note.nickname || t("anonymous");
   const [now] = useState(Date.now);
   const done = result === "added" || result === "exists";
@@ -107,23 +121,22 @@ export function FeedCard({
           <b dir="auto">{book.title}</b>
           <div dir="auto">{book.author}</div>
           <div className={styles.metadata}>
-            <span>{source === "yes24" ? "YES24" : "Apple Books"}</span>
-            {!!book.totalPages && book.totalPages > 0 && (
-              <span>
-                {book.totalPages.toLocaleString(locale)}
-                {t("pages")}
-              </span>
+            {href ? (
+              <a href={href} aria-label={store + " · " + book.title} rel="noreferrer">
+                <span>{store} <span aria-hidden="true">↗</span></span>
+              </a>
+            ) : (
+              <span>{store}</span>
             )}
             {!note.mine && (
               <button
                 className={styles.bookmark}
                 type="button"
-                disabled={busy || (done && !onReveal)}
-                data-saved={done}
-                onClick={done ? onReveal : onSave}
-                title={saveLabel}
+                disabled={busy}
+                aria-pressed={!!note.bookmarked}
+                aria-label={t(note.bookmarked ? "unbookmark" : "bookmark")}
+                onClick={onBookmark}
               >
-                <span className="sr-only">{saveLabel}</span>
                 <svg viewBox="0 0 20 22" aria-hidden="true">
                   <path d="M4.3 2.5h11.4c.65 0 1.1.42 1.1 1.1V19.7L10 15l-6.8 4.7V3.6c0-.68.45-1.1 1.1-1.1Z" />
                 </svg>
@@ -138,7 +151,16 @@ export function FeedCard({
         <span>{likes}</span>
         {!note.mine && (
           <>
-            {done && <span aria-live="polite">{confirmation}</span>}
+            <button
+              type="button"
+              disabled={busy || (done && !onReveal)}
+              onClick={done ? onReveal : onSave}
+              title={saveLabel}
+              aria-label={saveLabel}
+            >
+              {done ? saveLabel : t(result ? "retry" : "add")}
+            </button>
+            {done && onReveal && <span className="sr-only" aria-live="polite">{confirmation}</span>}
             <button
               type="button"
               className={styles.heart}
