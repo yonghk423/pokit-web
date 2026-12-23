@@ -619,7 +619,7 @@
   margin: 0;
   padding: 0 7px;
   background: none;
-  color: var(--reader-green);
+  color: #000;
   font: 400 17px/1.2 var(--hand);
 }
 .reader .naming summary {
