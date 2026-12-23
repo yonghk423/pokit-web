@@ -13,7 +13,7 @@ import { initialLanguage, VillageLanguage } from "./village-language";
 import { VillageStreet } from "./village-street";
 import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
-import { BookStore, VillageBookPreview, type Preview, type PreviewLabels } from "./book-store";
+import { BookStore } from "./book-store";
 
 function LoadingCard() {
   return (
@@ -34,11 +34,9 @@ function LoadingCard() {
 
 function Card({
   note,
-  onPreview,
   children,
 }: {
   note: Note;
-  onPreview: (preview: Preview) => void;
   children?: React.ReactNode;
 }) {
   const { book } = note.entry;
@@ -48,7 +46,7 @@ function Card({
         <span className={paper.marker} dir="auto">
           {note.nickname}
         </span>{" "}
-        · <BookStore entry={note.entry} onPreview={onPreview} />
+        · <BookStore entry={note.entry} />
         {note.createdAt && (
           <time dateTime={note.createdAt}>
             {" "}
@@ -80,12 +78,7 @@ type Editor = {
 function suggest(label: string) {
   return label + String(100 + Math.floor(Math.random() * 900));
 }
-export default function Village({ previewLabels }: { previewLabels: PreviewLabels }) {
-  const [preview, setPreview] = useState<Preview | null>(null);
-  function closePreview() {
-    setPreview(null);
-    requestAnimationFrame(() => preview?.trigger.focus({ preventScroll: true }));
-  }
+export default function Village() {
   const [visit] = useState(() => new Visit());
   const [locale, setLocale] = useState<Locale>("en");
   const [surface, setSurface] = useState<"web" | "app" | "connecting">();
@@ -338,17 +331,11 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       if (event === "resume") {
         if (p.month) setMonth(p.month);
         if (p.selection && !locked && !nameLimited) {
-          setPreview(null);
           if (!profile) queuedBook.current = p.selection;
           else void perform(() => open(p.selection!, undefined, true));
         }
       }
       if (event === "back") {
-        if (preview) {
-          closePreview();
-          visit.post("backResult", { result: "handled" }, id);
-          return;
-        }
         const handled = !!editor;
         visit.post("backResult", { result: handled ? "handled" : "close" }, id);
         if (handled && !lock.current) cancel();
@@ -374,9 +361,6 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       (event, id, p) => nativeEvent(event, id, p),
     );
   }, [visit]);
-  const previewSave = preview && saved[storeId(preview.entry)];
-  const inLibrary = previewSave?.result === "added" || previewSave?.result === "exists";
-  const canReveal = inLibrary && visit.has("reveal");
   const displayedPosts = fetching === "replace" ? [] : posts;
   const validReason = !!editor && validText(clean(editor.reason));
   const valid = validReason && validText(clean(editor.nickname), true);
@@ -406,9 +390,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     />
   );
   return (
-    <>
     <main
-      inert={!!preview}
       className={[paper.library, styles.page, reader && styles.reader, editor && styles.composing].filter(Boolean).join(" ")}
       aria-busy={status === "waiting" || !!fetching}
       data-locale={locale}
@@ -735,7 +717,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                   {displayedPosts.map((note) => {
                     if (!app) {
                       return (
-                        <Card key={note.id} onPreview={setPreview} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
+                        <Card key={note.id} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
                           {note.moderated && <small>{t("moderated")}</small>}
                           <div className={styles.actions}><small>♡ {note.likes}</small></div>
                         </Card>
@@ -744,7 +726,6 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                     const result = saved[storeId(note.entry)];
                     return (
                       <FeedCard
-                        onPreview={setPreview}
                         key={note.id}
                         note={note}
                         locale={locale}
@@ -807,27 +788,5 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
         )
       )}
     </main>
-    {preview && (
-      <VillageBookPreview
-        key={storeId(preview.entry)}
-        entry={preview.entry}
-        locale={locale}
-        labels={previewLabels[locale]}
-        onClose={closePreview}
-        action={!app ? undefined : editor ? null : {
-          label: canReveal ? t("reveal") : inLibrary ? t("exists") : previewSave ? t("retry") : t("add"),
-          disabled: busy || (inLibrary && !canReveal),
-          onClick: () => {
-            if (canReveal) {
-              closePreview();
-              visit.post("reveal", { requestId: previewSave.id });
-            } else {
-              void perform(() => add(preview.entry));
-            }
-          },
-        }}
-      />
-    )}
-    </>
   );
 }

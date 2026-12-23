@@ -319,13 +319,15 @@
 .page time {
   white-space: nowrap;
 }
-.page button.storePreview {
+.page .storeLink {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  padding: 0;
+  text-decoration: none;
   color: inherit;
   font: inherit;
 }
-.page small .storePreview span {
+.page small .storeLink > span {
   font: inherit;
   color: inherit;
   text-decoration: underline;
@@ -890,7 +892,7 @@
   margin:auto 0 -10px;
   min-height:44px;
 }
-.metadata .storePreview span {
+.metadata > span, .metadata .storeLink > span {
   border-radius:20px;
   background:#fff;
   padding:4px 8px;
@@ -1030,7 +1032,7 @@
 @media(max-width:360px) {
   .edition { column-gap:10px; }
   .menu .options button { padding-inline:6px; }
-  .metadata .storePreview span { font-size:13px; padding-inline:5px; }
+  .metadata > span, .metadata .storeLink > span { font-size:13px; padding-inline:5px; }
   .reactions { gap:0 7px; font-size:15px; }
 }
 

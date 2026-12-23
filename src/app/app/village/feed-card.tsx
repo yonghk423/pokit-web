@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-cover";
 import { translate, type Locale } from "./copy";
 import { type Entry, type Note } from "./types";
-import { artwork, BookStore, type Preview } from "./book-store";
+import { artwork, BookStore } from "./book-store";
 import styles from "./village.module.css";
 
 function timeLabel(iso: string, locale: Locale, now: number) {
@@ -57,7 +57,6 @@ export function FeedCard({
   locked,
   result,
   onSave,
-  onPreview,
   bookmarking,
   liking,
   onBookmark,
@@ -72,7 +71,6 @@ export function FeedCard({
   locked: boolean;
   result?: string;
   onSave: () => void;
-  onPreview: (preview: Preview) => void;
   bookmarking: boolean;
   liking: boolean;
   onBookmark: () => void;
@@ -112,7 +110,7 @@ export function FeedCard({
           <b dir="auto">{book.title}</b>
           <div dir="auto">{book.author}</div>
           <div className={styles.metadata}>
-            <BookStore entry={note.entry} onPreview={onPreview} />
+            <BookStore entry={note.entry} />
           </div>
         </div>
         {children}
