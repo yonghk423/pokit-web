@@ -709,26 +709,39 @@
   text-wrap: balance;
 }
 .reader .readerHeader button {
+  --rule-inset: 9px;
   justify-content: center;
   gap: 6px;
-  padding: 0 13px;
+  padding: 0 11px 0 17px;
   position: relative;
   isolation: isolate;
-  font-size: 16px;
-  color: var(--reader-green);
+  font-size: 17px;
+  color: #000;
 }
 .reader .readerHeader button::before {
   content: "";
   position: absolute;
   inset: 5px 0;
   z-index: -1;
-  border-radius: 18px;
-  background: var(--mint);
+  border: 1px solid #aac6bc;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--margin), var(--margin)) var(--rule-inset) center / 1px 100% no-repeat,
+    var(--slip) var(--mint);
+  background-blend-mode: normal, multiply;
+  box-shadow: var(--shadow);
+}
+.reader .readerHeader button:active {
+  opacity: .7;
+}
+.reader[data-locale="ja"] .readerHeader h1 {
+  font-size: clamp(16px, 4.7vw, 20px);
 }
 @media (max-width: 360px) {
   .reader .readerHeader button {
+    --rule-inset: 7px;
     font-size: 15px;
-    padding-inline: 9px;
+    padding-inline: 14px 7px;
   }
   .reader .nameLine button {
     padding-inline: 4px;
