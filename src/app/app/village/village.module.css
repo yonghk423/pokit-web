@@ -904,6 +904,7 @@
 }
 .reactionButtons {
   display:flex;
+  align-items:center;
   margin-left:auto;
 }
 .reactionButtons .bookmark {
@@ -950,20 +951,23 @@
   font-variant-numeric:tabular-nums;
   color:var(--color-muted);
 }
-.likeCount {
+.reactions .likeCount {
   display:inline-flex;
   align-items:center;
-  gap:4px;
-}
-.likeCount svg { width:15px; height:15px; fill:currentColor; }
-.reactions .heart {
-  justify-content:flex-end;
-  width:44px;
-  color:#c8c8cd;
+  gap:5px;
+  min-width:44px;
+  min-height:44px;
   padding:0;
+  color:#d96669;
 }
-.heart svg { width:23px; height:23px; fill:currentColor; }
-.reactions .heart[aria-pressed=true] { color:#df5346; }
+.likeCount svg {
+  width:19px;
+  height:19px;
+  stroke:#ee8385;
+  stroke-width:1.6;
+  fill:#ee8385;
+}
+.likeCount[aria-pressed=false] svg { fill:none; }
 .feed .placeholder .cover { transform:none; background:#e3e6e9; border:none; box-shadow:none; }
 .feed .placeholder .row { grid-template-columns:64px minmax(0,1fr); background:#f6f6f7; border-radius:16px; padding:10px; }
 .feed .placeholder > .line { height:36px; margin-bottom:36px; border-radius:12px; }

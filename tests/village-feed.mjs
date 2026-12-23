@@ -217,7 +217,11 @@ try {
     const bookmark = await first.getByRole("button", { name: "북마크 추가" }).boundingBox();
     const heart = await first.getByRole("button", { name: "공감 12" }).boundingBox();
     assert.equal(bookmark.y, heart.y);
-    assert.equal(bookmark.x + bookmark.width, heart.x);
+    const shelf = await first.getByRole("button", { name: /서재에 담기/ }).boundingBox();
+    assert.equal(bookmark.y, shelf.y);
+    assert.equal(shelf.x + shelf.width, bookmark.x);
+    assert(heart.x + heart.width < shelf.x);
+    assert(heart.width >= 44);
     for (const item of [first, second, own]) {
       const valid = await item.evaluate((el) => {
         const rects = Array.from(el.querySelectorAll("button,a")).map((b) =>
@@ -246,18 +250,26 @@ try {
   await more(own).tap();
   const btn = (name) => first.getByRole("button", { name });
   const textColor = (button) => button.evaluate((el) => getComputedStyle(el).color);
-  const count = first.getByRole("img", { name: /^공감 / });
+  const count = btn(/^공감 /);
+  assert.equal(await first.getByRole("img", { name: /^공감 / }).count(), 0);
+  assert.equal(await count.getAttribute("aria-pressed"), "false");
+  assert.equal(await count.locator("svg").evaluate(el => getComputedStyle(el).fill), "none");
   assert.equal(await count.innerText(), "12");
   assert.equal(await count.locator("svg").count(), 1);
-  await btn("공감 12").tap();
+  await count.locator("svg").tap();
   await btn("공감 13").waitFor();
   assert.equal(await count.innerText(), "13");
-  await btn("공감 13").tap();
+  assert.equal(await count.getAttribute("aria-pressed"), "true");
+  assert.equal(await count.locator("svg").evaluate(el => getComputedStyle(el).fill), "rgb(238, 131, 133)");
+  await count.tap({ position: { x: 30, y: 22 } });
   await btn("공감 12").waitFor();
   assert.equal(await count.innerText(), "12");
   assert.equal(await textColor(btn(/서재에 담기/)), "rgb(0, 0, 0)");
   await btn(/서재에 담기/).tap();
   assert.equal(await textColor(btn("책 보기")), "rgb(0, 0, 0)");
+  const reveal = await btn("책 보기").boundingBox();
+  const bookmark = await btn("북마크 추가").boundingBox();
+  assert.equal(reveal.x + reveal.width, bookmark.x);
   await btn("책 보기").tap();
   const out = await page.evaluate(() => window.out);
   assert.deepEqual(
