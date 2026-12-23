@@ -23,6 +23,7 @@ try {
     const page = await browser.newPage({ locale: "ko-KR", viewport: { width: 320, height: 800 } });
     page.setDefaultTimeout(15000);
     const errors = [], navigations = [], lookups = [];
+    const saving = app && process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0";
     let unavailable = false;
     page.on("pageerror", e => errors.push(e.message));
     page.on("popup", () => errors.push("unexpected popup"));
@@ -38,7 +39,7 @@ try {
           if (packet.type === "daylight.notes.ready.v1")
             window.receive("init", packet.requestId, { locale: "ko", code: "mock", features: ["reveal"] });
           if (packet.type === "daylight.notes.save.v1")
-            window.receive("saved", packet.requestId, { result: "added" });
+            window.receive("saved", packet.requestId, { result: window.nextSave || "added" });
         },
       };
     });
@@ -99,7 +100,8 @@ try {
         country ? "/api/library-books" : "/api/pokitstory-books", "detail", String(itemId), country,
       ]);
       assert.equal(await modal.locator("a").count(), 0);
-      assert.doesNotMatch(await modal.innerText(), /서재에 담기|에서 책 보기|상품 페이지/);
+      assert.doesNotMatch(await modal.innerText(), /에서 책 보기|상품 페이지/);
+      assert.equal(await modal.getByRole("button", { name: "서재에 담기" }).count(), saving ? 1 : 0);
       assert(await modal.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       if (!country) {
         for (const [name, section] of [["목차", "content"], ["저자 소개", "author"]]) {
@@ -127,15 +129,35 @@ try {
     assert.equal(await modal.locator("h2").innerText(), posts[1].entry.book.title);
     await modal.getByRole("button", {name: "닫기"}).click();
     if (app) assert.equal(await page.evaluate(() => window.sent.some(m => /\.(save|reveal)\./.test(m.type))), false);
-    if (app && process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
-      const card = cards.nth(1);
-      await card.getByRole("button", { name: /서재에 담기/ }).click();
-      await card.getByRole("button", { name: "책 보기" }).click();
+    if (saving) {
+      // A failed description lookup must not prevent saving the original book.
+      await triggers.nth(1).click();
+      await modal.getByText("정보를 불러오지 못했습니다.").waitFor();
+      await modal.getByRole("button", { name: "서재에 담기" }).click();
+      await modal.getByRole("button", { name: "책 보기" }).waitFor();
+      await modal.getByRole("button", { name: "닫기" }).click();
+      await cards.nth(1).getByRole("button", { name: "책 보기" }).click();
       const [save, reveal] = await page.evaluate(() => window.sent.slice(-2));
       assert.equal(save.type, "daylight.notes.save.v1");
       assert.deepEqual(save.payload, posts[1].entry);
       assert.equal(reveal.type, "daylight.notes.reveal.v1");
       assert.equal(reveal.payload.requestId, save.requestId);
+
+      // The reverse path shares retry, duplicate and reveal state too.
+      unavailable = false;
+      await page.evaluate(() => { window.nextSave = "storage_error"; });
+      await cards.nth(0).getByRole("button", { name: /서재에 담기/ }).click();
+      await cards.nth(0).getByRole("button", { name: "다시 시도" }).waitFor();
+      await triggers.nth(0).click();
+      await page.evaluate(() => { window.nextSave = "exists"; });
+      await modal.getByRole("button", { name: "다시 시도" }).click();
+      await modal.getByRole("button", { name: "책 보기" }).click();
+      await modal.waitFor({ state: "detached" });
+      const messages = await page.evaluate(() => window.sent.filter(m => /\.(save|reveal)\./.test(m.type)));
+      assert.equal(messages.length, 5);
+      assert.deepEqual(messages[3].payload, posts[0].entry);
+      assert.equal(messages[4].payload.requestId, messages[3].requestId);
+      await cards.nth(0).getByRole("button", { name: "책 보기" }).waitFor();
     } else {
       assert.equal(await cards.getByRole("button", { name: /서재에 담기|책 보기/ }).count(), 0);
     }

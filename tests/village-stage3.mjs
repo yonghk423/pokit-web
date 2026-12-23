@@ -206,7 +206,7 @@ try {
   await act(b, "report", { id, kind: "post", reason: "personal" });
   await click(b, "전체");
   await b.getByText(/지금은 읽기 전용/).waitFor();
-  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0") {
     await click(row(b, qc), /서재에 담기/);
     await row(b, qc).getByText("담았어요").waitFor();
   } else {

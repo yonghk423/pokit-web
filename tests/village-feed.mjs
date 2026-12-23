@@ -211,6 +211,11 @@ try {
   );
   const more = (card) => card.getByRole("button", { name: "더보기" });
   assert.equal(await own.getByRole("button", { name: /수정|삭제/ }).count(), 0);
+  await own.locator('button[aria-haspopup="dialog"]').tap();
+  const ownPreview = page.getByRole("dialog");
+  await ownPreview.waitFor();
+  assert.equal(await ownPreview.getByRole("button", { name: /서재에 담기|책 보기/ }).count(), 0);
+  await ownPreview.getByRole("button", { name: "닫기" }).tap();
   await more(own).tap();
   await own.getByRole("button", { name: "삭제" }).waitFor();
   assert.deepEqual(await own.locator('button:not([aria-haspopup="dialog"])').allTextContents(), ["•••", "수정", "삭제", "취소"]);
@@ -240,7 +245,7 @@ try {
     const bookmark = await first.getByRole("button", { name: "북마크 추가" }).boundingBox();
     const heart = await first.getByRole("button", { name: "공감 12" }).boundingBox();
     assert.equal(bookmark.y, heart.y);
-    if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+    if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0") {
       const shelf = await first.getByRole("button", { name: /서재에 담기/ }).boundingBox();
       assert.equal(bookmark.y, shelf.y);
       assert.equal(shelf.x + shelf.width, bookmark.x);
@@ -291,7 +296,7 @@ try {
   await count.tap({ position: { x: 30, y: 22 } });
   await btn("공감 12").waitFor();
   assert.equal(await count.innerText(), "12");
-  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0") {
     assert.equal(await textColor(btn(/서재에 담기/)), "rgb(0, 0, 0)");
     await btn(/서재에 담기/).tap();
     assert.equal(await textColor(btn("책 보기")), "rgb(0, 0, 0)");

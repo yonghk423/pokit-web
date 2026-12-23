@@ -15,7 +15,7 @@ import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
 import { BookStore } from "./book-store";
 import { allowLibrarySave } from "./book-settings";
-import { BookButton, VillageBookPreview, VillageCover, type BookDetails, type Preview, type PreviewLabels } from "./book-preview";
+import { BookButton, VillageBookPreview, VillageCover, type BookDetails, type LibraryAction, type Preview, type PreviewLabels } from "./book-preview";
 
 function LoadingCard() {
   return (
@@ -56,7 +56,7 @@ function Card({
           </time>
         )}
       </small>
-      <BookButton entry={note.entry} details={details} placement="paper" />
+      <BookButton entry={note.entry} mine={note.mine} details={details} placement="paper" />
       <BookStore entry={note.entry} />
       <p dir="auto">{note.reason}</p>
       {children}
@@ -329,6 +329,35 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     }));
     if (result !== "added" && result !== "exists") throw Error("failed");
   }
+
+  function handleLibraryAction(entry: Entry) {
+    const save = saved[storeId(entry)];
+    if (save?.result === "added" || save?.result === "exists") {
+      if (visit.has("reveal")) {
+        if (preview) closePreview();
+        visit.post("reveal", { requestId: save.id });
+      }
+      return;
+    }
+    // The native library needs the original entry, even when details are unavailable.
+    void perform(() => add(entry));
+  }
+
+  function libraryAction({ entry, mine }: { entry: Entry; mine?: boolean }): LibraryAction | null {
+    if (!allowLibrarySave || !app || mine || editor) return null;
+    const save = saved[storeId(entry)];
+    const done = save?.result === "added" || save?.result === "exists";
+    const reveal = done && visit.has("reveal");
+    const confirmation = done ? t(save.result === "added" ? "added" : "exists") : undefined;
+    const label = reveal ? t("reveal") : confirmation ?? t(save ? "retry" : "add");
+    return {
+      label,
+      title: !save && month ? label + " · " + month : label,
+      confirmation: reveal ? confirmation : undefined,
+      disabled: busy || (done && !reveal),
+    };
+  }
+
   const nativeEvent = useEffectEvent(
     (event: string, id: string, p: { selection?: Entry; month?: string }) => {
       if (event === "resume") {
@@ -734,19 +763,16 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                         </Card>
                       );
                     }
-                    const result = saved[storeId(note.entry)];
                     return (
                       <FeedCard
                         details={details}
                         key={note.id}
                         note={note}
                         locale={locale}
-                        month={month}
                         busy={busy}
                         locked={locked}
-                        result={result?.result}
-                        onSave={allowLibrarySave ? () => perform(() => add(note.entry)) : undefined}
-                        onReveal={allowLibrarySave && result && visit.has("reveal") ? () => visit.post("reveal", { requestId: result.id }) : undefined}
+                        libraryAction={libraryAction(note)}
+                        onLibraryAction={() => handleLibraryAction(note.entry)}
                         bookmarking={pendingReactions.has("bookmark:" + note.id)}
                         liking={pendingReactions.has("heart:" + note.id)}
                         onBookmark={() => reactTo(note, "bookmark")}
@@ -806,6 +832,8 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
         entry={preview.entry}
         locale={locale}
         labels={previewLabels[locale]}
+        action={libraryAction(preview)}
+        onLibraryAction={() => handleLibraryAction(preview.entry)}
         onClose={closePreview}
       />
     )}

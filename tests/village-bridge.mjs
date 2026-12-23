@@ -158,7 +158,7 @@ try {
   assert.equal(await page.locator("textarea").inputValue(), "");
   await send("back", {}, "back1");
   assert.equal((await last()).payload.result, "handled");
-  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0") {
     for (const [i, entry] of books.entries()) {
       const row = rows.filter({ hasText: marker + " " + entry.source });
       await row.getByRole("button", { name: /서재에 담기/ }).click();

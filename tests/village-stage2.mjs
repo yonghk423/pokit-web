@@ -151,7 +151,7 @@ try {
       .likes,
     0,
   );
-  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE === "1") {
+  if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0") {
     await b.evaluate(() => (window.full = true));
     await click(card, /서재에 담기/);
     await b.evaluate(() => (window.full = false));

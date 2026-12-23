@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { translate, type Locale } from "./copy";
 import { type Note } from "./types";
-import { BookButton, type BookDetails } from "./book-preview";
+import { BookButton, type BookDetails, type LibraryAction } from "./book-preview";
 import { BookStore } from "./book-store";
 import styles from "./village.module.css";
 
@@ -28,45 +28,32 @@ export function FeedCard({
   note,
   details,
   locale,
-  month,
   busy,
   locked,
-  result,
-  onSave,
+  libraryAction,
+  onLibraryAction,
   bookmarking,
   liking,
   onBookmark,
-  onReveal,
   onHeart,
   children,
 }: {
   note: Note;
   details: BookDetails;
   locale: Locale;
-  month: string;
   busy: boolean;
   locked: boolean;
-  result?: string;
-  onSave?: () => void;
+  libraryAction: LibraryAction | null;
+  onLibraryAction: () => void;
   bookmarking: boolean;
   liking: boolean;
   onBookmark: () => void;
-  onReveal?: () => void;
   onHeart: () => void;
   children: ReactNode;
 }) {
   const t = translate(locale);
   const nickname = note.nickname || t("anonymous");
   const [now] = useState(Date.now);
-  const done = result === "added" || result === "exists";
-  const confirmation = t(result === "added" ? "added" : "exists");
-  const saveLabel = done
-    ? onReveal
-      ? t("reveal")
-      : confirmation
-    : result
-      ? t("retry")
-      : [t("add"), month].filter(Boolean).join(" · ");
   const count = note.likes.toLocaleString(locale);
   const likes = t("like") + " " + count;
   return (
@@ -81,7 +68,7 @@ export function FeedCard({
         {note.reason}
       </p>
       <div className={styles.edition}>
-        <BookButton entry={note.entry} details={details} placement="feed" />
+        <BookButton entry={note.entry} mine={note.mine} details={details} placement="feed" />
         <BookStore entry={note.entry} />
         {children}
       </div>
@@ -108,18 +95,20 @@ export function FeedCard({
         )}
         {!note.mine && (
           <div className={styles.reactionButtons}>
-            {onSave && (
+            {libraryAction && (
               <>
                 <button
                   type="button"
-                  disabled={busy || (done && !onReveal)}
-                  onClick={done ? onReveal : onSave}
-                  title={saveLabel}
-                  aria-label={saveLabel}
+                  disabled={libraryAction.disabled}
+                  onClick={onLibraryAction}
+                  title={libraryAction.title}
+                  aria-label={libraryAction.title}
                 >
-                  {done ? saveLabel : t(result ? "retry" : "add")}
+                  {libraryAction.label}
                 </button>
-                {done && onReveal && <span className="sr-only" aria-live="polite">{confirmation}</span>}
+                {libraryAction.confirmation && (
+                  <span className="sr-only" aria-live="polite">{libraryAction.confirmation}</span>
+                )}
               </>
             )}
             <button

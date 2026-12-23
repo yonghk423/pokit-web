@@ -9,7 +9,13 @@ import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-c
 import { appleCountry, artwork } from "./book-store";
 import styles from "./village.module.css";
 
-export type Preview = { entry: Entry; trigger: HTMLButtonElement };
+export type Preview = { entry: Entry; mine?: boolean; trigger: HTMLButtonElement };
+export type LibraryAction = {
+  label: string;
+  title: string;
+  confirmation?: string;
+  disabled: boolean;
+};
 export type PreviewLabels = Record<Locale, BookPreviewLabels>;
 
 export type BookDetails = { label: string; open: (preview: Preview) => void };
@@ -39,8 +45,9 @@ export function VillageCover({ entry, placement }: {
   );
 }
 
-export function BookButton({ entry, details, placement }: {
+export function BookButton({ entry, mine, details, placement }: {
   entry: Entry;
+  mine?: boolean;
   details: BookDetails;
   placement: "feed" | "paper";
 }) {
@@ -50,7 +57,7 @@ export function BookButton({ entry, details, placement }: {
       type="button"
       className={styles.openBook}
       aria-haspopup="dialog"
-      onClick={event => details.open({ entry, trigger: event.currentTarget })}
+      onClick={event => details.open({ entry, mine, trigger: event.currentTarget })}
     >
       <VillageCover entry={entry} placement={placement} />
       <span className={styles.details}>
@@ -62,10 +69,12 @@ export function BookButton({ entry, details, placement }: {
   );
 }
 
-export function VillageBookPreview({ entry, labels, locale, onClose }: {
+export function VillageBookPreview({ entry, labels, locale, action, onLibraryAction, onClose }: {
   entry: Entry;
   labels: BookPreviewLabels;
   locale: Locale;
+  action: LibraryAction | null;
+  onLibraryAction: () => void;
   onClose: () => void;
 }) {
   const summary = useMemo(() => ({
@@ -87,7 +96,7 @@ export function VillageBookPreview({ entry, labels, locale, onClose }: {
         detailUrl={detailUrl}
         provider={entry.source}
         labels={labels}
-        action={null}
+        action={action && { ...action, onClick: onLibraryAction }}
         onClose={onClose}
       />
     </div>
