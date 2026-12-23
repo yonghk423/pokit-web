@@ -8,14 +8,19 @@ export function appleCountry({ source, book: { itemId, link } }: Entry) {
   return store && store[2] === String(itemId) ? store[1] : undefined;
 }
 
-// The native app only handles canonical product URLs.
-export function productUrl(entry: Entry) {
+export type LocalEdition = { itemId: number; country: string };
+
+export function productUrl(entry: Entry, app: boolean, edition?: LocalEdition) {
   if (!showStoreLinks) return;
   const { itemId } = entry.book;
   if (!Number.isSafeInteger(itemId) || itemId < 1) return;
   if (entry.source === "yes24") return `https://www.yes24.com/product/goods/${itemId}`;
-  const country = appleCountry(entry);
-  if (country) return `https://books.apple.com/${country}/book/id${itemId}`;
+  if (!appleCountry(entry) || edition?.itemId !== itemId) return;
+  const { country } = edition;
+  if (!/^[a-z]{2}$/.test(country) || country === "xx") return;
+  // The current app only accepts direct product links for these three storefronts.
+  if (app && !/^(us|jp|tw)$/.test(country)) return;
+  return `https://books.apple.com/${country}/book/id${itemId}`;
 }
 
 // Feed entries may only load catalogue artwork, never arbitrary reader URLs.

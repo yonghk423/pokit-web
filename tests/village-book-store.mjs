@@ -25,6 +25,10 @@ try {
     const errors = [], navigations = [], lookups = [];
     const saving = app && process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0";
     let unavailable = false;
+    const checks = [];
+    let availability = (route, itemId) => route.fulfill({
+      json: { itemId, country: itemId === 102 ? "tw" : "us" },
+    });
     page.on("pageerror", e => errors.push(e.message));
     page.on("popup", () => errors.push("unexpected popup"));
     if (app) await page.addInitScript(() => {
@@ -56,6 +60,12 @@ try {
         return route.fulfill({ json: { mode: "on", csrf: "mock", nickname: "Leaf", posts, hasMore: false } });
       if (!url.pathname.startsWith("/api/")) return route.continue();
       const { operation, query, country } = Object.fromEntries(url.searchParams);
+      if (url.pathname === "/api/library-books" && operation === "availability") {
+        // Strict Mode may start and abort the same request before mounting again.
+        if (checks.at(-1)?.[0] !== Number(query)) checks.push([Number(query), country]);
+        if (unavailable) return route.fulfill({ status: 502, json: { error: "provider_error" } });
+        return availability(route, Number(query));
+      }
       lookups.push([url.pathname, operation, query, country]);
       if (unavailable) return route.fulfill({ status: 502, json: { error: "provider_error" } });
       if (operation !== "detail") return route.fulfill({ json: { text: "section-" + operation } });
@@ -69,13 +79,14 @@ try {
     const expected = process.env.NEXT_PUBLIC_VILLAGE_STORE_LINKS !== "0" ? [
       "https://www.yes24.com/product/goods/252513",
       "https://books.apple.com/us/book/id1486577298",
-      "https://books.apple.com/jp/book/id101",
+      "https://books.apple.com/us/book/id101", // Japanese source, verified in the US.
       "https://books.apple.com/tw/book/id102",
     ] : [];
     assert.equal(await cards.count(), posts.length);
     assert.equal(await cards.getByRole("link").count(), 0);
     assert.deepEqual(navigations, []);
     assert.deepEqual(lookups, []);
+    assert.deepEqual(checks, []);
     assert.equal(page.url(), base + "/app/village");
     const modal = page.getByRole("dialog");
     const triggers = cards.locator('button[aria-haspopup="dialog"]');
@@ -91,6 +102,7 @@ try {
       ]);
       const href = expected[i];
       const link = modal.getByRole("link");
+      if (href) await link.waitFor();
       assert.equal(await link.count(), href ? 1 : 0);
       if (href) {
         assert.equal(await link.getAttribute("href"), href);
@@ -131,11 +143,37 @@ try {
       }
       await modal.getByRole("button", { name: "닫기" }).click();
     }
+    assert.deepEqual(checks, expected.length ? [[1486577298, undefined], [101, undefined], [102, undefined]] : []);
+    if (expected.length) {
+      // Even a complete source description must not enable an unchecked purchase.
+      for (const result of [
+        { itemId: 101, country: null }, { itemId: 101, country: "kr" },
+        { itemId: 102, country: "us" }, { itemId: 101, country: "jp/../us" },
+      ]) {
+        const pending = Promise.withResolvers();
+        availability = route => pending.promise.then(() => route.fulfill({ json: result }));
+        const checked = page.waitForResponse(r => r.url().includes("operation=availability"));
+        await triggers.nth(2).click();
+        await modal.getByText("소개 101").waitFor();
+        const link = modal.getByRole("link");
+        assert.equal(await link.count(), 0);
+        assert.equal(await modal.getByRole("button", { name: "서재에 담기" }).count(), saving ? 1 : 0);
+        pending.resolve();
+        await (await checked).finished();
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+        if (!app && result.country === "kr") {
+          assert.equal(await link.getAttribute("href"), "https://books.apple.com/kr/book/id101");
+        } else {
+          assert.equal(await link.count(), 0);
+        }
+        await modal.getByRole("button", { name: "닫기" }).click();
+      }
+    }
     unavailable = true;
     await triggers.nth(1).click();
     await modal.getByText("정보를 불러오지 못했습니다.").waitFor();
     assert.equal(await modal.locator("h2").innerText(), posts[1].entry.book.title);
-    if (expected[1]) assert.equal(await modal.getByRole("link").getAttribute("href"), expected[1]);
+    assert.equal(await modal.getByRole("link").count(), 0);
     await modal.getByRole("button", {name: "닫기"}).click();
     if (app) assert.equal(await page.evaluate(() => window.sent.some(m => /\.(save|reveal)\./.test(m.type))), false);
     if (saving) {
@@ -144,7 +182,7 @@ try {
       await modal.getByText("정보를 불러오지 못했습니다.").waitFor();
       await modal.getByRole("button", { name: "서재에 담기" }).click();
       await modal.getByRole("button", { name: "책 보기" }).waitFor();
-      if (expected[1]) assert.equal(await modal.getByRole("link").getAttribute("href"), expected[1]);
+      assert.equal(await modal.getByRole("link").count(), 0);
       await modal.getByRole("button", { name: "닫기" }).click();
       await cards.nth(1).getByRole("button", { name: "책 보기" }).click();
       const [save, reveal] = await page.evaluate(() => window.sent.slice(-2));
@@ -182,7 +220,7 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log("PASS: Village dialog store links, original storefronts, invalid links, lookup failure, back, save and reveal");
+  console.log("PASS: Village dialog store links, local availability, pending and invalid links, lookup failure, back, save and reveal");
 } finally {
   await browser.close();
 }

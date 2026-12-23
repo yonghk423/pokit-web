@@ -836,6 +836,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       <VillageBookPreview
         key={storeId(preview.entry)}
         entry={preview.entry}
+        app={app}
         locale={locale}
         labels={previewLabels[locale]}
         action={libraryAction(preview)}
