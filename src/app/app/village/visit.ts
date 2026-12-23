@@ -14,15 +14,6 @@ type Reply = {
   locale?: string;
   month?: string;
   features?: string[];
-  value?: Draft;
-};
-export type Draft = {
-  nickname: string;
-  reason: string;
-  key: string;
-  postId?: string;
-  version?: number;
-  pending?: boolean;
 };
 type Result = {
   mode?: "on" | "read_only" | "off";
@@ -268,15 +259,5 @@ export class Visit {
     if (!r.ok)
       throw Error(r.status === 401 ? "expired" : result.error || "failed");
     return result;
-  }
-  async draft(edition: string, operation: string, value?: Draft) {
-    if (!this.has("draft")) return;
-    const reply = await this.ask("draft", "draftResult", {
-      operation,
-      edition,
-      value,
-    });
-    if (reply.result !== "ok") throw Error("storage");
-    return reply.value;
   }
 }

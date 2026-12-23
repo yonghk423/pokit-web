@@ -109,7 +109,7 @@ async function page(browser, width) {
   );
   p.on("pageerror", (e) => console.error("pageerror", e.message));
   await p.goto(url);
-  await p.locator("header button").waitFor();
+  await p.locator("main nav").waitFor();
   return p;
 }
 const click = async (p, name) =>

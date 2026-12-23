@@ -18,26 +18,20 @@ const text = "눈길을 따라 👨‍👩‍👧‍👦";
 let a, b;
 try {
   a = await page(browser, 320);
+  await a.locator("#village-name").fill(marker);
+  const agree = a.getByRole("checkbox");
+  const enter = a.getByRole("button", { name: "확인", exact: true });
+  assert(await enter.isDisabled());
+  await agree.check();
+  await enter.click();
   await start(a);
-  await a.locator("input").fill(marker);
   await a.locator("textarea").fill("👨‍👩‍👧‍👦".repeat(40));
   await a.getByText(/40 \/ 120/).waitFor();
-  await a.locator("textarea").fill(text);
-  await a.getByText(/기기에 초안/).waitFor();
-  assert.equal(
-    await a.evaluate(() => document.documentElement.scrollWidth <= 320),
-    true,
-  );
-  await a.reload();
+  assert(await a.evaluate(() => document.documentElement.scrollWidth <= 320));
+  await click(a, "취소");
   await start(a);
-  await click(a, "초안 이어 쓰기");
-  assert.equal(await a.locator("textarea").inputValue(), text);
-  await click(a, /공개 미리보기/);
-  assert.equal(
-    await a.getByRole("button", { name: "추천 올리기" }).isDisabled(),
-    true,
-  );
-  await a.getByRole("checkbox").check();
+  assert.equal(await a.locator("textarea").inputValue(), "");
+  await a.locator("textarea").fill(text);
   await a.route(
     api,
     async (route) => {
@@ -49,7 +43,7 @@ try {
     },
     { times: 1 },
   );
-  await click(a, "추천 올리기");
+  await click(a, "게시하기");
   await click(a, "등록 확인");
   await row(a, text).getByText("수정").waitFor();
   assert.equal(
@@ -87,15 +81,13 @@ try {
   await start(a);
   assert.equal(await a.locator("textarea").inputValue(), text);
   await a.locator("textarea").fill("수정한 추천");
-  await click(a, /공개 미리보기/);
   await click(a, "저장");
   await row(a, "수정한 추천").waitFor();
   await act(a, "edit", { id, version, reason: "stale" }, 409);
   await a.evaluate(() => (window.pick = window.other));
   await start(a);
   await a.locator("textarea").fill("Another edition");
-  await click(a, /공개 미리보기/);
-  await click(a, "추천 올리기");
+  await click(a, "게시하기");
   await row(a, "Another edition").getByText("수정").waitFor();
   await click(a, "내 추천");
   await click(a, /닉네임 변경/);
@@ -185,7 +177,7 @@ try {
   await row(a, "수정한 추천").waitFor({ state: "detached" });
   await act(b, "heart", { id, liked: true }, 404);
   console.log(
-    "PASS: two anonymous readers, restore, emoji, consent, dropped publish response, edition validation, version conflict, own list, profile, authorization, like rollback/renewal/replay/undo, storage retry/reveal, public privacy, cursor, delete",
+    "PASS: two anonymous readers, direct publish, emoji, consent, dropped publish response, edition validation, version conflict, own list, profile, authorization, like rollback/renewal/replay/undo, storage retry/reveal, public privacy, cursor, delete",
   );
 } finally {
   if (a)

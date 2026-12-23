@@ -90,7 +90,7 @@ try {
           emit("init", {
             locale: "ko",
             code: "test",
-            features: ["reveal"],
+            features: ["reveal", "draft", "editing"],
             month: "2026-12",
           });
         if (m.type === "daylight.notes.save.v1")
@@ -101,6 +101,7 @@ try {
     };
   });
   const calls = [];
+  let published, publishKey;
   await page.route("**/*", async (route) => {
     const request = route.request(),
       url = new URL(request.url());
@@ -118,6 +119,28 @@ try {
       return route.abort();
     const { action, data } = request.postDataJSON();
     calls.push(action || "session");
+    if (action === "publish") {
+      if (data.entry.source === "apple-books") {
+        assert.equal(data.entry.book.itemId, posts[1].entry.book.itemId);
+        const note = { ...posts[1], id: "5", mine: true, nickname: "나무", reason: data.reason };
+        return route.fulfill({ json: { posts: [note] } });
+      }
+      assert.equal(data.entry.book.itemId, posts[0].entry.book.itemId);
+      assert.equal(data.reason, "겨울에 읽기 좋아요.");
+      publishKey = data.key;
+      published = { ...posts[0], id: "4", mine: true, nickname: "나무", reason: data.reason };
+      // The server accepted the recommendation but its response was lost.
+      return route.abort();
+    }
+    if (action === "status") {
+      assert.equal(data.key, publishKey);
+      assert.equal(data.operation, "publish");
+      return route.fulfill({ json: { posts: [published] } });
+    }
+    if (action === "edit") {
+      assert.equal(data.id, published.id);
+      return route.fulfill({ json: { posts: [{ ...published, reason: data.reason, version: 2 }] } });
+    }
     if (action === "heart") {
       const item = posts.find((p) => p.id === data.id);
       return route.fulfill({
@@ -211,7 +234,10 @@ try {
   await btn("작성자 차단").waitFor();
   await btn("취소").tap();
   assert.deepEqual(calls, ["session", "heart", "heart"]);
-  for (const { entry } of posts) {
+  const reason = page.locator("main textarea");
+  const publish = page.getByRole("button", { name: "게시하기" });
+  for (const [index, { entry }] of posts.entries()) {
+    await page.setViewportSize({ width: [390, 375, 320][index], height: 752 });
     await page.evaluate((book) => { window.selectedBook = book; }, entry);
     await page.getByRole("button", { name: "책 추천하기" }).tap();
     const editor = page.locator("main section").last();
@@ -228,17 +254,48 @@ try {
       assert.equal(await image.getAttribute("src"), entry.book.coverUrl);
     };
     await checkCover();
-    await editor.locator("textarea").fill("다시 읽고 싶은 한 권이에요.");
-    await editor.getByRole("button", { name: /공개 미리보기/ }).tap();
-    await editor.locator("article").waitFor();
-    await checkCover();
-    await editor.getByRole("button", { name: /이전으로/ }).tap();
-    await editor.getByRole("button", { name: "초안 버리기" }).tap();
+    assert.equal(await reason.inputValue(), "");
+    assert(await publish.isDisabled());
+    await reason.fill("가".repeat(121));
+    assert(await publish.isDisabled());
+    await reason.fill("다시 읽고 싶은 한 권이에요.");
+    assert(await publish.isEnabled());
+    assert.deepEqual(await editor.locator("form button").allTextContents(), ["취소", "게시하기"]);
+    assert.doesNotMatch(await editor.innerText(), /미리보기|초안/);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.VILLAGE_SHOTS)
+      await page.screenshot({ path: process.env.VILLAGE_SHOTS + "/editor-" + index + ".png", fullPage: true });
+    await page.getByRole("button", { name: index === 1 ? "닫기" : "취소" }).tap();
   }
   assert.deepEqual(calls.slice(3), ["lookup", "lookup", "lookup"]);
+  await page.evaluate((book) => { window.selectedBook = book; }, posts[0].entry);
+  await page.getByRole("button", { name: "책 추천하기" }).tap();
+  assert.equal(await reason.inputValue(), "");
+  await reason.fill("겨울에 읽기 좋아요.");
+  await publish.tap();
+  const verify = page.getByRole("button", { name: "등록 확인" });
+  await verify.waitFor();
+  assert(await reason.isDisabled());
+  await verify.tap();
+  await page.locator("article").filter({ hasText: "겨울에 읽기 좋아요." })
+    .getByRole("button", { name: "수정" }).tap();
+  await reason.fill("겨울마다 다시 읽어요.");
+  await page.getByRole("button", { name: "저장", exact: true }).tap();
+  await page.getByText("겨울마다 다시 읽어요.").waitFor();
+  assert.deepEqual(calls.slice(6), ["lookup", "publish", "status", "edit"]);
+  await page.evaluate((book) => { window.selectedBook = book; }, posts[1].entry);
+  await page.getByRole("button", { name: "책 추천하기" }).tap();
+  await reason.fill("계속 생각나는 문장이 있어요.");
+  await publish.evaluate((button) => {
+    button.click();
+    button.click();
+  });
+  await page.getByText("계속 생각나는 문장이 있어요.").waitFor();
+  assert.deepEqual(calls.slice(10), ["lookup", "publish"]);
+  assert.equal(await page.evaluate(() => window.out.some(m => m.type === "daylight.notes.draft.v1")), false);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: Village nickname, grapheme, anonymity, own actions, layout, like, undo, save, reveal and safety menu",
+    "PASS: Village nickname, grapheme, anonymity, own actions, layout, like, library, direct posting, cancellation, lost response and editing",
   );
 } finally {
   await browser.close();
