@@ -894,7 +894,7 @@
   min-height:44px;
   text-decoration:none;
 }
-.metadata > span, .metadata > a > span, .metadata .bookmark::before {
+.metadata > span, .metadata > a > span {
   border-radius:20px;
   background:#fff;
   padding:4px 8px;
@@ -902,32 +902,26 @@
   font-size:14px;
   line-height:16px;
 }
-.metadata .bookmark {
+.reactionButtons {
+  display:flex;
+  margin-left:auto;
+}
+.reactionButtons .bookmark {
   width:44px;
-  height:44px;
-  position:relative;
-  justify-content:center;
+  justify-content:flex-end;
   padding:0;
-  margin:0;
   color:#77777f;
 }
-.metadata .bookmark::before {
-  content:"";
-  position:absolute;
-  width:32px;
-  height:24px;
-}
 .bookmark svg {
-  position:relative;
-  width:15px;
-  height:16px;
+  width:20px;
+  height:22px;
   stroke:currentColor;
   stroke-linejoin:round;
   stroke-width:1.7;
   fill:none;
 }
 .bookmark[aria-pressed=true] svg {
-  color:#db5044;
+  color:#efa4bd;
   fill:currentColor;
 }
 .edition .menu > button {
@@ -958,7 +952,6 @@
 }
 .reactions > span + span { font-size:15px; }
 .reactions .heart {
-  margin-left:auto;
   justify-content:flex-end;
   width:44px;
   color:#c8c8cd;

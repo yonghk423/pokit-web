@@ -128,20 +128,6 @@ export function FeedCard({
             ) : (
               <span>{store}</span>
             )}
-            {!note.mine && (
-              <button
-                className={styles.bookmark}
-                type="button"
-                disabled={busy}
-                aria-pressed={!!note.bookmarked}
-                aria-label={t(note.bookmarked ? "unbookmark" : "bookmark")}
-                onClick={onBookmark}
-              >
-                <svg viewBox="0 0 20 22" aria-hidden="true">
-                  <path d="M4.3 2.5h11.4c.65 0 1.1.42 1.1 1.1V19.7L10 15l-6.8 4.7V3.6c0-.68.45-1.1 1.1-1.1Z" />
-                </svg>
-              </button>
-            )}
           </div>
         </div>
         {children}
@@ -161,18 +147,32 @@ export function FeedCard({
               {done ? saveLabel : t(result ? "retry" : "add")}
             </button>
             {done && onReveal && <span className="sr-only" aria-live="polite">{confirmation}</span>}
-            <button
-              type="button"
-              className={styles.heart}
-              aria-label={likes}
-              aria-pressed={note.liked}
-              disabled={busy || locked}
-              onClick={onHeart}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 21.7c-.7 0-1.7-.7-2.5-1.3C5.9 17.6 1.25 13.6 1.25 8.6a5.88 5.88 0 0 1 10.75-3.4 5.88 5.88 0 0 1 10.75 3.4c0 5-4.65 9-8.25 11.8-.8.6-1.8 1.3-2.5 1.3Z" />
-              </svg>
-            </button>
+            <div className={styles.reactionButtons}>
+              <button
+                className={styles.bookmark}
+                type="button"
+                disabled={busy}
+                aria-pressed={!!note.bookmarked}
+                aria-label={t(note.bookmarked ? "unbookmark" : "bookmark")}
+                onClick={onBookmark}
+              >
+                <svg viewBox="0 0 20 22" aria-hidden="true">
+                  <path d="M4.3 2.5h11.4c.65 0 1.1.42 1.1 1.1V19.7L10 15l-6.8 4.7V3.6c0-.68.45-1.1 1.1-1.1Z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={styles.heart}
+                aria-label={likes}
+                aria-pressed={note.liked}
+                disabled={busy || locked}
+                onClick={onHeart}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21.7c-.7 0-1.7-.7-2.5-1.3C5.9 17.6 1.25 13.6 1.25 8.6a5.88 5.88 0 0 1 10.75-3.4 5.88 5.88 0 0 1 10.75 3.4c0 5-4.65 9-8.25 11.8-.8.6-1.8 1.3-2.5 1.3Z" />
+                </svg>
+              </button>
+            </div>
           </>
         )}
       </div>

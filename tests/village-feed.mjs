@@ -214,6 +214,10 @@ try {
     });
   for (const width of [320, 375, 390, 430, 744]) {
     await page.setViewportSize({ width, height: 844 });
+    const bookmark = await first.getByRole("button", { name: "북마크 추가" }).boundingBox();
+    const heart = await first.getByRole("button", { name: "공감 12" }).boundingBox();
+    assert.equal(bookmark.y, heart.y);
+    assert.equal(bookmark.x + bookmark.width, heart.x);
     for (const item of [first, second, own]) {
       const valid = await item.evaluate((el) => {
         const rects = Array.from(el.querySelectorAll("button,a")).map((b) =>
