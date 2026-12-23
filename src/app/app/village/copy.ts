@@ -5,6 +5,7 @@ const words = {
   nameAgreement: ["이용 규칙과 앱·웹 공개에 동의해요.","I agree to the rules and public sharing in the app and on the web.","利用ルールとアプリ・ウェブでの公開に同意します。","我同意使用規則及在 App 和網站上公開。"],
   welcomeName: ["마을에서 어떤 이름으로 불릴까요?", "Choose a name your neighbors will see", "村のみんなに表示する名前を決めてください", "請取一個讓村裡的朋友看見的名字"],
   nameHint: ["이웃에게 보일 닉네임을 2~10자로 지어주세요.", "Nickname, 2–10 characters", "ニックネーム（2〜10文字）", "暱稱（2 至 10 個字）"],
+  nameUnavailable: ["이 닉네임은 사용할 수 없어요.", "This nickname can’t be used.", "この名前は使えません。", "這個暱稱無法使用。"],
   enterVillage: ["이 이름으로 시작하기", "Use this name", "この名前で始める", "使用這個名字"],
 
   language: ["언어 변경", "Change language", "言語を変更", "切換語言"],
@@ -235,7 +236,7 @@ const words = {
     "這個版本已推薦，可編輯原文。",
   ],
   invalid: [
-    "이웃에게 보일 닉네임을 2~10자로 지어주세요., 추천 이유 1~120자로 써 주세요. 연락처, 링크, 광고와 모욕 표현은 제외해 주세요.",
+    "닉네임은 2~10자, 추천 이유는 1~120자로 써 주세요. 연락처, 링크, 광고와 모욕 표현은 제외해 주세요.",
     "Use a 2–10 character name and a 1–120 character note. Omit links, contact details, ads and insults.",
     "名前は2〜10文字、推薦文は1〜120文字です。連絡先、リンク、広告、侮辱表現は使えません。",
     "暱稱限 2–10 字，理由限 1–120 字。請勿提供聯絡方式、連結、廣告或侮辱性言論。",

@@ -429,6 +429,15 @@ export default function Village() {
     validText(clean(draft.nickname), true) &&
     validText(clean(draft.reason));
   const name = rename === undefined ? "" : clean(rename);
+  const naming = app && !locked && !nameLimited && !editor && (!profile || rename !== undefined);
+  const nameValid = validText(name, true);
+  const nameLength = size(name);
+  const nameRejected = naming && notice === "invalid";
+  const nameUnavailable = nameRejected || (!nameValid && nameLength >= 2 && nameLength <= 10);
+  function changeName(value?: string) {
+    if (nameRejected) setNotice(undefined);
+    setRename(value);
+  }
   const reader = !editor && (surface === "app" || surface === "connecting");
   const headingStyle = reader ? undefined : paper.marker;
   const headerStyle = reader ? styles.readerHeader : paper.searchSlip;
@@ -437,6 +446,7 @@ export default function Village() {
       className={[paper.library, styles.page, reader && styles.reader].filter(Boolean).join(" ")}
       aria-busy={status === "waiting" || !!fetching}
       data-locale={locale}
+      data-surface={surface}
       aria-label="Village"
     >
       {(!surface || surface === "web") && (
@@ -529,11 +539,11 @@ export default function Village() {
       ) : (
         status === "ready" && (
           <>
-            {app && !locked && !nameLimited && !editor && (!profile || rename !== undefined) && (
+            {naming && (
               <section className={styles.naming}>
                 <form onSubmit={e => {
                   e.preventDefault();
-                  if (!validText(name,true) || (!profile && !agreed)) return;
+                  if (!nameValid || nameRejected || (!profile && !agreed)) return;
                   void perform(async () => {
                     const result = await visit.run("rename", profile
                       ? { nickname: name }
@@ -551,7 +561,9 @@ export default function Village() {
                 }}>
                   <div className={paper.chartSheet + " " + styles.namePaper}>
                     <h2><span className={paper.marker}>{t(profile ? "rename" : "welcomeName")}</span></h2>
-                    <label htmlFor="village-name">{t("nameHint")}</label>
+                    <label htmlFor="village-name" aria-live="polite" data-error={nameUnavailable || nameLength > 10}>
+                      {t(nameUnavailable ? "nameUnavailable" : "nameHint")}
+                    </label>
                     <div className={styles.nameRules}>
                       <div className={styles.nameLine}>
                         <span className={styles.initial} aria-hidden="true">
@@ -563,9 +575,10 @@ export default function Village() {
                           )}
                         </span>
                         <input id="village-name" placeholder={t("namePlaceholder")} disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
-                          onChange={e=>setRename(e.target.value)} />
+                          aria-invalid={nameRejected || (!!name && !nameValid)}
+                          onChange={e=>changeName(e.target.value)} />
                         {!profile && (
-                          <button type="button" disabled={busy} onClick={() => setRename(suggest(t("reader")))}>
+                          <button type="button" disabled={busy} onClick={() => changeName(suggest(t("reader")))}>
                             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M19.8 9.3C16.6-.3 3 .8 3.1 12.2c0 10.7 14.5 12.3 17 3M20.1 3.8l.3 6.6-6.6-.6" />
                               <path d="M5 11.3Q5 7 9.5 5.1M16.5 19.7l2.2-2.2" strokeWidth=".85" />
@@ -574,7 +587,6 @@ export default function Village() {
                           </button>
                         )}
                       </div>
-                      {name && !validText(name,true) && <small>{t("invalid")}</small>}
                       {profile ? <small>{t("names")}</small> : (
                         <>
                           <Rules visit={visit} t={t} naming />
@@ -587,7 +599,7 @@ export default function Village() {
                   <button
                     type="submit"
                     className={paper.strip + " " + (profile ? paper.save : paper.mint)}
-                    disabled={busy || !validText(name,true) || (!profile && !agreed)}
+                    disabled={busy || !nameValid || nameRejected || (!profile && !agreed)}
                   >
                     {profile ? <span className={paper.marker}>{t("save")}</span> : (
                       <>
@@ -598,7 +610,7 @@ export default function Village() {
                       </>
                     )}
                   </button>
-                  {profile && <button className={paper.strip} type="button" disabled={busy} onClick={()=>setRename(undefined)}>{t("cancel")}</button>}
+                  {profile && <button className={paper.strip} type="button" disabled={busy} onClick={()=>changeName()}>{t("cancel")}</button>}
                 </form>
               </section>
             )}
@@ -637,7 +649,7 @@ export default function Village() {
                 {t(mode === "read_only" ? "readOnly" : "restricted")}
               </p>
             )}
-            {notice && notice !== "readOnly" && notice !== "restricted" && (
+            {notice && !nameRejected && notice !== "readOnly" && notice !== "restricted" && (
               <p
                 role={
                   notice === "reported" || notice === "erased"

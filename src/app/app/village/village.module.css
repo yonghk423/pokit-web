@@ -17,19 +17,25 @@
   font-display: swap;
 }
 
-/* Match the iOS Village safe area while keeping the library paper texture. */
+/* Match the iOS safe area from first paint. Only the public site uses the paper tile. */
 :global(html):has(.page) {
-  background-color: #faf7ef;
+  --village-paper: #faf7ef;
+  background-color: var(--village-paper);
 }
 :global(html body):has(.page),
 :global(html body):has(.page) > header {
-  --color-paper: #faf7ef;
+  --color-paper: var(--village-paper);
   --grain: linear-gradient(#faf7efdc, #faf7efdc),
     url("../../../assets/daylight/clean-paper.webp") center top / 448px 448px var(--color-paper);
+}
+:global(html body):has(.page:not([data-surface="web"])) {
+  --grain: var(--color-paper);
 }
 
 .page {
   --font-yourday: "VillageUI", "VillageBooks";
+  --hand: var(--font-yourday), -apple-system, system-ui, sans-serif;
+  font-family: var(--hand);
   max-width: 548px;
   margin-inline: auto;
   padding: 8px 14px calc(26px + env(safe-area-inset-bottom));
@@ -289,9 +295,7 @@
   margin: 16px 0;
 }
 .page form label:has(input[type="checkbox"]) {
-  font:
-    15px/1.6 system-ui,
-    sans-serif;
+  font: 400 var(--label)/1.5 var(--hand);
 }
 .page form input[type="checkbox"] {
   width: 18px;
@@ -301,7 +305,7 @@
 .cover {
   border-left: 4px solid #0001;
   transform: rotate(-3deg);
-  font-weight: bold;
+  font-weight: var(--weight);
   line-height: 1.25;
 }
 .page article:nth-child(even) .cover {
@@ -351,7 +355,7 @@
   padding: 0 4px;
   background: #fff9;
   border-radius: 6px;
-  font: 16px system-ui;
+  font: 400 16px var(--hand);
 }
 .safety {
   margin-block: 16px;
@@ -374,9 +378,7 @@
 .rules p,
 .safety p,
 .options p {
-  font:
-    15px/1.55 system-ui,
-    sans-serif;
+  font: 400 var(--label)/1.5 var(--hand);
   margin: 8px 0;
 }
 .page .danger {
@@ -408,13 +410,16 @@
 }
 
 .siteLinks {
-  --font-sans: system-ui, sans-serif;
+  --font-sans: var(--hand);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   min-height: 52px;
   margin-bottom: 10px;
+}
+.siteLinks a {
+  font: 400 16px/1.35 var(--hand);
 }
 .line {
   display: block;
@@ -497,22 +502,13 @@
 }
 .identity span { min-width: 0; }
 .identity button { flex-shrink: 0; }
-/* Keep the cream masthead; only the app's reading surface transitions to white. */
 .page.reader {
   --reader-ink: #19191b;
   --reader-muted: #696970;
-  --reader-line: #ededf0;
-  --reader-soft: #f5f5f7;
+  --reader-line: rgb(87 70 52 / 16%);
   --reader-green: #325e53;
   --blue-line: var(--reader-line);
-  background: linear-gradient(transparent, white 175px);
   color: var(--reader-ink);
-  font:
-    400 15px/1.45 -apple-system,
-    BlinkMacSystemFont,
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.015em;
 }
 .reader button {
   touch-action: manipulation;
@@ -520,32 +516,19 @@
 .reader .identity {
   margin: 0 -14px 8px;
   padding-inline: 18px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 18px;
 }
 .reader .identity button {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 16px;
   color: var(--reader-muted);
 }
 .reader .naming {
-  --hand: var(--font-yourday), -apple-system, system-ui, sans-serif;
   --graphite: #44433d;
   --rule: rgb(85 120 146 / 36%);
   --gutter: 24px;
   padding: 0 0 18px;
   margin: 0 -4px 12px;
   border-bottom: 1px solid var(--reader-line);
-}
-.reader .readerHeader h1 {
-  margin: 0;
-  font:
-    700 clamp(18px, 5vw, 21px)/1.35 -apple-system,
-    BlinkMacSystemFont,
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
 }
 .reader .naming form {
   margin: 0;
@@ -565,6 +548,9 @@
   margin: 0 0 7px 14px;
   color: #655c50;
   font: 400 16.5px/1.3 var(--hand);
+}
+.reader .naming label[data-error="true"] {
+  color: #9d3a32;
 }
 .nameRules {
   position: relative;
@@ -648,11 +634,11 @@
   border-bottom: 1px solid var(--rule);
 }
 .reader .naming details p {
-  font-size: 14px;
+  font-size: 16px;
   color: #44444a;
 }
 .reader .naming details button {
-  font-size: 14px;
+  font-size: 16px;
   background: none;
   margin: 0;
 }
@@ -718,7 +704,9 @@
   min-height: 44px;
 }
 .reader .readerHeader h1 {
-  font-size: clamp(17px, 4.85vw, 20px);
+  margin: 0;
+  font: 400 clamp(19px, 5.55vw, 23px)/1.2 var(--hand);
+  text-wrap: balance;
 }
 .reader .readerHeader button {
   justify-content: center;
@@ -726,8 +714,7 @@
   padding: 0 13px;
   position: relative;
   isolation: isolate;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
   color: var(--reader-green);
 }
 .reader .readerHeader button::before {
@@ -740,7 +727,7 @@
 }
 @media (max-width: 360px) {
   .reader .readerHeader button {
-    font-size: 13px;
+    font-size: 15px;
     padding-inline: 9px;
   }
   .reader .nameLine button {
@@ -753,15 +740,13 @@
   border-color: var(--reader-line);
 }
 .reader nav button {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 18px;
   padding: 0 4px;
   border-bottom: 2px solid transparent;
 }
 .reader nav button[aria-current] {
   color: var(--reader-ink);
   border-color: currentColor;
-  font-weight: 650;
 }
 .reader nav button:not([aria-current]) {
   color: var(--reader-muted);
@@ -776,7 +761,7 @@
   gap: 11px;
   margin: 0;
   padding: 44px 0;
-  font-size: 14px;
+  font-size: 17px;
 }
 .feed .empty svg {
   color: #a4a6ad;
@@ -806,16 +791,12 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-/* Only the native reader's feed uses the full-width white surface. */
 .feed {
   margin: 0 -14px;
   padding: 0 16px;
-  background: #fff;
   color: #19191b;
-  font: 400 15px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  letter-spacing: -0.015em;
   --color-muted: #68686e;
-  --blue-line: #ededee;
+  --blue-line: var(--reader-line);
 }
 
 .feed button { touch-action: manipulation; }
@@ -836,25 +817,23 @@
   border-radius: 50%;
   background: #e6efec;
   color: #395c53;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 20px;
 }
 .byline bdi {
   display: block;
-  font-size: 16px;
+  font-size: 19px;
   line-height: 1.3;
-  font-weight: 650;
 }
 .byline time {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-muted);
 }
 .reason {
   margin: 12px 0 18px;
   color: #323235;
-  font-size: 15.5px;
+  font-size: 18px;
   line-height: 1.48;
   text-wrap: pretty;
 }
@@ -898,23 +877,23 @@
   border-left:3px double #c5cbd0;
   padding:6px 4px;
   text-align:center;
-  font:600 11px/1.3 system-ui,sans-serif;
+  font: 400 13px/1.3 var(--hand);
 }
 .details {
   display:flex;
   flex-direction:column;
   min-width:0;
   padding-top:2px;
-  font-size:13px;
+  font-size:15px;
   color:var(--color-muted);
 }
 .details b {
   display:block;
   padding-right:34px;
   margin-bottom:3px;
-  font-size:16px;
+  font-size:18px;
   line-height:1.3;
-  font-weight:650;
+  font-weight:400;
   color:#19191b;
 }
 .metadata {
@@ -930,7 +909,7 @@
   background:#fff;
   padding:4px 8px;
   color:#48484c;
-  font-size:12px;
+  font-size:14px;
   line-height:16px;
 }
 .metadata .bookmark {
@@ -966,7 +945,7 @@
   top:3px;
   right:3px;
   color:#77777f;
-  font:600 15px system-ui,sans-serif;
+  font: 400 15px var(--hand);
   letter-spacing:1.5px;
 }
 .edition .options {
@@ -975,7 +954,7 @@
   padding:4px 0;
 }
 .edition .options button, .feed .reactions button {
-  font-size:14px;
+  font-size:16px;
 }
 .reactions {
   min-height:48px;
@@ -983,11 +962,11 @@
   align-items:center;
   flex-wrap:wrap;
   gap:0 12px;
-  font-size:14px;
+  font-size:16px;
   font-variant-numeric:tabular-nums;
   color:var(--color-muted);
 }
-.reactions > span + span { font-size:13px; }
+.reactions > span + span { font-size:15px; }
 .reactions .heart {
   margin-left:auto;
   justify-content:flex-end;
@@ -1002,6 +981,6 @@
 .feed .placeholder > .line { height:36px; margin-bottom:36px; border-radius:12px; }
 @media(max-width:360px) {
   .edition { column-gap:10px; }
-  .metadata > span { font-size:11px; padding-inline:5px; }
-  .reactions { gap:0 7px; font-size:13px; }
+  .metadata > span { font-size:13px; padding-inline:5px; }
+  .reactions { gap:0 7px; font-size:15px; }
 }

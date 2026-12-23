@@ -198,6 +198,7 @@ async function feed(native) {
     const heading = main.locator('[role="heading"][aria-level="1"]');
     const style = await heading.evaluate((el) => ({
       paper: getComputedStyle(document.body).backgroundColor,
+      texture: getComputedStyle(document.body).backgroundImage,
       loaded: [...document.fonts].some(
         (font) => font.family === "VillageTitle" && font.status === "loaded",
       ),
@@ -209,6 +210,7 @@ async function feed(native) {
     }));
     assert.deepEqual(style, {
       paper: "rgb(250, 247, 239)",
+      texture: "none",
       loaded: true,
       titles: [
         ["DAYLIGHT", "26.6px", "400"],
@@ -221,6 +223,21 @@ async function feed(native) {
   await snap(p, native ? "app-loading" : "web-loading");
   release();
   await main.locator("article").waitFor();
+  const fonts = await main.locator("h1, nav button, article p, article time").evaluateAll(
+    (elements) => elements.map((el) => getComputedStyle(el).fontFamily),
+  );
+  for (const font of fonts) assert.match(font, /^"?VillageUI/);
+  if (native) {
+    // A white layer or gradient over the native cream creates a seam at the safe area.
+    const surfaces = await main.evaluate((el) =>
+      [el, el.querySelector("article").parentElement].map((surface) => {
+        const css = getComputedStyle(surface);
+        return [css.backgroundColor, css.backgroundImage];
+      }),
+    );
+    for (const surface of surfaces)
+      assert.deepEqual(surface, ["rgba(0, 0, 0, 0)", "none"]);
+  }
   assert.equal(await main.getAttribute("aria-busy"), "false");
   assert.equal((await main.locator("header").boundingBox()).y, y);
   assert.deepEqual(calls, [native ? "POST session" : "GET posts"]);
@@ -244,6 +261,15 @@ async function feed(native) {
     assert.equal(await main.locator("article").count(), 0);
     release();
     await main.locator("article").waitFor();
+    await main.getByRole("button", { name: "닉네임 변경" }).click();
+    const input = main.locator("#village-name");
+    await input.fill("Daylight");
+    assert.equal(await input.getAttribute("aria-invalid"), "true");
+    assert.equal(await main.locator('label[for="village-name"]').innerText(), "이 닉네임은 사용할 수 없어요.");
+    assert.doesNotMatch(await main.locator("form").innerText(), /추천 이유|링크/);
+    await input.fill("새봄");
+    assert.equal(await input.getAttribute("aria-invalid"), "false");
+    assert.equal(await main.locator("form button[type=submit]").isEnabled(), true);
   }
   await p.close();
   console.log("Verified delayed feed, load more, app and browser isolation", {
