@@ -464,8 +464,8 @@ export default function Village() {
       )}
       {!editor && (surface === "app" || surface === "connecting") && (
         <div className={styles.villageTitle} role="heading" aria-level={1}>
-          <span>{t("villageBrand")}</span>
-          <span>{t("villageTitle")}</span>
+          <span>DAYLIGHT</span>
+          <span>BOOK VILLAGE</span>
         </div>
       )}
       <div className={styles.masthead}>

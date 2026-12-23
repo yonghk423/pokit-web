@@ -143,7 +143,7 @@ async function feed(native) {
       window.ReactNativeWebView = {
         postMessage(raw) {
           const { type, requestId, payload } = JSON.parse(raw);
-          if (type === "daylight.notes.ready.v1" && payload.skeleton)
+          if (type === "daylight.notes.ready.v1" && payload.skeleton === false)
             window.dispatchEvent(
               new MessageEvent("message", {
                 data: JSON.stringify({

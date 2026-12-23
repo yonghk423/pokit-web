@@ -20,14 +20,14 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0 8px;
+  white-space: nowrap;
+  gap: 8px;
   margin: 0 2px 4px;
-  font: 900 28px/1.2 var(--font-yourday), sans-serif;
+  font: 900 min(7.2vw, 28px)/34px var(--font-yourday), sans-serif;
   color: var(--color-ink);
 }
 .villageTitle span:last-child {
-  font-size: 20px;
+  font-size: min(5.15vw, 20px);
 }
 .masthead {
   position: relative;

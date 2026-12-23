@@ -137,7 +137,7 @@ export class Visit {
     let ended = false;
     const id = key();
     const init = () => {
-      if (!ended && !this.doc) this.post("ready", { skeleton: true }, id);
+      if (!ended && !this.doc) this.post("ready", { skeleton: false }, id);
     };
     const timer = window.setInterval(init, 500);
     const stop = () => {
