@@ -63,6 +63,14 @@ export function VillageCover({ entry, placement }: {
   );
 }
 
+function HeartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 21.7c-.7 0-1.7-.7-2.5-1.3C5.9 17.6 1.25 13.6 1.25 8.6a5.88 5.88 0 0 1 10.75-3.4 5.88 5.88 0 0 1 10.75 3.4c0 5-4.65 9-8.25 11.8-.8.6-1.8 1.3-2.5 1.3Z" />
+    </svg>
+  );
+}
+
 export function FeedCard({
   note,
   locale,
@@ -103,7 +111,8 @@ export function FeedCard({
     : result
       ? t("retry")
       : [t("add"), month].filter(Boolean).join(" · ");
-  const likes = t("like") + " " + note.likes.toLocaleString(locale);
+  const count = note.likes.toLocaleString(locale);
+  const likes = t("like") + " " + count;
   return (
     <article className={styles.post}>
       <div className={styles.byline}>
@@ -134,7 +143,10 @@ export function FeedCard({
       </div>
       {note.moderated && <small>{t("moderated")}</small>}
       <div className={styles.reactions}>
-        <span>{likes}</span>
+        <span className={styles.likeCount} role="img" aria-label={likes}>
+          <HeartIcon />
+          {count}
+        </span>
         {!note.mine && (
           <>
             <button
@@ -168,9 +180,7 @@ export function FeedCard({
                 disabled={busy || locked}
                 onClick={onHeart}
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 21.7c-.7 0-1.7-.7-2.5-1.3C5.9 17.6 1.25 13.6 1.25 8.6a5.88 5.88 0 0 1 10.75-3.4 5.88 5.88 0 0 1 10.75 3.4c0 5-4.65 9-8.25 11.8-.8.6-1.8 1.3-2.5 1.3Z" />
-                </svg>
+                <HeartIcon />
               </button>
             </div>
           </>

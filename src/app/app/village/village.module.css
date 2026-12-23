@@ -950,7 +950,12 @@
   font-variant-numeric:tabular-nums;
   color:var(--color-muted);
 }
-.reactions > span + span { font-size:15px; }
+.likeCount {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.likeCount svg { width:15px; height:15px; fill:currentColor; }
 .reactions .heart {
   justify-content:flex-end;
   width:44px;
