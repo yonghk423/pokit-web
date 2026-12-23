@@ -5,6 +5,7 @@ import { AppStoreQr } from "@/components/app-store-qr";
 import { DaylightLinks } from "@/components/daylight-links";
 import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
 import styles from "./village.module.css";
+import { FeedCard } from "./feed-card";
 import { Rules, SafetyMenu, SafetySettings, Contact } from "./safety";
 import { Visit, key, storeId, type Draft } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
@@ -514,7 +515,7 @@ export default function Village() {
               <span className={styles.line} />
             </div>
           )}
-          <div className={paper.chartSheet + " " + styles.sheet}>
+          <div className={surface === "app" || surface === "connecting" ? styles.feed : paper.chartSheet + " " + styles.sheet}>
             <span className="sr-only" role="status">
               {t("loading")}
             </span>
@@ -830,7 +831,7 @@ export default function Village() {
                     </button>
                   </nav>
                 )}
-                <div className={paper.chartSheet + " " + styles.sheet}>
+                <div className={app ? styles.feed : paper.chartSheet + " " + styles.sheet}>
                   {fetching && (
                     <span className="sr-only" role="status">
                       {t("loading")}
@@ -846,119 +847,77 @@ export default function Village() {
                     <p className={styles.empty}>{t("empty")}</p>
                   )}
                   {displayedPosts.map((note) => {
-                    const result = saved[storeId(note.entry)],
-                      done =
-                        result?.result === "added" ||
-                        result?.result === "exists";
+                    if (!app) {
+                      return (
+                        <Card key={note.id} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
+                          {note.moderated && <small>{t("moderated")}</small>}
+                          <div className={styles.actions}><small>♡ {note.likes}</small></div>
+                        </Card>
+                      );
+                    }
+                    const result = saved[storeId(note.entry)];
                     return (
-                      <Card
+                      <FeedCard
                         key={note.id}
-                        note={
-                          note.nickname
-                            ? note
-                            : { ...note, nickname: t("anonymous") }
-                        }
+                        note={note}
+                        locale={locale}
+                        month={month}
+                        busy={busy}
+                        locked={locked}
+                        result={result?.result}
+                        onSave={() => perform(() => add(note.entry))}
+                        onReveal={result && visit.has("reveal") ? () => visit.post("reveal", { requestId: result.id }) : undefined}
+                        onHeart={() => perform(() => heart(note))}
                       >
-                        {note.moderated && <small>{t("moderated")}</small>}
-                        <div className={styles.actions}>
-                          {!app || note.mine ? (
-                            <small>♡ {note.likes}</small>
-                          ) : (
+                        {note.mine ? (
+                          <>
                             <button
-                              aria-label={t("like") + " " + note.likes}
-                              aria-pressed={note.liked}
-                              disabled={busy || locked}
-                              onClick={() => perform(() => heart(note))}
+                              disabled={busy || locked || note.moderated}
+                              onClick={() =>
+                                perform(() => open(note.entry, note))
+                              }
                             >
-                              {note.liked ? "♥" : "♡"} {note.likes}
+                              {t("edit")}
                             </button>
-                          )}
-                          {app && note.mine && (
-                            <>
-                              <button
-                                disabled={busy || locked || note.moderated}
-                                onClick={() =>
-                                  perform(() => open(note.entry, note))
-                                }
-                              >
-                                {t("edit")}
-                              </button>
-                              <button
-                                disabled={busy}
-                                onClick={() => {
-                                  if (window.confirm(t("confirm")))
-                                    void perform(async () => {
-                                      await visit.run("remove", {
-                                        id: note.id,
-                                        version: note.version,
-                                        key: key(),
-                                      });
-                                      setPosts((old) =>
-                                        old.filter((n) => n.id !== note.id),
-                                      );
+                            <button
+                              disabled={busy}
+                              onClick={() => {
+                                if (window.confirm(t("confirm")))
+                                  void perform(async () => {
+                                    await visit.run("remove", {
+                                      id: note.id,
+                                      version: note.version,
+                                      key: key(),
                                     });
-                                }}
-                              >
-                                {t("remove")}
-                              </button>
-                            </>
-                          )}
-                          {app && !note.mine && (
-                            <SafetyMenu
-                              t={t}
-                              visit={visit}
-                              busy={busy}
-                              perform={perform}
-                              note={note}
-                              onHidden={(author, reported) => {
-                                setPosts((rows) =>
-                                  rows.filter(
-                                    (row) =>
-                                      row.id !== note.id &&
-                                      (!author || row.authorKey !== author),
-                                  ),
-                                );
-                                if (reported) setNotice("reported");
+                                    setPosts((old) =>
+                                      old.filter((n) => n.id !== note.id),
+                                    );
+                                  });
                               }}
-                            />
-                          )}
-                          {app &&
-                            !note.mine &&
-                            (done ? (
-                              <>
-                                <small>
-                                  {t(
-                                    result.result === "added"
-                                      ? "added"
-                                      : "exists",
-                                  )}
-                                </small>
-                                {visit.has("reveal") && (
-                                  <button
-                                    onClick={() =>
-                                      visit.post("reveal", {
-                                        requestId: result.id,
-                                      })
-                                    }
-                                  >
-                                    {t("reveal")}
-                                  </button>
-                                )}
-                              </>
-                            ) : (
-                              <button
-                                disabled={busy}
-                                onClick={() => perform(() => add(note.entry))}
-                              >
-                                {result
-                                  ? t("retry")
-                                  : "＋ " +
-                                    t("add") +
-                                    (month ? " · " + month : "")}
-                              </button>
-                            ))}
-                        </div>
-                      </Card>
+                            >
+                              {t("remove")}
+                            </button>
+                          </>
+                        ) : (
+                          <SafetyMenu
+                            t={t}
+                            visit={visit}
+                            busy={busy}
+                            perform={perform}
+                            note={note}
+                            onHidden={(author, reported) => {
+                              setPosts((rows) =>
+                                rows.filter(
+                                  (row) =>
+                                    row.id !== note.id &&
+                                    (!author || row.authorKey !== author),
+                                ),
+                              );
+                              if (reported) setNotice("reported");
+                            }}
+                          />
+                        )}
+                      </FeedCard>
                     );
                   })}
                   {fetching === "append" && <LoadingCard />}

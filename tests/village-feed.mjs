@@ -1,0 +1,213 @@
+// Run against a local dev server. No reader accounts, writes or third-party images.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const base = new URL(process.argv[2] || "http://127.0.0.1:3198").origin;
+assert(["localhost", "127.0.0.1"].includes(new URL(base).hostname));
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    locale: "ko-KR",
+    hasTouch: true,
+    isMobile: true,
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(12000);
+  const posts = [
+    {
+      nickname: "한서윤",
+      reason:
+        "첫 문장을 읽고 나니 눈 내리는 날 기차를 타고 싶어졌어요. 겨울에 다시 꺼내 읽고 싶은 책이에요.",
+      entry: {
+        source: "yes24",
+        book: {
+          itemId: 252513,
+          title: "설국",
+          author: "가와바타 야스나리",
+          totalPages: 163,
+          coverUrl: "https://image.yes24.com/goods/252513/L",
+          link: "https://www.yes24.com/product/goods/252513",
+        },
+      },
+    },
+    {
+      nickname: "🧑‍🎨오후의책갈피와고양이",
+      reason: "오랜만에 다시 펼친 책이에요.",
+      entry: {
+        source: "apple-books",
+        book: {
+          title: "Bad Feminist",
+          author: "Roxane Gay",
+          itemId: 731597025,
+          link: "https://books.apple.com/us/book/id731597025",
+          coverUrl:
+            "https://is1-ssl.mzstatic.com/image/thumb/test/600x600bb.jpg",
+        },
+      },
+    },
+    {
+      nickname: null,
+      reason: "가".repeat(120),
+      entry: {
+        source: "yes24",
+        book: {
+          title: "T".repeat(120),
+          author: "A".repeat(100),
+          itemId: 3,
+          coverUrl: "https://invalid.example/3",
+        },
+      },
+    },
+  ].map((n, i) => ({
+    ...n,
+    id: String(i + 1),
+    mine: i === 2,
+    likes: 12,
+    liked: i === 1,
+    version: 1,
+    createdAt: new Date(Date.now() - 120000).toISOString(),
+  }));
+  await page.addInitScript(() => {
+    window.out = [];
+    window.ReactNativeWebView = {
+      postMessage(raw) {
+        const m = JSON.parse(raw);
+        window.out.push(m);
+        const emit = (action, payload) =>
+          window.dispatchEvent(
+            new MessageEvent("message", {
+              data: JSON.stringify({
+                requestId: m.requestId,
+                type: "daylight.notes." + action + ".v1",
+                viewId: "view",
+                payload,
+              }),
+            }),
+          );
+        if (m.type === "daylight.notes.ready.v1")
+          emit("init", {
+            locale: "ko",
+            code: "test",
+            features: ["reveal"],
+            month: "2026-12",
+          });
+        if (m.type === "daylight.notes.save.v1")
+          emit("saved", { result: "added" });
+      },
+    };
+  });
+  const calls = [];
+  await page.route("**/*", async (route) => {
+    const request = route.request(),
+      url = new URL(request.url());
+    if (url.origin !== base) {
+      if (url.hostname === "invalid.example") errors.push("untrusted cover");
+      return route.abort();
+    }
+    if (!url.pathname.startsWith("/api/")) return route.continue();
+    if (!url.pathname.startsWith("/api/library-notes/v1/"))
+      return route.abort();
+    const { action, data } = request.postDataJSON();
+    calls.push(action || "session");
+    if (action === "heart") {
+      const item = posts.find((p) => p.id === data.id);
+      return route.fulfill({
+        json: {
+          posts: [
+            {
+              ...item,
+              liked: data.liked,
+              likes: item.likes + Number(data.liked),
+            },
+          ],
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        mode: "on",
+        csrf: "test",
+        nickname: "나무",
+        posts,
+        hasMore: false,
+      },
+    });
+  });
+  await page.goto(base + "/app/village", { waitUntil: "domcontentloaded" });
+  const items = page.locator("article"),
+    first = items.nth(0),
+    second = items.nth(1),
+    own = items.nth(2);
+  await first.waitFor();
+  assert.equal(await items.count(), 3);
+  assert.equal(await first.locator("bdi").textContent(), "한서윤");
+  assert.equal(
+    await second.locator("span[aria-hidden=true]").first().textContent(),
+    "🧑‍🎨",
+  );
+  assert.equal(await own.locator("bdi").textContent(), "익명 독자");
+  assert.equal(
+    await own.getByRole("button", { name: /공감|서재에 담기/ }).count(),
+    0,
+  );
+  await own.getByRole("button", { name: "수정" }).waitFor();
+  await own.getByRole("button", { name: "삭제" }).waitFor();
+  assert.equal(await first.locator("time").innerText(), "2분 전");
+  assert.deepEqual(calls, ["session"]);
+  if (process.env.VILLAGE_SHOTS)
+    await page.screenshot({
+      path: process.env.VILLAGE_SHOTS + "/village-feed.png",
+    });
+  for (const width of [320, 375, 390, 430, 744]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const item of [first, second, own]) {
+      const valid = await item.evaluate((el) => {
+        const rects = Array.from(el.querySelectorAll("button")).map((b) =>
+          b.getBoundingClientRect(),
+        );
+        return (
+          el.scrollWidth <= el.clientWidth + 1 &&
+          rects.every(
+            (a, i) =>
+              a.height >= 44 &&
+              rects
+                .slice(i + 1)
+                .every(
+                  (b) =>
+                    a.left >= b.right ||
+                    b.left >= a.right ||
+                    a.top >= b.bottom ||
+                    b.top >= a.bottom,
+                ),
+          )
+        );
+      });
+      assert(valid, "card overflow or overlapping targets at " + width);
+    }
+  }
+  const btn = (name) => first.getByRole("button", { name });
+  await btn("공감 12").tap();
+  await btn("공감 13").waitFor();
+  await btn("공감 13").tap();
+  await btn("공감 12").waitFor();
+  await btn(/서재에 담기/).tap();
+  await btn("책 보기").tap();
+  const out = await page.evaluate(() => window.out);
+  assert.deepEqual(
+    out.find((m) => m.type === "daylight.notes.save.v1").payload,
+    posts[0].entry,
+  );
+  assert.equal(out.at(-1).type, "daylight.notes.reveal.v1");
+  await btn("더보기").tap();
+  await btn("작성자 차단").waitFor();
+  await btn("취소").tap();
+  assert.deepEqual(calls, ["session", "heart", "heart"]);
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS: Village nickname, grapheme, anonymity, own actions, layout, like, undo, save, reveal and safety menu",
+  );
+} finally {
+  await browser.close();
+}

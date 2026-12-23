@@ -157,7 +157,7 @@ try {
   assert.equal((await last()).payload.result, "handled");
   for (const [i, entry] of books.entries()) {
     const row = rows.filter({ hasText: marker + " " + entry.source });
-    await row.getByText(/서재에 담기/).click();
+    await row.getByRole("button", { name: /서재에 담기/ }).click();
     const msg = await last();
     assert.equal(msg.type, "daylight.notes.save.v1");
     assert.equal(msg.payload.source, entry.source);
