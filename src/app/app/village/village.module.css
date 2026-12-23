@@ -531,9 +531,10 @@
 .reader .naming {
   --hand: var(--font-yourday), -apple-system, system-ui, sans-serif;
   --graphite: #44433d;
-  --paper-texture: url("../../../assets/daylight/clean-paper.webp") center / 328px;
-  padding: 7px 4px 20px;
-  margin: 0 0 12px;
+  --rule: rgb(85 120 146 / 36%);
+  --gutter: 24px;
+  padding: 0 0 18px;
+  margin: 0 -4px 12px;
   border-bottom: 1px solid var(--reader-line);
 }
 .reader .readerHeader h1 {
@@ -546,57 +547,52 @@
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
-.reader .naming h2 {
-  position: relative;
-  isolation: isolate;
-  width: fit-content;
-  margin: 0;
-  color: #302e28;
-  font: 400 clamp(21px, 6vw, 25px)/1.14 var(--hand);
-  text-wrap: balance;
-  letter-spacing: 0;
-  -webkit-text-stroke: .25px;
-}
-.reader .naming h2::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  right: .15em;
-  bottom: .06em;
-  width: min(100%, 3.7em);
-  height: .32em;
-  background: #c5e6d6;
-  clip-path: polygon(0 32%, 27% 14%, 72% 16%, 98% 4%, 100% 82%, 82% 75%, 16% 98%, 2% 91%);
-}
 .reader .naming form {
   margin: 0;
   letter-spacing: 0;
 }
-.pencilFrame {
+.reader .namePaper {
+  margin: 0;
+  padding: 41px 25px 22px;
+  color: #2f2923;
+}
+.reader .naming h2 {
+  margin: 0 0 4px 14px;
+  font: 400 clamp(19px, 5.55vw, 23px)/1.2 var(--hand);
+  text-wrap: balance;
+}
+.reader .naming label[for] {
+  margin: 0 0 7px 14px;
+  color: #655c50;
+  font: 400 16.5px/1.3 var(--hand);
+}
+.nameRules {
+  position: relative;
+}
+.nameRules::before {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--frame-color, #77766b);
+  content: "";
+  inset: 0 auto 0 12px;
+  border-left: 1px solid var(--margin);
   pointer-events: none;
 }
-.reader .naming form label {
-  font: 400 17px/1.2 var(--hand);
-  color: #645f57;
-  margin: 5px 0 14px;
+.nameRules > small,
+.nameRules details[open] > p {
+  padding-inline-start: var(--gutter);
+}
+.nameLine,
+.reader .naming summary,
+.reader .naming form .agreement {
+  padding-inline-start: var(--gutter);
+  min-height: 46px;
+  box-shadow: inset 0 -1px var(--rule);
 }
 .nameLine {
-  position: relative;
   display: flex;
   align-items: center;
-  background: linear-gradient(#fcfaf5dc, #fcfaf5dc), var(--paper-texture);
-  border-radius: 13px;
-  min-height: 52px;
-  padding: 0 6px 0 10px;
 }
 .nameLine:focus-within {
-  --frame-color: #397564;
-  box-shadow: 0 0 0 2px #cfeade;
+  box-shadow: inset 0 -1.5px var(--reader-green);
 }
 .nameLine .initial {
   flex-basis: 32px;
@@ -628,7 +624,7 @@
 }
 .reader .naming summary {
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 0;
   color: var(--graphite);
   font: 400 17px/1.2 var(--hand);
 }
@@ -649,7 +645,7 @@
   transform: rotate(180deg);
 }
 .reader .naming details[open] {
-  border-bottom: 1px solid var(--reader-line);
+  border-bottom: 1px solid var(--rule);
 }
 .reader .naming details p {
   font-size: 14px;
@@ -667,38 +663,53 @@
   gap: 8px;
   min-height: 46px;
   margin: 0;
-  color: var(--reader-ink);
+  color: #2f2923;
+  font: 400 16.5px/1.35 var(--hand);
   touch-action: manipulation;
 }
 .agreement:has(input:focus-visible) {
   outline: 2px solid var(--reader-green);
 }
-.reader .naming form button[type="submit"] {
-  --frame-color: #486e61;
+/* Match Library review controls without applying the generic form highlighter. */
+.reader .naming form > button {
   position: relative;
-  width: 100%;
-  min-height: 48px;
-  justify-content: center;
-  border-radius: 13px;
-  background: var(--paper-texture) var(--mint);
+  display: flex;
+  width: calc(100% - 22px);
+  min-height: 46px;
+  margin: 10px 11px 0;
+  padding: 6px 18px;
+  background-image: var(--paper);
+  background-position: var(--crop, 50% 56%);
+  background-size: max(116%, 540px) max(185%, 360px);
+  background-repeat: no-repeat;
   background-blend-mode: multiply;
-  color: #203e36;
-  font: 400 20px/1.25 var(--hand);
-  -webkit-text-stroke: .2px;
+  font: 400 18px/1.3 var(--hand);
+  color: #2f2923;
 }
-.reader .naming form button[type="submit"]:disabled {
-  --frame-color: #b7b5ad;
-  background-color: #f6f6f3;
-  color: #77766f;
-  opacity: 1;
+.reader .naming form > button[type="submit"]:last-child {
+  background-color: var(--mint);
+}
+.reader .naming form > button[type="submit"]:last-child::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 14px;
+  border-left: 1px solid var(--margin);
+}
+.reader .naming form > button[type="submit"]:not(:last-child) {
+  background-color: #393734;
+  color: #fffbf2;
 }
 .reader .naming form > button[type="button"] {
-  background: none;
-  justify-content: center;
-  width: 100%;
-  color: var(--reader-muted);
-  font-size: 14px;
-  margin: 0;
+  background-color: white;
+}
+.reader .naming form > button:disabled {
+  opacity: .55;
+}
+@media (max-width: 360px) {
+  .reader .namePaper {padding-inline: 18px;}
+  .reader .naming {--gutter: 19px;}
+  .nameLine .initial {flex-basis: 26px; height: 26px;}
+  .reader .nameLine input:not([type="checkbox"]) {padding-inline: 5px;}
 }
 .reader .readerHeader {
   margin: 0 3px;

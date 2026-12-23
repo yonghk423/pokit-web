@@ -13,16 +13,6 @@ import { initialLanguage, VillageLanguage } from "./village-language";
 import { size, clean, validText, initial } from "./validation";
 import { type Entry, type Note } from "./types";
 
-// Artwork only. The full native input and button hit areas stay rectangular.
-function PencilFrame() {
-  return (
-    <svg className={styles.pencilFrame} aria-hidden="true" viewBox="0 0 354 52" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-      <path vectorEffect="non-scaling-stroke" strokeWidth="1.35" d="M14 1.9Q50 1 83 1.7T159 1.5Q227 2.1 264 1.6T339 2Q352.3 1.5 352.1 13.8L352.6 37Q352.4 50.6 340 50.2Q299 49.5 259 50.3L172 49.9Q118 50.7 82 50.1T14 50.3Q1 50.5 1.7 37.4L1.3 14Q1 1.4 16 1.9" />
-      <path vectorEffect="non-scaling-stroke" strokeWidth=".65" opacity=".58" d="M3.6 30 3 13.4Q3.1 3.8 14 3.4L67 2.5M233 2.8 308 2.3M350.7 20.4 351 38Q350 48.6 339 48.4L294 49.1M24 48.7Q56 49.3 93 48.9" />
-    </svg>
-  );
-}
-
 function LoadingCard() {
   return (
     <div className={styles.placeholder} aria-hidden="true">
@@ -541,7 +531,6 @@ export default function Village() {
           <>
             {app && !locked && !nameLimited && !editor && (!profile || rename !== undefined) && (
               <section className={styles.naming}>
-                <h2>{t(profile ? "rename" : "welcomeName")}</h2>
                 <form onSubmit={e => {
                   e.preventDefault();
                   if (!validText(name,true) || (!profile && !agreed)) return;
@@ -560,42 +549,56 @@ export default function Village() {
                     if (entry) await open(entry,undefined,true);
                   });
                 }}>
-                  <label htmlFor="village-name">{t("nameHint")}</label>
-                  <div className={styles.nameLine}>
-                    <PencilFrame />
-                    <span className={styles.initial} aria-hidden="true">
-                      {name ? initial(name) : (
-                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M10 3.7C4.5 6.6 7.5 14 13 12c5.9-1.9 3.3-10.9-3.7-8M4 21q.2-7.8 8-7.1 7.6.1 7.8 7.4" />
-                          <path d="M8.9 5.9q1-1.8 4-1.5M6 19.2q.2-2.4 3-3.6" strokeWidth=".75" />
-                        </svg>
+                  <div className={paper.chartSheet + " " + styles.namePaper}>
+                    <h2><span className={paper.marker}>{t(profile ? "rename" : "welcomeName")}</span></h2>
+                    <label htmlFor="village-name">{t("nameHint")}</label>
+                    <div className={styles.nameRules}>
+                      <div className={styles.nameLine}>
+                        <span className={styles.initial} aria-hidden="true">
+                          {name ? initial(name) : (
+                            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M10 3.7C4.5 6.6 7.5 14 13 12c5.9-1.9 3.3-10.9-3.7-8M4 21q.2-7.8 8-7.1 7.6.1 7.8 7.4" />
+                              <path d="M8.9 5.9q1-1.8 4-1.5M6 19.2q.2-2.4 3-3.6" strokeWidth=".75" />
+                            </svg>
+                          )}
+                        </span>
+                        <input id="village-name" placeholder={t("namePlaceholder")} disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
+                          onChange={e=>setRename(e.target.value)} />
+                        {!profile && (
+                          <button type="button" disabled={busy} onClick={() => setRename(suggest(t("reader")))}>
+                            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M19.8 9.3C16.6-.3 3 .8 3.1 12.2c0 10.7 14.5 12.3 17 3M20.1 3.8l.3 6.6-6.6-.6" />
+                              <path d="M5 11.3Q5 7 9.5 5.1M16.5 19.7l2.2-2.2" strokeWidth=".85" />
+                            </svg>
+                            {t("nameSuggestion")}
+                          </button>
+                        )}
+                      </div>
+                      {name && !validText(name,true) && <small>{t("invalid")}</small>}
+                      {profile ? <small>{t("names")}</small> : (
+                        <>
+                          <Rules visit={visit} t={t} naming />
+                          <label className={styles.agreement}><input type="checkbox" checked={agreed} disabled={busy}
+                            onChange={e=>setAgreed(e.target.checked)} /> {t("nameAgreement")}</label>
+                        </>
                       )}
-                    </span>
-                    <input id="village-name" placeholder={t("namePlaceholder")} disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
-                      onChange={e=>setRename(e.target.value)} />
-                    {!profile && (
-                      <button type="button" disabled={busy} onClick={() => setRename(suggest(t("reader")))}>
-                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M19.8 9.3C16.6-.3 3 .8 3.1 12.2c0 10.7 14.5 12.3 17 3M20.1 3.8l.3 6.6-6.6-.6" />
-                          <path d="M5 11.3Q5 7 9.5 5.1M16.5 19.7l2.2-2.2" strokeWidth=".85" />
-                        </svg>
-                        {t("nameSuggestion")}
-                      </button>
-                    )}
+                    </div>
                   </div>
-                  {name && !validText(name,true) && <small>{t("invalid")}</small>}
-                  {profile ? <small>{t("names")}</small> : (
-                    <>
-                      <Rules visit={visit} t={t} naming />
-                      <label className={styles.agreement}><input type="checkbox" checked={agreed} disabled={busy}
-                        onChange={e=>setAgreed(e.target.checked)} /> {t("nameAgreement")}</label>
-                    </>
-                  )}
-                  <button type="submit" disabled={busy || !validText(name,true) || (!profile && !agreed)}>
-                    <PencilFrame />
-                    {t(profile ? "save" : "enterVillage")}
+                  <button
+                    type="submit"
+                    className={paper.strip + " " + (profile ? paper.save : paper.mint)}
+                    disabled={busy || !validText(name,true) || (!profile && !agreed)}
+                  >
+                    {profile ? <span className={paper.marker}>{t("save")}</span> : (
+                      <>
+                        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                          <path d="M12 6C9.3 4 5 3.3 1.8 4.8L2 20q5-2.1 10 .5 5.5-2.8 10-.5l.1-15.3Q17 3 12 6v14.5" />
+                        </svg>
+                        {t("enterVillage")}
+                      </>
+                    )}
                   </button>
-                  {profile && <button type="button" disabled={busy} onClick={()=>setRename(undefined)}>{t("cancel")}</button>}
+                  {profile && <button className={paper.strip} type="button" disabled={busy} onClick={()=>setRename(undefined)}>{t("cancel")}</button>}
                 </form>
               </section>
             )}
