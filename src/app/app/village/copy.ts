@@ -5,6 +5,12 @@ const words = {
   nameAgreement: ["이용 규칙과 앱·웹 공개에 동의해요.","I agree to the rules and public sharing in the app and on the web.","利用ルールとアプリ・ウェブでの公開に同意します。","我同意使用規則及在 App 和網站上公開。"],
   welcomeName: ["마을에서 어떤 이름으로 불릴까요?", "Choose a name your neighbors will see", "村のみんなに表示する名前を決めてください", "請取一個讓村裡的朋友看見的名字"],
   nameHint: ["이웃에게 보일 닉네임을 2~10자로 지어주세요.", "Nickname, 2–10 characters", "ニックネーム（2〜10文字）", "暱稱（2 至 10 個字）"],
+  nicknameTaken: [
+    "이미 사용 중인 닉네임이에요.",
+    "This nickname is already taken.",
+    "このニックネームはすでに使われています。",
+    "這個暱稱已有人使用。",
+  ],
   nameUnavailable: ["이 닉네임은 사용할 수 없어요.", "This nickname can’t be used.", "この名前は使えません。", "這個暱稱無法使用。"],
   enterVillage: ["확인", "OK", "確認", "確認"],
 

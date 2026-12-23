@@ -431,7 +431,7 @@ export default function Village() {
   const naming = app && !locked && !nameLimited && !editor && (!profile || rename !== undefined);
   const nameValid = validText(name, true);
   const nameLength = size(name);
-  const nameRejected = naming && notice === "invalid";
+  const nameRejected = naming && (notice === "invalid" || notice === "nicknameTaken");
   const nameUnavailable = nameRejected || (!nameValid && nameLength >= 2 && nameLength <= 10);
   function changeName(value?: string) {
     if (nameRejected) setNotice(undefined);
@@ -564,7 +564,7 @@ export default function Village() {
                   <div className={paper.chartSheet + " " + styles.namePaper}>
                     <h2><span className={paper.marker}>{t(profile ? "rename" : "welcomeName")}</span></h2>
                     <label htmlFor="village-name" aria-live="polite" data-error={nameUnavailable || nameLength > 10}>
-                      {t(nameUnavailable ? "nameUnavailable" : "nameHint")}
+                      {t(notice === "nicknameTaken" ? "nicknameTaken" : nameUnavailable ? "nameUnavailable" : "nameHint")}
                     </label>
                     <div className={styles.nameRules}>
                       <div className={styles.nameLine}>

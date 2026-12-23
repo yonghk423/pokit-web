@@ -13,6 +13,7 @@ const codes: Record<string, number> = {
   forbidden: 403,
   conflict: 409,
   duplicate: 409,
+  nicknameTaken: 409,
 };
 async function feed(req: NextRequest) {
   const server = target(req);
