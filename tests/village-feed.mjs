@@ -95,6 +95,8 @@ try {
           });
         if (m.type === "daylight.notes.save.v1")
           emit("saved", { result: "added" });
+        if (m.type === "daylight.notes.pick.v1")
+          emit("picked", { result: "selected", selection: window.selectedBook });
       },
     };
   });
@@ -104,6 +106,11 @@ try {
       url = new URL(request.url());
     if (url.origin !== base) {
       if (url.hostname === "invalid.example") errors.push("untrusted cover");
+      if (["image.yes24.com", "is1-ssl.mzstatic.com"].includes(url.hostname))
+        return route.fulfill({
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="120"><rect width="80" height="120" fill="teal"/></svg>',
+        });
       return route.abort();
     }
     if (!url.pathname.startsWith("/api/")) return route.continue();
@@ -130,7 +137,7 @@ try {
         mode: "on",
         csrf: "test",
         nickname: "나무",
-        posts,
+        posts: action === "lookup" ? [] : posts,
         hasMore: false,
       },
     });
@@ -204,6 +211,31 @@ try {
   await btn("작성자 차단").waitFor();
   await btn("취소").tap();
   assert.deepEqual(calls, ["session", "heart", "heart"]);
+  for (const { entry } of posts) {
+    await page.evaluate((book) => { window.selectedBook = book; }, entry);
+    await page.getByRole("button", { name: "책 추천하기" }).tap();
+    const editor = page.locator("main section").last();
+    await editor.locator("textarea").waitFor();
+    assert.doesNotMatch(await editor.innerText(), /개인 감상문과 독서 기록/);
+    assert.match(await editor.innerText(), /0 \/ 120/);
+    const checkCover = async () => {
+      if (entry.book.itemId === 3) {
+        assert.equal(await editor.locator("img").count(), 0);
+        return;
+      }
+      const image = editor.locator('img[data-loaded="true"]');
+      await image.waitFor();
+      assert.equal(await image.getAttribute("src"), entry.book.coverUrl);
+    };
+    await checkCover();
+    await editor.locator("textarea").fill("다시 읽고 싶은 한 권이에요.");
+    await editor.getByRole("button", { name: /공개 미리보기/ }).tap();
+    await editor.locator("article").waitFor();
+    await checkCover();
+    await editor.getByRole("button", { name: /이전으로/ }).tap();
+    await editor.getByRole("button", { name: "초안 버리기" }).tap();
+  }
+  assert.deepEqual(calls.slice(3), ["lookup", "lookup", "lookup"]);
   assert.deepEqual(errors, []);
   console.log(
     "PASS: Village nickname, grapheme, anonymity, own actions, layout, like, undo, save, reveal and safety menu",

@@ -19,12 +19,39 @@ function timeLabel(iso: string, locale: Locale, now: number) {
 // Only catalogue artwork can be requested by the app. Never load profile URLs.
 function artwork({ source, book }: Entry) {
   const url = book.coverUrl;
+  if (!url && source === "yes24" && Number.isSafeInteger(book.itemId) && book.itemId > 0)
+    return `https://image.yes24.com/goods/${book.itemId}/L`;
   if (!url) return;
   const allowed =
     source === "yes24"
       ? /^https:\/\/image\.yes24\.com\/goods\/\d+\//i
       : /^https:\/\/[a-z0-9.-]+\.mzstatic\.com\//i;
   return allowed.test(url) ? url : undefined;
+}
+
+export function VillageCover({ entry, placement }: {
+  entry: Entry;
+  placement: "feed" | "paper" | "editor";
+}) {
+  const cover = artwork(entry);
+  const title = entry.book.title;
+  const immediate = placement === "editor";
+  const frame = placement === "feed" ? styles.jacket : cover ? styles.paperCover : styles.cover;
+  return (
+    <div className={frame} aria-hidden="true">
+      {cover ? (
+        <BookCoverImage
+          key={cover}
+          src={cover}
+          size={immediate ? "detail" : "thumbnail"}
+          immediate={immediate}
+          alt={title}
+        />
+      ) : (
+        <span dir="auto">{title}</span>
+      )}
+    </div>
+  );
 }
 
 export function FeedCard({
@@ -54,7 +81,6 @@ export function FeedCard({
   const { book, source } = note.entry;
   const nickname = note.nickname || t("anonymous");
   const [now] = useState(Date.now);
-  const cover = artwork(note.entry);
   const done = result === "added" || result === "exists";
   const confirmation = t(result === "added" ? "added" : "exists");
   const saveLabel = done
@@ -82,18 +108,7 @@ export function FeedCard({
         {note.reason}
       </p>
       <div className={styles.edition}>
-        <div className={styles.jacket} aria-hidden="true">
-          {cover ? (
-            <BookCoverImage
-              key={cover}
-              src={cover}
-              size="thumbnail"
-              alt={book.title}
-            />
-          ) : (
-            <span dir="auto">{book.title}</span>
-          )}
-        </div>
+        <VillageCover entry={note.entry} placement="feed" />
         <div className={styles.details}>
           <b dir="auto">{book.title}</b>
           <div dir="auto">{book.author}</div>

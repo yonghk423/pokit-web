@@ -5,7 +5,7 @@ import { AppStoreQr } from "@/components/app-store-qr";
 import { DaylightLinks } from "@/components/daylight-links";
 import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
 import styles from "./village.module.css";
-import { FeedCard } from "./feed-card";
+import { FeedCard, VillageCover } from "./feed-card";
 import { Rules, SafetyMenu, SafetySettings, Contact } from "./safety";
 import { Visit, key, storeId, type Draft } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
@@ -53,9 +53,7 @@ function Card({
         )}
       </small>
       <div className={styles.row}>
-        <div className={styles.cover} aria-hidden>
-          {book.title}
-        </div>
+        <VillageCover entry={note.entry} placement={note.id ? "paper" : "editor"} />
         <div>
           <b dir="auto">{book.title}</b>
           <small dir="auto">{book.author}</small>
@@ -441,6 +439,15 @@ export default function Village() {
   const reader = !editor && (surface === "app" || surface === "connecting");
   const headingStyle = reader ? undefined : paper.marker;
   const headerStyle = reader ? styles.readerHeader : paper.searchSlip;
+  const showIdentity = app && !!profile && mode !== "off";
+  const languagePicker = status === "ready" && (
+    <VillageLanguage
+      locale={locale}
+      label={t("language")}
+      visit={visit}
+      onChange={setLocale}
+    />
+  );
   return (
     <main
       className={[paper.library, styles.page, reader && styles.reader].filter(Boolean).join(" ")}
@@ -465,9 +472,10 @@ export default function Village() {
           <span className={styles.line} />
         </div>
       )}
-      {app && profile && mode !== "off" && (
+      {showIdentity && (
         <div className={styles.identity}>
           <span className={headingStyle} dir="auto">{profile}</span>
+          {languagePicker}
           {!locked && !nameLimited && !editor && (
             <button disabled={busy} onClick={() => {
               setRename(profile);
@@ -484,14 +492,7 @@ export default function Village() {
       )}
       <div className={styles.masthead}>
         <div className={styles.street} aria-hidden />
-        {status === "ready" && (
-          <VillageLanguage
-            locale={locale}
-            label={t("language")}
-            visit={visit}
-            onChange={setLocale}
-          />
-        )}
+        {!showIdentity && languagePicker}
       </div>
       {mode === "off" ? (
         <section className={paper.chartSheet}>
@@ -779,13 +780,16 @@ export default function Village() {
                   </>
                 ) : (
                   <>
-                    <h2 dir="auto">{editor.entry.book.title}</h2>
-                    <small>
-                      {editor.entry.book.author} ·{" "}
-                      {editor.entry.source === "yes24"
-                        ? "YES24"
-                        : "Apple Books"}
-                    </small>
+                    <div className={styles.selectedBook}>
+                      <VillageCover entry={editor.entry} placement="editor" />
+                      <div>
+                        <h2 dir="auto">{editor.entry.book.title}</h2>
+                        <small>
+                          {editor.entry.book.author && <><bdi>{editor.entry.book.author}</bdi> · </>}
+                          {editor.entry.source === "yes24" ? "YES24" : "Apple Books"}
+                        </small>
+                      </div>
+                    </div>
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
@@ -832,9 +836,7 @@ export default function Village() {
                         {size(clean(draft.reason))} / 120{" "}
                         {cached && t("cached")}
                       </small>
-                      <small>
-                        {draft.reason && !valid ? t("invalid") : t("privacy")}
-                      </small>
+                      {draft.reason && !valid && <small>{t("invalid")}</small>}
                       <button disabled={busy || !valid} type="submit">
                         {t("preview")} ›
                       </button>

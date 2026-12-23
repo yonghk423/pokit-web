@@ -59,10 +59,14 @@
 .masthead {
   position: relative;
 }
-.language {
+.masthead .language {
   position: absolute;
   top: 0;
   right: -4px;
+}
+.language {
+  position: relative;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -177,12 +181,19 @@
 .page article:nth-child(even) .cover {
   background: linear-gradient(140deg, #ffe5c7, #e6ad90);
 }
-.cover img {
-  position: absolute;
-  inset: 0;
+.selectedBook {
+  display: grid;
+  grid-template-columns: clamp(54px, 16vw, 72px) minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+}
+.paperCover {
+  position: relative;
+  display: grid;
+  place-items: center;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  aspect-ratio: 2 / 3;
+  transform: rotate(-3deg);
 }
 .row b {
   font-size: var(--title);
@@ -493,15 +504,15 @@
   z-index: 5;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
   min-height: 45px;
   padding-inline: 12px;
   background: var(--grain);
   border-bottom: 1px solid var(--blue-line);
 }
 .identity span { min-width: 0; }
-.identity button { flex-shrink: 0; }
+.identity .language { gap: 4px; }
+.identity button { flex-shrink: 0; margin-inline-start: auto; }
 .page.reader {
   --reader-ink: #19191b;
   --reader-muted: #696970;

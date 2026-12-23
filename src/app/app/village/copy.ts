@@ -178,12 +178,6 @@ const words = {
     "おすすめの理由",
     "推薦理由",
   ],
-  privacy: [
-    "개인 감상문과 독서 기록은 공개되지 않아요.",
-    "Your private notes and reading log stay private.",
-    "非公開の感想や読書記録は共有されません。",
-    "私人心得和閱讀紀錄不會公開。",
-  ],
   consent: [
     "닉네임, 책, 추천 이유와 게시 시각을 앱과 웹에 공개하는 데 동의해요. 개인정보와 광고는 올리지 않아요. 기기를 바꾸거나 익명 계정을 잃으면 글을 관리하기 어려울 수 있어요.",
     "I agree to share my nickname, book, note and posting time publicly in the app and on the web. No personal information or ads. Changing devices or losing my anonymous account may prevent me from managing my posts.",

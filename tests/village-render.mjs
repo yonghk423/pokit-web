@@ -227,6 +227,16 @@ async function feed(native) {
     (elements) => elements.map((el) => getComputedStyle(el).fontFamily),
   );
   for (const font of fonts) assert.match(font, /^"?VillageUI/);
+  const picker = main.getByRole("combobox", { name: "언어 변경" });
+  assert.equal(await picker.count(), 1);
+  if (native) {
+    const name = await main.getByText("Leaf", { exact: true }).boundingBox();
+    const globe = await picker.boundingBox();
+    const rename = await main.getByRole("button", { name: "닉네임 변경" }).boundingBox();
+    const gap = globe.x - name.x - name.width;
+    assert(gap >= 0 && gap <= 8 && globe.y <= name.y);
+    assert(globe.width >= 44 && globe.height >= 44 && globe.x + globe.width <= rename.x);
+  }
   if (native) {
     // A white layer or gradient over the native cream creates a seam at the safe area.
     const surfaces = await main.evaluate((el) =>
