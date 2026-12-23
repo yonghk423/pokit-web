@@ -515,11 +515,39 @@
 .page .nameLine input:not([type="checkbox"]) { flex:1; min-width:0; background:none; min-height:44px; }
 .page .nameLine button { background:none; margin-top:0; font:inherit; min-height:44px; }
 .page .naming summary { min-height:44px; display:flex; align-items:center; font:inherit; gap:5px; }
-.page .naming form .agreement { display:flex; align-items:center; gap:8px; min-height:48px; cursor:pointer; margin:0; }
-.page .agreement input[type="checkbox"] {
-  appearance:none; flex:0 0 28px; width:28px; height:28px; margin:0; background:transparent url("./calendar-pencil-unchecked.webp") center/contain no-repeat; filter:brightness(0.22); cursor:pointer;
+.page .naming form .agreement {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  touch-action: manipulation;
 }
-.page .agreement input[type="checkbox"]:checked { background-image:url("./calendar-pencil-checked.webp"); }
+/* Load both pencil states together so the first tap only moves the artwork. */
+.agreement::before {
+  content: "";
+  flex: 0 0 28px;
+  height: 28px;
+  background: url("./calendar-pencil-unchecked.webp") center/contain no-repeat,
+    url("./calendar-pencil-checked.webp") -40px 0/contain no-repeat;
+  filter: brightness(0.22);
+  pointer-events: none;
+}
+.agreement:has(input:checked)::before {
+  background-position: -40px 0, center;
+}
+/* The entire row is one native input, including the gap and the text. */
+.page .agreement input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
 .agreement:has(input:focus-visible) { outline:2px solid var(--color-green); }
 .page .naming form button[type="submit"] {
   width:100%; justify-content:center; min-height:48px; background:var(--mint); color:var(--color-ink);
