@@ -236,6 +236,10 @@ try {
   assert.deepEqual(calls, ["session", "heart", "heart"]);
   const reason = page.locator("main textarea");
   const publish = page.getByRole("button", { name: "게시하기" });
+  const publishColors = () => publish.evaluate((button) => {
+    const strip = getComputedStyle(button.firstElementChild);
+    return [getComputedStyle(button).opacity, strip.backgroundColor, strip.color];
+  });
   for (const [index, { entry }] of posts.entries()) {
     await page.setViewportSize({ width: [390, 375, 320][index], height: 752 });
     await page.evaluate((book) => { window.selectedBook = book; }, entry);
@@ -256,10 +260,13 @@ try {
     await checkCover();
     assert.equal(await reason.inputValue(), "");
     assert(await publish.isDisabled());
+    const emptyColors = await publishColors();
+    assert.deepEqual(emptyColors, ["1", "rgb(57, 55, 52)", "rgb(255, 251, 242)"]);
     await reason.fill("가".repeat(121));
     assert(await publish.isDisabled());
     await reason.fill("다시 읽고 싶은 한 권이에요.");
     assert(await publish.isEnabled());
+    assert.deepEqual(await publishColors(), emptyColors);
     assert.deepEqual(await editor.locator("form button").allTextContents(), ["취소", "게시하기"]);
     assert.doesNotMatch(await editor.innerText(), /미리보기|초안/);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

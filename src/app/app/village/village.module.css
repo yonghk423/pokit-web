@@ -1128,4 +1128,6 @@
   min-height: 36px;
   font-size: 16px;
 }
-.postActions button:active { opacity: .7; }
+/* Keep the Library save colors even when the recommendation is empty. */
+.postActions button[type="submit"]:disabled { opacity: 1; }
+.postActions button:enabled:active { opacity: .7; }
