@@ -79,6 +79,8 @@ try {
     .click();
   const moved = page.getByRole("link", { name: "검색 핀 링크 열기", exact: true });
   await expect(moved).toBeVisible();
+  // The button has an independent hover token. Measure its resting surface.
+  await page.mouse.move(0, 0);
   await page.goto(new URL(await moved.getAttribute("href"), origin).href);
   await page.reload();
   await expect(
