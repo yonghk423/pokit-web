@@ -31,6 +31,7 @@ export function FeedCard({
   locked,
   libraryAction,
   onLibraryAction,
+  hidden,
   bookmarking,
   liking,
   onBookmark,
@@ -44,6 +45,7 @@ export function FeedCard({
   locked: boolean;
   libraryAction: LibraryAction | null;
   onLibraryAction: () => void;
+  hidden: boolean;
   bookmarking: boolean;
   liking: boolean;
   onBookmark: () => void;
@@ -68,10 +70,10 @@ export function FeedCard({
       </p>
       <div className={styles.edition}>
         <BookButton entry={note.entry} mine={note.mine} details={details} placement="feed" />
-        {children}
+        {!hidden && children}
       </div>
       {note.moderated && <small>{t("moderated")}</small>}
-      <div className={styles.reactions}>
+      {hidden ? <div className={styles.menu}>{children}</div> : <div className={styles.reactions}>
         {note.mine ? (
           <span className={styles.likeCount} role="img" aria-label={likes}>
             <HeartIcon />
@@ -127,7 +129,7 @@ export function FeedCard({
             </button>
           </div>
         )}
-      </div>
+      </div>}
     </article>
   );
 }

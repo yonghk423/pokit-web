@@ -102,6 +102,7 @@ try {
   });
   const calls = [];
   const hold = {};
+  let hidden = false;
   let published, publishKey;
   await page.route("**/*", async (route) => {
     const request = route.request(),
@@ -143,6 +144,15 @@ try {
       assert.equal(data.version, published.version);
       published = { ...published, reason: data.reason, version: 2 };
       return route.fulfill({ json: { posts: [published] } });
+    }
+    if (action === "hide" || action === "unhide") {
+      assert.equal(data.id, posts[0].id);
+      hidden = action === "hide";
+      return route.fulfill({ json: { [hidden ? "hidden" : "unhidden"]: data.id } });
+    }
+    if (action === "list" && ["hidden", "feed"].includes(data.scope)) {
+      const visible = data.scope === "hidden" ? (hidden ? [posts[0]] : []) : posts.slice(Number(hidden));
+      return route.fulfill({json:{nickname:"나무",mode:"on",posts:visible,hasMore:false}});
     }
     if (action === "list") {
       assert.equal(data.scope, "mine");
@@ -466,6 +476,19 @@ try {
   await first.locator('button[aria-label="북마크 추가"]:enabled').waitFor();
   assert.equal(await page.locator("main [role=alert]").count(), 0);
   assert.equal(await page.evaluate(() => window.out.some(m => m.type === "daylight.notes.draft.v1")), false);
+  await btn("더보기").tap();
+  assert.match(await btn("이 글 숨기기").evaluate(el =>
+    getComputedStyle(el, "::before").getPropertyValue("--border-image")), /data:image\/webp/);
+  await btn("이 글 숨기기").tap();
+  const tab = name => page.getByRole("button", {name, exact:true});
+  await tab("숨긴 글").tap();
+  await tab("숨김 해제").waitFor();
+  assert.equal(await items.count(), 1);
+  await tab("숨김 해제").tap();
+  await page.getByText("숨긴 글이 없어요.").waitFor();
+  await tab("전체").tap();
+  await count.waitFor();
+  assert.equal(hidden, false);
   assert.deepEqual(errors, []);
   console.log(
     "PASS: Village nickname, grapheme, anonymity, owner and reader menus, layout, like, library settings, direct posting, cancellation, lost response, editing and confirmed deletion",

@@ -116,7 +116,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   const [profile, setProfile] = useState("");
   const [rename, setRename] = useState<string>();
   const [posts, setPosts] = useState<Note[]>([]);
-  const [scope, setScope] = useState<"feed" | "mine" | "bookmarks">("feed");
+  const [scope, setScope] = useState<"feed" | "mine" | "bookmarks" | "hidden">("feed");
   const [more, setMore] = useState(false);
   const [saved, setSaved] = useState<
     Record<string, { id: string; result: string }>
@@ -210,6 +210,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     });
   }
   function merge(row: Note) {
+    if (scope === "hidden") return;
     if (scope === "bookmarks" && !row.bookmarked) {
       setPosts((old) => old.filter((p) => p.id !== row.id));
       return;
@@ -411,6 +412,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       },
       (result, lang, month) => {
         policy(result);
+        setScope("feed");
         setPosts(result.posts);
         setProfile(result.nickname ?? "");
         setMore(result.hasMore);
@@ -745,7 +747,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
               <>
                 {app && (
                   <nav className={styles.actions}>
-                    {(["feed", "mine", "bookmarks"] as const).map((tab) => (
+                    {(["feed", "mine", "bookmarks", "hidden"] as const).map((tab) => (
                       <button
                         key={tab}
                         disabled={busy}
@@ -774,7 +776,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                       {app && (
                         <span aria-hidden="true" className={styles.bookCrate} />
                       )}
-                      {t(scope === "bookmarks" ? "noBookmarks" : "empty")}
+                      {t(scope === "hidden" ? "noHidden" : scope === "bookmarks" ? "noBookmarks" : "empty")}
                     </p>
                   )}
                   {displayedPosts.map((note) => {
@@ -797,11 +799,22 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                         libraryAction={libraryAction(note)}
                         onLibraryAction={() => handleLibraryAction(note.entry)}
                         bookmarking={pendingReactions.has("bookmark:" + note.id)}
+                        hidden={scope === "hidden"}
                         liking={pendingReactions.has("heart:" + note.id)}
                         onBookmark={() => reactTo(note, "bookmark")}
                         onHeart={() => reactTo(note, "heart")}
                       >
-                        <PostMenu
+                        {scope === "hidden" ? (
+                          <div className={styles.options}>
+                            <button type="button" className={styles.primary} disabled={busy}
+                              onClick={() => perform(async () => {
+                                await visit.run("unhide", { id: note.id });
+                                setPosts(rows => rows.filter(row => row.id !== note.id));
+                              })}>
+                              {t("unhide")}
+                            </button>
+                          </div>
+                        ) : <PostMenu
                           t={t}
                           visit={visit}
                           busy={busy}
@@ -818,7 +831,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                               ),
                             );
                           }}
-                        />
+                        />}
                       </FeedCard>
                     );
                   })}

@@ -17,6 +17,9 @@ const words = {
   language: ["언어 변경", "Change language", "言語を変更", "切換語言"],
   loading: ["추천을 불러오는 중", "Loading picks", "おすすめを読み込み中", "正在載入推薦"],
   menu: ["더보기", "More options", "その他", "更多選項"],
+  hidden: ["숨긴 글", "Hidden", "非表示", "已隱藏"],
+  unhide: ["숨김 해제", "Unhide", "再表示", "取消隱藏"],
+  noHidden: ["숨긴 글이 없어요.", "No hidden posts.", "非表示の投稿はありません。", "沒有隱藏的貼文。"],
   hide: ["이 글 숨기기", "Hide this note", "この投稿を非表示", "隱藏這篇貼文"],
   block: ["작성자 차단", "Block reader", "投稿者をブロック", "封鎖作者"],
   blockAsk: [

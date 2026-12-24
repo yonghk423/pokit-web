@@ -51,6 +51,7 @@ async function feed(req: NextRequest) {
         "remove",
         "rename",
         "hide",
+        "unhide",
         "report",
         "block",
         "blocks",
