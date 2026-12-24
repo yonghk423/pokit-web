@@ -50,7 +50,7 @@ function readHash() {
   return location.hash;
 }
 function serverHash() {
-  return "";
+  return null;
 }
 const reviewLayoutKey = "pokit-ai-infra-layout";
 function subscribeLayout(callback: () => void) {
@@ -81,7 +81,7 @@ export function UiFeedback() {
     rightLayout,
     defaultLayout,
   );
-  const shared = readUiPin(hash);
+  const shared = hash === null ? null : readUiPin(hash);
   const iframe = useRef<HTMLIFrameElement>(null);
   const frameBounds = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -364,7 +364,7 @@ export function UiFeedback() {
             key={navigation.version}
             ref={iframe}
             title={storyQuery ? "POKIT Web Storybook" : "POKIT 운영 웹"}
-            src={frameUrl}
+            src={hash === null ? undefined : frameUrl}
             className={shared ? undefined : styles.livePreview}
             style={shared ? { width: shared.width } : { minWidth: pinnedWidth }}
             onLoad={() => {

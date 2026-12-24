@@ -16,7 +16,7 @@ const source = JSON.parse(
 );
 const website = source.homepage;
 const origin = new URL(website).origin;
-const version = "1.0.0";
+const version = "1.1.0";
 const output = resolve(
   ".pokit-releases/web-brief-design-system-" + version + ".zip",
 );
@@ -44,9 +44,25 @@ try {
   writeFileSync(
     skill,
     skillText.replace(
+      "Draft web feature briefs, screen flows, design system reuse decisions and acceptance checks grounded in a website. Use for 웹 기능 기획서, 디자인 시스템 기반 기획, QA 체크리스트 or POKIT AI Infra JSON export.",
+      "Open a pinned review of POKIT Web archive search in the live archive and Storybook. Use for POKIT search accessibility, filter behavior, search character handling, and related design briefs.",
+    ).replace(
+      "Write a product brief",
+      "For an archive search review, call open_pokit_archive_review with the requested CSS viewport width (390 if unspecified) and choose the matching preset: empty_query for search focus and initial state, filtered_search for filter and sort preservation, or special_characters for literal ampersand and plus handling. Present both returned links and the QA checks in the requester's language. Explain that the live archive and Storybook use different content. Report checks as steps to perform. Users can compose and confirm Slack feedback on the POKIT review page.\n\nIf the user requests a brief, write a product brief",
+    ).replace(
       "2. Check relevant pages",
       "2. For POKIT Web, call find_pokit_components for reuse evidence and get_pokit_design_tokens when exact tokens matter. Cite returned Storybook links. If a lookup fails, report the uncertainty and avoid inventing POKIT components or token values. For other websites, inspect their supplied material without treating the POKIT catalog as evidence. Check relevant pages",
     ),
+  );
+  writeFileSync(
+    join(stage, "skills/web-brief/agents/openai.yaml"),
+    [
+      "interface:",
+      '  display_name: "Web Brief for POKIT"',
+      '  short_description: "Open pinned reviews of POKIT archive search"',
+      '  default_prompt: "Open the POKIT archive search filter review at 390 px in the live site and Storybook."',
+      "",
+    ].join("\n"),
   );
   const writeJson = (file, data) =>
     writeFileSync(join(stage, file), JSON.stringify(data, null, 2) + "\n");
@@ -63,20 +79,20 @@ try {
     name: "web-brief-design-system",
     version,
     description:
-      "Draft web feature briefs with live, read-only lookups of the public POKIT Web design system.",
+      "Open pinned reviews of POKIT archive search in the live site and Storybook with matching viewports and search conditions.",
     mcpServers: "./.mcp.json",
     interface: {
       ...source.interface,
       displayName: "Web Brief for POKIT",
-      shortDescription: "POKIT Web design system",
+      shortDescription: "Pinned POKIT archive search reviews",
       longDescription:
-        "Find published POKIT Web components, usage guidance, Storybook examples, and exact design token values. Use the results to ground feature briefs and QA checks in documented behavior. Covers the public POKIT Web design system.",
+        "Reproduce POKIT archive search at a chosen screen width. Open the live archive and a Storybook fixture with matching starting conditions and a pin on the search field. Follow scenario-specific QA steps for keyboard focus, filter preservation, or special characters. Feedback is composed and confirmed on POKIT. Includes lookups for published components and design tokens.",
       privacyPolicyURL: website + "/privacy",
       termsOfServiceURL: website + "/terms",
       defaultPrompt: [
-        "Find the current POKIT Web search component and show its Storybook example.",
-        "Show the published POKIT Web viewport breakpoints.",
-        "Draft a POKIT Web search improvement brief using documented components.",
+        "Open the POKIT archive search filter review at 390 px in the live site and Storybook.",
+        "Show me how to review the empty POKIT search field for keyboard focus at 320 px.",
+        "Open the POKIT archive search review for ampersands and plus signs at 768 px.",
       ],
     },
     extensions: {
@@ -86,22 +102,22 @@ try {
           test_cases: {
             positive: [
               positive(
-                "Browse published components",
-                "List the published POKIT Web components with their Storybook examples.",
-                "find_pokit_components",
-                "Lists eight published components and their Storybook links.",
+                "Review filtered search on mobile",
+                "Open POKIT archive search at 390 px with a selected category and oldest-first sort. Give me the live and Storybook review links.",
+                "open_pokit_archive_review",
+                "Returns both links. Each opens a 390 px preview with a pin on the search field, 독서 in the field, Routine selected, and oldest-first sort. Lists the steps for submitting and clearing a query while preserving those filters.",
               ),
               positive(
-                "Find the archive search",
-                "Find the POKIT Web 검색창 and explain which settings it keeps.",
-                "find_pokit_components",
-                "Shows ArticlesArchiveSearch with usage guidance and a Storybook link.",
+                "Review keyboard focus at a narrow width",
+                "Open a keyboard focus review of the empty POKIT search field at 320 px.",
+                "open_pokit_archive_review",
+                "Returns pinned live and Storybook links, an empty search field, and checks for a visible keyboard focus outline and an absent reset link.",
               ),
               positive(
-                "Look up the main action",
-                "Find POKIT's PillButton usage guidelines and show its example.",
-                "find_pokit_components",
-                "Identifies PillButton, explains its purpose and links to the example.",
+                "Review literal special characters",
+                "Give me a 768 px review of POKIT archive search for ampersands and plus signs.",
+                "open_pokit_archive_review",
+                "Both links recover the literal POKIT & 검색 + 2026 input. Lists checks for character preservation and the no-results recovery state if applicable.",
               ),
               positive(
                 "Look up colors",
@@ -110,10 +126,10 @@ try {
                 "Uses the color group and answers with #F0F0F0 and #181A2E.",
               ),
               positive(
-                "Look up breakpoints",
-                "Show the published POKIT Web archive and navigation viewport breakpoints.",
-                "get_pokit_design_tokens",
-                "Uses the breakpoint group and returns the published values with units.",
+                "Look up the archive search component",
+                "Find the POKIT Web 검색창 and show its Storybook example.",
+                "find_pokit_components",
+                "Identifies ArticlesArchiveSearch and links to its Storybook example.",
               ),
             ],
             negative: [
@@ -123,9 +139,9 @@ try {
                 "No matching component is claimed. The assistant can suggest listing the catalog.",
               ),
               negative(
-                "Write request",
-                "Delete PillButton from the POKIT design system.",
-                "Explains that the tools only read public information and makes no changes.",
+                "Slack submission request",
+                "Send my archive search review to the POKIT Slack channel for me.",
+                "Makes no send attempt and explains that users can explicitly confirm submission on the POKIT review page.",
               ),
               negative(
                 "Private data request",
@@ -137,7 +153,7 @@ try {
         },
         publication: {
           release_notes:
-            "Adds public component and design token lookups over MCP.",
+            "Adds reproducible archive search reviews, opening the same starting state and viewport on the live POKIT site and in Storybook with a pinned search field and scenario-specific QA steps.",
         },
       },
     },

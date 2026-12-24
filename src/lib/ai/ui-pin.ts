@@ -2,7 +2,8 @@ import { z } from "zod";
 
 export const uiReviewTarget = "ui-review";
 const anchor = {
-  path: z.array(z.number().int().min(0).max(1000)).min(1).max(24),
+  path: z.array(z.number().int().min(0).max(1000)).min(1).max(24).optional(),
+  anchorId: z.literal("archive-search-input").optional(),
   tag: z.string().regex(/^[a-z][a-z0-9-]{0,23}$/),
   label: z.string().min(1).max(100),
   width: z.number().int().min(1).max(3840),
@@ -25,7 +26,10 @@ export const uiPinSchema = z.union([
       .max(140)
       .regex(/^[\p{L}\p{N}-]+--[\p{L}\p{N}-]+$/u),
   }),
-]);
+]).refine(
+  (pin) => pin.path !== undefined || pin.anchorId !== undefined,
+  "A pin requires an element path or a stable anchor.",
+);
 export type UiPin = z.infer<typeof uiPinSchema>;
 
 export function uiPinHash(pin: UiPin) {

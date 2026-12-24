@@ -111,8 +111,20 @@ export function connectUiPins(surface: "site" | "storybook") {
   function restore() {
     if (!pin || !matchesContext(pin)) return;
     const container = root();
-    let element: Element | null = container;
-    for (const index of pin.path)
+    if (pin.anchorId) {
+      const anchors = Array.from(
+        container?.querySelectorAll(`[data-pokit-pin-anchor="${pin.anchorId}"]`) ?? [],
+      ).filter((element) => element.localName === pin?.tag && element.getClientRects().length);
+      if (anchors.length !== 1) {
+        clearMarker();
+        send("missing");
+        return;
+      }
+      showPin(anchors[0]);
+      return;
+    }
+    let element = container;
+    for (const index of pin.path ?? [])
       element = element?.children.item(index) ?? null;
     const { tag, label } = pin;
     const matches = (candidate: Element) =>
@@ -130,6 +142,10 @@ export function connectUiPins(surface: "site" | "storybook") {
       send("missing");
       return;
     }
+    showPin(element);
+  }
+
+  function showPin(element: Element) {
     target = element;
     element.scrollIntoView({ block: "center", inline: "nearest" });
     draw();

@@ -5,6 +5,7 @@ import {
 import { z } from "zod";
 import { site } from "@/config/site";
 import { catalog } from "@/design-system/catalog";
+import { archiveReviewSchema, openArchiveReview } from "@/lib/ai/archive-review";
 import designTokens from "../../../../../public/downloads/pokit-web.tokens.json";
 
 export const runtime = "nodejs";
@@ -40,10 +41,10 @@ const annotations = {
 
 function createServer() {
   const server = new McpServer(
-    { name: "pokit-web-design-system", version: "1.0.0" },
+    { name: "pokit-web-design-system", version: "1.1.0" },
     {
       instructions:
-        "Use these public POKIT Web tools to ground website design briefs. The results contain Korean component descriptions. Only the published POKIT Web design system is covered.",
+        "Use these tools for the public POKIT Web design system and archive search reviews. For a reproducible archive search review, provide both returned review links and the checks. Describe the checks as steps for the user, since the tool does not run them.",
     },
   );
 
@@ -102,6 +103,23 @@ function createServer() {
         guideUrl,
         downloadUrl: site.siteUrl + "/downloads/pokit-web.tokens.json",
       };
+      return {
+        structuredContent: result,
+        content: [{ type: "text", text: JSON.stringify(result) }],
+      };
+    },
+  );
+  server.registerTool(
+    "open_pokit_archive_review",
+    {
+      title: "Open a pinned POKIT archive search review",
+      description:
+        "Prepare a reproducible review of POKIT's Korean archive search. Returns two links that reopen the pinned search field, one on the live archive and one in its Storybook example, with the selected viewport, starting search state, and QA steps. Use for POKIT archive search, including keyboard focus, filter preservation, and special characters. The tool creates links without running the checks, saving feedback, or posting to Slack.",
+      inputSchema: archiveReviewSchema,
+      annotations,
+    },
+    async (args) => {
+      const result = openArchiveReview(args);
       return {
         structuredContent: result,
         content: [{ type: "text", text: JSON.stringify(result) }],
