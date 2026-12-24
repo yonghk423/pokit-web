@@ -46,7 +46,9 @@ export function ArticlesArchiveSearch({
       </label>
       <div className="flex max-w-xl gap-2">
         <input
+          key={trimmed ?? ""}
           id={searchId}
+          data-pokit-pin-anchor="archive-search-input"
           name="q"
           type="search"
           defaultValue={trimmed ?? ""}

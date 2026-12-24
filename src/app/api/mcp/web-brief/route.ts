@@ -5,6 +5,19 @@ import {
 import { z } from "zod";
 import { site } from "@/config/site";
 import { catalog } from "@/design-system/catalog";
+import {
+  colors,
+  colorNames,
+  designPath,
+  isSearchColor,
+  moduleCount,
+  searchContrast,
+  tokenImpact,
+} from "@/design-system/impact";
+import {
+  archiveReviewSchema,
+  openArchiveReview,
+} from "@/lib/ai/archive-review";
 import designTokens from "../../../../../public/downloads/pokit-web.tokens.json";
 
 export const runtime = "nodejs";
@@ -40,10 +53,10 @@ const annotations = {
 
 function createServer() {
   const server = new McpServer(
-    { name: "pokit-web-design-system", version: "1.0.0" },
+    { name: "pokit-web-design-system", version: "1.1.0" },
     {
       instructions:
-        "Use these public POKIT Web tools to ground website design briefs. The results contain Korean component descriptions. Only the published POKIT Web design system is covered.",
+        "Use these tools for the public POKIT Web design system and archive search reviews. For an archive review, lead with the comparison URL and include both pinned feedback links. The comparison runs in the browser when opened. Report the manual checks as steps to perform.",
     },
   );
 
@@ -102,6 +115,84 @@ function createServer() {
         guideUrl,
         downloadUrl: site.siteUrl + "/downloads/pokit-web.tokens.json",
       };
+      return {
+        structuredContent: result,
+        content: [{ type: "text", text: JSON.stringify(result) }],
+      };
+    },
+  );
+  server.registerTool(
+    "trace_pokit_color_impact",
+    {
+      title: "Trace a POKIT color through the design system",
+      description:
+        "Use before changing a POKIT Web color. Finds documented component modules that reference the color or import a consumer, with a shortest dependency path, source file, Storybook docs and QA check for each. Static analysis covers recognized classes, CSS variable references and imports in the indexed TSX files. Conditional variants may differ. For button-surface, brand, ink and muted, a proposed hex opens an isolated search preview. No production styles are changed.",
+      inputSchema: z.strictObject({
+        token: z
+          .enum(colorNames)
+          .describe("Published color name without the --color- prefix."),
+        proposedHex: z
+          .string()
+          .regex(/^#[a-fA-F0-9]{6}$/)
+          .optional()
+          .describe(
+            "Optional preview color for button-surface, brand, ink or muted, such as #A8DADC.",
+          ),
+      }),
+      annotations,
+    },
+    async ({ token, proposedHex }) => {
+      if (proposedHex && !isSearchColor(token)) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: "Only button-surface, brand, ink and muted have a search preview. Omit proposedHex to trace this token.",
+            },
+          ],
+        };
+      }
+      const affected = tokenImpact(token);
+      const directCount = affected.filter(
+        ({ path }) => path.length === 1,
+      ).length;
+      const result = {
+        token: "--color-" + token,
+        publishedHex: colors[token].$value.hex,
+        proposedHex: proposedHex?.toUpperCase(),
+        indexedModules: moduleCount,
+        directCount,
+        indirectCount: affected.length - directCount,
+        archiveTextContrast: searchContrast(
+          token,
+          proposedHex?.toUpperCase() ?? colors[token].$value.hex,
+        ),
+        designSystemUrl: site.siteUrl + designPath(token, proposedHex),
+        scope:
+          "Static references and imports in documented component modules. A match is a review candidate. Other stylesheets, dynamic classes and unindexed modules are outside this analysis.",
+        affected: affected.map(({ docs, ...entry }) => ({
+          ...entry,
+          storybookUrl: site.siteUrl + docs,
+        })),
+      };
+      return {
+        structuredContent: result,
+        content: [{ type: "text", text: JSON.stringify(result) }],
+      };
+    },
+  );
+  server.registerTool(
+    "open_pokit_archive_review",
+    {
+      title: "Open a pinned POKIT archive search review",
+      description:
+        "Prepare a side-by-side review of POKIT's Korean archive search for keyboard focus, filter preservation or special characters. The comparison URL opens two real previews and runs browser checks on both forms at the requested width. Returns the expected state, manual QA steps and two pinned feedback links. No checks run during this call. No feedback is saved or sent.",
+      inputSchema: archiveReviewSchema,
+      annotations,
+    },
+    async (args) => {
+      const result = openArchiveReview(args);
       return {
         structuredContent: result,
         content: [{ type: "text", text: JSON.stringify(result) }],

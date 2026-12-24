@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { PillLink } from "@/components/pill-button";
+import Link from "next/link";
 import { catalog } from "@/design-system/catalog";
 import { examples } from "@/design-system/examples";
 import { Foundations } from "@/design-system/foundations";
 import { cn, monoContainer } from "@/lib/cn";
+import { TokenFlow } from "./token-flow";
+import { colors, proposalFor, type Color } from "@/design-system/impact";
+import styles from "./token-flow.module.css";
 
 export const metadata: Metadata = {
   title: "POKIT 웹 디자인 시스템",
@@ -11,55 +14,66 @@ export const metadata: Metadata = {
   other: {},
 };
 
-export default function DesignSystemPage() {
+export default async function DesignSystemPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { token, hex } = await searchParams;
+  const initial =
+    typeof token === "string" && Object.hasOwn(colors, token)
+      ? (token as Color)
+      : "button-surface";
+  const proposal = proposalFor(initial, hex);
   return (
-    <main
-      lang="ko"
-      className={cn(monoContainer, "max-w-6xl space-y-12 py-10 sm:py-14")}
-    >
-      <header className="space-y-4">
-        <nav className="flex flex-wrap gap-3" aria-label="기획 도구">
-          <PillLink href="/ko/ai-infra">AI Infra</PillLink>
-          <PillLink
-            href="/storybook"
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Storybook 열기
-          </PillLink>
-          <PillLink href="/ko/ai-infra/marketplace">Codex 스킬 설치</PillLink>
+    <main lang="ko" className={cn(monoContainer, styles.page)}>
+      <header className={styles.header}>
+        <Link className={styles.logo} href="/ko">
+          POKIT
+        </Link>
+        <nav aria-label="디자인 도구">
+          <a href="#foundations">기본 스타일</a>
+          <a href="#components">컴포넌트</a>
+          <a href="/storybook" target="_blank" rel="noreferrer">
+            Storybook ↗
+          </a>
+          <Link href="/ko/ai-infra">UI 피드백 ↗</Link>
         </nav>
-        <h1 className="text-[clamp(1.5rem,4vw,2.4rem)] font-semibold tracking-tight">
-          POKIT 웹 디자인 시스템
-        </h1>
-        <p className="text-muted">
-          기획서에서 기존 요소를 재사용할 때 참고하는 웹 디자인 기준입니다.
-        </p>
-        <a
-          className="text-sm font-semibold underline underline-offset-4"
-          href="/downloads/pokit-web.tokens.json"
-          download
-        >
-          Figma용 디자인 토큰 다운로드
-        </a>
       </header>
+      <TokenFlow key={initial + hex} initial={initial} proposal={proposal} />
       <section
         className="space-y-5 border-t border-ink/15 pt-6"
         aria-labelledby="foundations"
       >
-        <h2 id="foundations" className="text-xl font-semibold">
-          기본 스타일
-        </h2>
+        <div className="flex flex-wrap justify-between gap-3">
+          <h2 id="foundations" className="text-xl font-semibold">
+            기본 스타일
+          </h2>
+          <a
+            className="text-sm underline underline-offset-4"
+            href="/downloads/pokit-web.tokens.json"
+            download
+          >
+            Figma용 디자인 토큰 다운로드 ↓
+          </a>
+        </div>
         <Foundations />
       </section>
       <section
         className="space-y-6 border-t border-ink/15 pt-6"
         aria-labelledby="components"
       >
-        <h2 id="components" className="text-xl font-semibold">
-          재사용 컴포넌트
-        </h2>
+        <div className="flex flex-wrap justify-between gap-3">
+          <h2 id="components" className="text-xl font-semibold">
+            재사용 컴포넌트
+          </h2>
+          <Link
+            className="text-sm underline underline-offset-4"
+            href="/ko/ai-infra/marketplace"
+          >
+            Codex 스킬 설치 ↗
+          </Link>
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
           {Object.entries(catalog).map(([name, [label, description]]) => {
             const Example = examples[name as keyof typeof examples];

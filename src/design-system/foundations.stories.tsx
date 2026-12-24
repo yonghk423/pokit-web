@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import tokens from "../../public/downloads/pokit-web.tokens.json";
 import { Foundations } from "./foundations";
+import { contrastRatio } from "./contrast";
 import s from "./handbook.module.css";
 
 type Color = keyof typeof tokens.color;
@@ -28,20 +29,10 @@ const roles: Record<Color, string> = {
   "button-hover": "공통 버튼 호버",
 };
 const names = Object.keys(tokens.color) as Color[];
-function luminance(name: Color) {
-  const [r, g, b] = tokens.color[name].$value.components.map((v) =>
-    v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
-  );
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
 function Contrast() {
   const [text, setText] = useState<Color>("ink");
   const [bg, setBg] = useState<Color>("paper");
-  const first = luminance(text),
-    second = luminance(bg);
-  const ratio =
-    (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+  const ratio = contrastRatio(tokens.color[text].$value.hex, tokens.color[bg].$value.hex);
   return (
     <section>
       <h2>글자와 배경 대비</h2>
