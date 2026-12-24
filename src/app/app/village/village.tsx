@@ -126,6 +126,10 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   const [notice, setNotice] = useState<Word>();
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const revision = useRef(0);
+  const refreshing = useRef(false);
+  const refreshAtTop = useRef(false);
   const reactions = useRef(new Map<string, Promise<void>>());
   const [pendingReactions, setPendingReactions] = useState<Set<string>>(() => new Set());
   const scroll = useRef(0);
@@ -148,6 +152,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   }
   async function perform(work: () => Promise<void>) {
     if (lock.current) return;
+    revision.current++;
     lock.current = true;
     setBusy(true);
     setNotice(undefined);
@@ -161,6 +166,8 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     }
   }
   async function list(next: typeof scope, append = false) {
+    if (append && !more) return;
+    if (!append) refreshAtTop.current = false;
     setFetching(append ? "append" : "replace");
     try {
       // A replacement list must include any reactions sent before the tab changed.
@@ -172,7 +179,12 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
         before:
           append && last ? { time: last.createdAt, id: last.id } : undefined,
       });
-      setPosts((old) => (append ? [...old, ...r.posts] : r.posts));
+      if (!append) visit.markFeedRead();
+      setPosts((old) => {
+        if (!append) return r.posts;
+        const seen = new Set(old.map(row => row.id));
+        return [...old, ...r.posts.filter(row => !seen.has(row.id))];
+      });
       setMore(r.hasMore);
       policy(r);
       setProfile(r.nickname ?? "");
@@ -289,6 +301,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     const id = action + ":" + note.id;
     const pending = reactions.current;
     if (lock.current || pending.has(id)) return;
+    revision.current++;
     if (notice === "failed" || notice === "limited") setNotice(undefined);
     const request = updateReaction(note, action).finally(() => {
       pending.delete(id);
@@ -382,10 +395,89 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     };
   }
 
+  // A retained WebView already owns the list and scroll position. Never
+  // persist reader data across visits or replace a page under the reader.
+  async function refresh() {
+    const idle = () => !lock.current && !reactions.current.size &&
+      !document.hidden && !document.querySelector("main[inert], textarea, input:focus, details[open], dialog[open]");
+    if (status !== "ready" || editor || preview || rename !== undefined ||
+        mode === "off" || refreshing.current || !idle() ||
+        visit.feedIsFresh()) return;
+    if (window.scrollY > 0) {
+      refreshAtTop.current = true;
+      return;
+    }
+    const start = revision.current;
+    refreshing.current = true;
+    try {
+      const result = await visit.run("list", { scope });
+      if (revision.current !== start || !idle()) return;
+      if (window.scrollY > 0) {
+        refreshAtTop.current = true;
+        return;
+      }
+      visit.markFeedRead();
+      setPosts(result.posts);
+      setMore(result.hasMore);
+      policy(result);
+      setProfile(result.nickname ?? "");
+    } catch (error) {
+      // A transient network failure should leave the retained feed usable.
+      if (revision.current === start && error instanceof Error &&
+          ["maintenance", "restricted", "expired"].includes(error.message)) {
+        if (error.message === "expired") {
+          setPosts([]);
+          setStatus("offline");
+        } else handleFailure(error);
+      }
+    } finally {
+      refreshing.current = false;
+    }
+  }
+  const onVisible = useEffectEvent(() => { if (!document.hidden) void refresh(); });
+  const onScroll = useEffectEvent(() => {
+    if (refreshAtTop.current && window.scrollY <= 0) {
+      refreshAtTop.current = false;
+      void refresh();
+    }
+  });
+  useEffect(() => {
+    const visible = () => onVisible();
+    const scroll = () => onScroll();
+    window.addEventListener("scroll", scroll, { passive: true });
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("scroll", scroll);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, []);
+
+  // Auto-load on approach, keeping the manual control for short feeds,
+  // keyboard users and retries. Never chain requests on initial layout.
+  const appendNext = useEffectEvent(() => {
+    if (more && !fetching && !lock.current && !refreshing.current && !preview && !editor && !notice && !document.hidden)
+      void perform(() => list(scope, true));
+  });
+  useEffect(() => {
+    const button = moreButton.current;
+    if (!button || !("IntersectionObserver" in window)) return;
+    let approached = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) approached = true;
+      else if (approached && window.scrollY > 0) {
+        approached = false;
+        appendNext();
+      }
+    }, { rootMargin: "0px 0px 180px" });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [more, fetching, scope, editor, status, mode]);
+
   const nativeEvent = useEffectEvent(
     (event: string, id: string, p: { selection?: Entry; month?: string }) => {
       if (event === "resume") {
         if (p.month) setMonth(p.month);
+        if (!p.selection) void refresh();
         if (p.selection && !locked && !nameLimited) {
           setPreview(null);
           if (!profile) queuedBook.current = p.selection;
@@ -411,6 +503,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
         if (lang) setLocale(initialLanguage(native, lang));
       },
       (result, lang, month) => {
+        visit.markFeedRead();
         policy(result);
         setScope("feed");
         setPosts(result.posts);
@@ -494,6 +587,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
           {languagePicker}
           {!locked && !nameLimited && (
             <button disabled={busy} onClick={() => {
+              revision.current++;
               setRename(profile);
               window.scrollTo(0, 0);
             }}>{t("rename")}</button>
@@ -752,7 +846,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                         key={tab}
                         disabled={busy}
                         aria-current={scope === tab ? "page" : undefined}
-                        onClick={() => perform(() => list(tab))}
+                        onClick={() => { if (tab !== scope || !refreshing.current) void perform(() => list(tab)); }}
                       >
                         {t(tab === "feed" ? "all" : tab)}
                       </button>
@@ -839,6 +933,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                 </div>
                 {more && !fetching && (
                   <button
+                    ref={moreButton}
                     disabled={busy}
                     onClick={() => perform(() => list(scope, true))}
                   >

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useEffect, useId, useRef } from "react";
 import art from "./village.webp";
 import styles from "./village-street.module.css";
 
@@ -19,10 +19,21 @@ function Bird() {
   );
 }
 
-export function VillageStreet() {
+export const VillageStreet = memo(function VillageStreet() {
   const id = useId();
+  const street = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const el = street.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      el.classList.toggle(styles.paused, !entry.isIntersecting);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return (
     <svg
+      ref={street}
       className={styles.street}
       viewBox="0 0 1200 400"
       aria-hidden="true"
@@ -65,4 +76,4 @@ export function VillageStreet() {
       </g>
     </svg>
   );
-}
+});

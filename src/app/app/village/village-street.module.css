@@ -86,3 +86,7 @@
     transform: rotate(-55deg);
   }
 }
+
+.street.paused * {
+  animation-play-state: paused;
+}

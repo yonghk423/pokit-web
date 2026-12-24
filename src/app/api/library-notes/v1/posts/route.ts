@@ -102,8 +102,14 @@ async function feed(req: NextRequest) {
     }
     const result = await run(action, data);
     if (!result) return fail(401);
+    // Only the anonymous first page has a bounded, shared cache key.
+    const cacheable = read && !req.nextUrl.search && Array.isArray(result.posts) &&
+      !result.error && !result.erased && !result.retryAfter && result.mode !== "off";
     const response = NextResponse.json(result, {
-      headers,
+      headers: cacheable ? {
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Vercel-CDN-Cache-Control": "public, s-maxage=30",
+      } : headers,
       status: result.error ? (codes[result.error] ?? 422) : 200,
     });
     if (result.retryAfter)

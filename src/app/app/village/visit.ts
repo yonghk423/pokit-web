@@ -59,6 +59,13 @@ function browserLocale() {
 const root = "/api/library-notes/v1";
 export class Visit {
   private doc = "";
+  private refreshAfter = 0;
+  markFeedRead() {
+    this.refreshAfter = Date.now() + 30_000;
+  }
+  feedIsFresh() {
+    return Date.now() < this.refreshAfter;
+  }
   private csrf = "";
   retryAfter = 0;
   private features = new Set<string>();
@@ -222,7 +229,8 @@ export class Visit {
         ? "?" + new URLSearchParams({ before: before.time, id: before.id })
         : "";
     const r = await fetch(root + "/posts" + query, {
-      cache: "no-store",
+      cache: this.app || query ? "no-store" : "default",
+      credentials: this.app ? "same-origin" : "omit",
       signal: AbortSignal.any([
         this.abort.signal,
         AbortSignal.timeout(action === "publish" ? 15000 : 8000),
