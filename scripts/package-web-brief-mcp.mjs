@@ -88,6 +88,7 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
     interface: {
       ...source.interface,
       displayName: "Web Brief for POKIT",
+      category: "Developer Tools",
       websiteURL: origin + "/ko/ai-infra/design-system",
       shortDescription: subtitle,
       longDescription:
@@ -140,9 +141,9 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
             ],
             negative: [
               negative(
-                "Unknown component",
-                "Find the POKIT Web customer database editor component.",
-                "No matching component is claimed. The assistant can suggest listing the catalog.",
+                "General contrast question",
+                "What is the contrast ratio for black text on a white background?",
+                "Answers 21:1 without using a POKIT tool. This question concerns no POKIT token or component.",
               ),
               negative(
                 "Slack submission request",
