@@ -37,30 +37,30 @@ const negative = (description, prompt, expected_behavior) => ({
 try {
   for (const folder of [".codex-plugin", "skills", "assets"])
     mkdirSync(join(stage, folder));
-  cpSync(join(root, "skills"), join(stage, "skills"), { recursive: true });
+  mkdirSync(join(stage, "skills/web-brief/agents"), { recursive: true });
   cpSync(join(root, "assets/pokit.png"), join(stage, "assets/pokit.png"));
   const skill = join(stage, "skills/web-brief/SKILL.md");
-  const skillText = readFileSync(skill, "utf8");
   writeFileSync(
     skill,
-    skillText.replace(
-      "Draft web feature briefs, screen flows, design system reuse decisions and acceptance checks grounded in a website. Use for 웹 기능 기획서, 디자인 시스템 기반 기획, QA 체크리스트 or POKIT AI Infra JSON export.",
-      "Open a pinned review of POKIT Web archive search in the live archive and Storybook. Use for POKIT search accessibility, filter behavior, search character handling, and related design briefs.",
-    ).replace(
-      "Write a product brief",
-      "For an archive search review, call open_pokit_archive_review with the requested CSS viewport width (390 if unspecified) and choose the matching preset: empty_query for search focus and initial state, filtered_search for filter and sort preservation, or special_characters for literal ampersand and plus handling. Present both returned links and the QA checks in the requester's language. Explain that the live archive and Storybook use different content. Report checks as steps to perform. Users can compose and confirm Slack feedback on the POKIT review page.\n\nIf the user requests a brief, write a product brief",
-    ).replace(
-      "2. Check relevant pages",
-      "2. For POKIT Web, call find_pokit_components for reuse evidence and get_pokit_design_tokens when exact tokens matter. Cite returned Storybook links. If a lookup fails, report the uncertainty and avoid inventing POKIT components or token values. For other websites, inspect their supplied material without treating the POKIT catalog as evidence. Check relevant pages",
-    ),
+    `---
+name: web-brief
+description: Trace proposed POKIT Web design token changes through published components, review contrast, and prepare a reproducible comparison of the Korean archive search in production and Storybook.
+---
+
+For a POKIT Web color change, use trace_pokit_color_impact. Use a published token name and only supply proposedHex for button-surface, brand, ink or muted. Present the design system link and identify direct and indirect consumers using the returned paths. Treat the paths as review candidates, including conditional variants. Give any returned text contrast results for the named pairs. A decorative dot has no text contrast score.
+
+For a POKIT archive review, use open_pokit_archive_review with the requested viewport in CSS pixels (390 by default). Use empty_query for focus, filtered_search for filter retention and special_characters for escaping. Lead with the comparison link and provide both pinned feedback links. Describe the browser checks as steps until someone opens the comparison. The archive uses published content and Storybook uses fixtures.
+
+Use find_pokit_components for catalog examples and get_pokit_design_tokens for exact published values. For a requested design brief, organize the evidence by token, component, implementation path, review step and open decision. Use the requester's language. Distinguish proposed values from production values. Users can review and confirm optional Slack feedback on POKIT.
+`,
   );
   writeFileSync(
     join(stage, "skills/web-brief/agents/openai.yaml"),
     [
       "interface:",
       '  display_name: "Web Brief for POKIT"',
-      '  short_description: "Open pinned reviews of POKIT archive search"',
-      '  default_prompt: "Open the POKIT archive search filter review at 390 px in the live site and Storybook."',
+      '  short_description: "Trace POKIT design token changes"',
+      '  default_prompt: "Trace POKIT button-surface through the design system and preview #A8DADC."',
       "",
     ].join("\n"),
   );
@@ -78,19 +78,22 @@ try {
     ...source,
     name: "web-brief-design-system",
     version,
+    homepage: origin + "/ko/ai-infra/design-system",
+    keywords: ["design-tokens", "storybook", "design-system", "accessibility"],
     description:
-      "Open pinned reviews of POKIT archive search in the live site and Storybook with matching viewports and search conditions.",
+      "Trace POKIT color tokens to component source files and Storybook examples, check contrast and compare proposed styles with the live archive.",
     mcpServers: "./.mcp.json",
     interface: {
       ...source.interface,
       displayName: "Web Brief for POKIT",
-      shortDescription: "Pinned POKIT archive search reviews",
+      websiteURL: origin + "/ko/ai-infra/design-system",
+      shortDescription: "Trace POKIT design token changes",
       longDescription:
-        "Reproduce POKIT archive search at a chosen screen width. Open the live archive and a Storybook fixture with matching starting conditions and a pin on the search field. Follow scenario-specific QA steps for keyboard focus, filter preservation, or special characters. Feedback is composed and confirmed on POKIT. Includes lookups for published components and design tokens.",
+        "Follow a color change through the POKIT Web design system. See which documented components use the token, inspect their dependency paths and check text contrast. Preview four search colors in Storybook alongside the live Korean archive. Compare measured styles, filters and layout, copy a QA report or review pinned feedback on POKIT.",
       privacyPolicyURL: website + "/privacy",
       termsOfServiceURL: website + "/terms",
       defaultPrompt: [
-        "Open the POKIT archive search filter review at 390 px in the live site and Storybook.",
+        "Trace POKIT button-surface through the design system and preview #A8DADC.",
         "Show me how to review the empty POKIT search field for keyboard focus at 320 px.",
         "Open the POKIT archive search review for ampersands and plus signs at 768 px.",
       ],
@@ -99,25 +102,26 @@ try {
       "com.openai": {
         review: {
           commerce: false,
+          demo_recording_url: origin + "/downloads/web-brief-1.1.0.mp4",
           test_cases: {
             positive: [
+              positive(
+                "Trace a button surface change to archive search",
+                "Which POKIT components could be affected if button-surface becomes #181A2E? Check the search button contrast and show the proposal.",
+                "trace_pokit_color_impact",
+                "Returns PillButton as a direct consumer and ArticlesArchiveSearch through PillButton. The proposed button text contrast is 1:1. Open the design system link, select the mint swatch, then open the comparison. The Storybook button changes while the live button keeps its published color.",
+              ),
+              positive(
+                "Trace a nested component chain",
+                "Show the dependency path for the POKIT brand color in RelatedArticles and link its Storybook documentation.",
+                "trace_pokit_color_impact",
+                "Returns the path ArticleDisplayTitle to ArticleCard to ArticleSectionCarousel to RelatedArticles as a possible usage path. Includes the documentation link.",
+              ),
               positive(
                 "Review filtered search on mobile",
                 "Open POKIT archive search at 390 px with a selected category and oldest-first sort. Give me the live and Storybook review links.",
                 "open_pokit_archive_review",
                 "Returns both links. Each opens a 390 px preview with a pin on the search field, 독서 in the field, Routine selected, and oldest-first sort. Lists the steps for submitting and clearing a query while preserving those filters.",
-              ),
-              positive(
-                "Review keyboard focus at a narrow width",
-                "Open a keyboard focus review of the empty POKIT search field at 320 px.",
-                "open_pokit_archive_review",
-                "Returns pinned live and Storybook links, an empty search field, and checks for a visible keyboard focus outline and an absent reset link.",
-              ),
-              positive(
-                "Review literal special characters",
-                "Give me a 768 px review of POKIT archive search for ampersands and plus signs.",
-                "open_pokit_archive_review",
-                "Both links recover the literal POKIT & 검색 + 2026 input. Lists checks for character preservation and the no-results recovery state if applicable.",
               ),
               positive(
                 "Look up colors",
@@ -153,7 +157,7 @@ try {
         },
         publication: {
           release_notes:
-            "Adds reproducible archive search reviews, opening the same starting state and viewport on the live POKIT site and in Storybook with a pinned search field and scenario-specific QA steps.",
+            "Adds source-based token impact analysis and text contrast checks. Review a proposed color in a live Storybook comparison, inspect measured differences, and reopen the same proposal from a feedback pin.",
         },
       },
     },

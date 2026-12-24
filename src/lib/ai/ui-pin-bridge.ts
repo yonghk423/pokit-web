@@ -23,7 +23,7 @@ export function connectUiPins(surface: "site" | "storybook") {
     try {
       return (
         frame !== window &&
-        /^\/(ko|en|ja|zh-TW)\/ai-infra\/?$/.test(frame.location.pathname)
+        /^\/(ko|en|ja|zh-TW)\/ai-infra(?:\/review)?\/?$/.test(frame.location.pathname)
       );
     } catch {
       return false;
@@ -108,9 +108,25 @@ export function connectUiPins(surface: "site" | "storybook") {
     document.documentElement.style.cursor = value ? "crosshair" : "";
   }
 
+  let resetPreview: (() => void) | undefined;
+
   function restore() {
     if (!pin || !matchesContext(pin)) return;
+    resetPreview?.();
+    resetPreview = undefined;
     const container = root();
+    if (
+      surface === "storybook" &&
+      "story" in pin &&
+      pin.story === "pokit-archive--browse" &&
+      pin.preview &&
+      container instanceof HTMLElement
+    ) {
+      const property = "--color-" + pin.preview.token;
+      const original = container.style.getPropertyValue(property);
+      container.style.setProperty(property, pin.preview.hex);
+      resetPreview = () => container.style.setProperty(property, original);
+    }
     if (pin.anchorId) {
       const anchors = Array.from(
         container?.querySelectorAll(`[data-pokit-pin-anchor="${pin.anchorId}"]`) ?? [],
@@ -190,6 +206,9 @@ export function connectUiPins(surface: "site" | "storybook") {
     if (state && state.length > 140) return send("unsupported");
     const next = uiPinSchema.safeParse({
       ...(surface === "site" ? { page: pageId } : { story: pageId }),
+      ...(pin && "story" in pin && pin.story === pageId && pin.preview
+        ? { preview: pin.preview }
+        : {}),
       path,
       tag: element.localName,
       label: labelFor(element),
@@ -253,6 +272,8 @@ export function connectUiPins(surface: "site" | "storybook") {
           restore();
         }
       } else if (event.data.type === "clear") {
+        resetPreview?.();
+        resetPreview = undefined;
         pin = null;
         setSelecting(false);
         clearMarker();
@@ -293,6 +314,8 @@ export function connectUiPins(surface: "site" | "storybook") {
   function ready() {
     const current = context();
     if (pin && !matchesContext(pin)) {
+      resetPreview?.();
+      resetPreview = undefined;
       pin = null;
       clearMarker();
     }
@@ -307,6 +330,7 @@ export function connectUiPins(surface: "site" | "storybook") {
   return {
     ready,
     dispose() {
+      resetPreview?.();
       listeners.abort();
       delete document.documentElement.dataset.pokitReview;
       setSelecting(false);

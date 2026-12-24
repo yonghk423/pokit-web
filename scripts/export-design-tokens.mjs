@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { designUsage } from "./lib/design-usage.mjs";
 
 const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
 const theme = css.match(/@theme(?:\s+static)?\s*\{([^}]+)\}/)?.[1];
@@ -31,10 +32,17 @@ for (const [, group, name, raw] of theme.matchAll(/--(color|breakpoint|font)-([\
 for (const [name, group] of Object.entries(groups)) {
   if (!Object.keys(group).length) throw new Error(`No tokens exported for ${name}`);
 }
-const destination = new URL("../public/downloads/pokit-web.tokens.json", import.meta.url);
-const payload = JSON.stringify(groups, null, 2) + "\n";
-if (process.argv.includes("--check")) {
-  if (await readFile(destination, "utf8") !== payload) throw new Error("Run npm run design:tokens to update the Figma token file.");
-} else {
-  await writeFile(destination, payload);
+const usage = await designUsage(groups.color, css);
+for (const [path, data] of [
+  ["../public/downloads/pokit-web.tokens.json", groups],
+  ["../src/design-system/token-usage.json", usage],
+]) {
+  const destination = new URL(path, import.meta.url);
+  const payload = JSON.stringify(data, null, 2) + "\n";
+  if (process.argv.includes("--check")) {
+    if (await readFile(destination, "utf8") !== payload)
+      throw new Error(`Run npm run design:tokens to update ${path}.`);
+  } else {
+    await writeFile(destination, payload);
+  }
 }

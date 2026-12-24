@@ -464,7 +464,7 @@ export function UiFeedback() {
               <div>
                 <p>{pin.label}</p>
                 <small>
-                  {"page" in pin ? pin.page : pin.story} · {pin.width}px
+                  {"page" in pin ? pin.page : pin.preview ? pin.preview.token + " " + pin.preview.hex : pin.story} · {pin.width}px
                 </small>
               </div>
               <Icon name="external" />

@@ -1,0 +1,154 @@
+{
+  "PillButton": {
+    "colors": [
+      "brand",
+      "button-hover",
+      "button-surface",
+      "ink"
+    ],
+    "imports": []
+  },
+  "ArticlesArchiveSearch": {
+    "colors": [
+      "ink",
+      "muted"
+    ],
+    "imports": [
+      "PillButton"
+    ]
+  },
+  "SiteHeaderNav": {
+    "colors": [
+      "ink",
+      "muted",
+      "paper"
+    ],
+    "imports": [
+      "LanguageSwitcher"
+    ]
+  },
+  "LanguageSwitcher": {
+    "colors": [
+      "ink",
+      "muted",
+      "paper"
+    ],
+    "imports": []
+  },
+  "ArticlesArchiveSections": {
+    "colors": [
+      "ink",
+      "muted"
+    ],
+    "imports": []
+  },
+  "ArticlePagination": {
+    "colors": [
+      "ink",
+      "muted"
+    ],
+    "imports": []
+  },
+  "SiteFooter": {
+    "colors": [],
+    "imports": []
+  },
+  "DisplayHeading": {
+    "colors": [
+      "ink"
+    ],
+    "imports": []
+  },
+  "SectionHeading": {
+    "colors": [
+      "button-hover",
+      "button-surface",
+      "green",
+      "indigo",
+      "ink"
+    ],
+    "imports": []
+  },
+  "ArticleDisplayTitle": {
+    "colors": [
+      "brand",
+      "ink",
+      "panel"
+    ],
+    "imports": []
+  },
+  "ArticleCard": {
+    "colors": [
+      "green",
+      "indigo",
+      "ink",
+      "muted"
+    ],
+    "imports": [
+      "ArticleDisplayTitle"
+    ]
+  },
+  "ArticleArchiveListItem": {
+    "colors": [
+      "green",
+      "ink",
+      "muted"
+    ],
+    "imports": [
+      "ArticleDisplayTitle"
+    ]
+  },
+  "ArticlesArchiveView": {
+    "colors": [
+      "ink"
+    ],
+    "imports": [
+      "ArticleArchiveListItem",
+      "ArticleCard"
+    ]
+  },
+  "ArticleSectionCarousel": {
+    "colors": [
+      "button-hover",
+      "ink"
+    ],
+    "imports": [
+      "ArticleCard"
+    ]
+  },
+  "RelatedArticles": {
+    "colors": [
+      "button-hover",
+      "button-surface",
+      "ink"
+    ],
+    "imports": [
+      "ArticleSectionCarousel"
+    ]
+  },
+  "WellnessNewsDigest": {
+    "colors": [
+      "green",
+      "indigo",
+      "ink",
+      "muted",
+      "wash"
+    ],
+    "imports": [
+      "SectionHeading"
+    ]
+  },
+  "ArticlePreviewSkeleton": {
+    "colors": [
+      "ink"
+    ],
+    "imports": []
+  },
+  "AppPromotion": {
+    "colors": [
+      "ink",
+      "muted"
+    ],
+    "imports": []
+  }
+}

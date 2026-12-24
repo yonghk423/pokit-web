@@ -1,6 +1,13 @@
 # Web Brief for POKIT 1.1.0
 
-POKIT 매거진 검색을 특정 화면 너비와 시작 조건에서 검토합니다. ChatGPT에서 시나리오를 요청하면 운영 화면과 Storybook 예시에서 검색창에 핀이 찍힌 링크 두 개를 받습니다. 검토자가 동일한 조건을 열어 재현할 수 있고, POKIT에서 의견을 작성하고 문서를 확인한 뒤 연결된 Slack 채널로 공유할 수 있습니다.
+## 디자인 시스템 변경 검토
+
+1. [디자인 시스템](https://www.pokitstory.com/ko/ai-infra/design-system?token=button-surface&hex=181A2E)에서 버튼 배경을 선택합니다. 공통 버튼을 거쳐 검색창까지 이어지는 참조 경로를 펼치면 Storybook과 구현 코드를 확인할 수 있습니다.
+2. 버튼과 글자가 같은 색이면 명암비가 1:1로 표시됩니다. 민트색을 선택한 뒤 운영 화면과 Storybook 비교를 엽니다. 변경안은 Storybook 예시에만 적용됩니다.
+3. 브라우저는 실제 계산된 색상과 너비, 검색어, 분류·정렬, 초기화 링크, 레이블 연결과 가로 넘침을 검사합니다. 한쪽 검색어를 바꿔 불일치가 표시되는지 확인합니다. 리포트에는 직접 입력한 검색어 대신 변경 여부를 담습니다.
+4. Storybook의 핀 피드백을 열면 제안 색상과 시작 조건이 복원됩니다. 직접 입력한 의견을 문서로 정리하고 확인하면 Slack에 공유할 수 있습니다.
+
+`trace_pokit_color_impact`는 문서화된 TSX 모듈에서 정적 색상 클래스와 CSS 변수, 공통 버튼 유틸리티 및 모듈 간 import를 추적합니다. 조건부 경로를 포함하고 동적 클래스와 별도 스타일시트는 분석 범위 밖입니다. `npm run design:tokens`가 색상과 의존 관계를 내보내고 CI가 `npm run design:check`로 일치 여부를 검사합니다.
 
 ## 검토 시나리오
 
@@ -16,7 +23,7 @@ POKIT 매거진 검색을 특정 화면 너비와 시작 조건에서 검토합�
 
 1. `npm run test:web-brief-mcp`와 `npm run test:workspace`를 실행합니다. `npm run build:catalog`와 Next.js 빌드로 검색창 핀이 포함된 Storybook과 웹을 함께 배포합니다.
 2. `POKIT_MCP_ORIGIN=https://www.pokitstory.com npm run test:web-brief-mcp`로 배포된 MCP 버전을 확인합니다. 브라우저에서 `POKIT_MCP_ORIGIN=https://www.pokitstory.com node scripts/test-web-brief-review.mjs`를 실행해 실제 링크와 재현 상태를 확인합니다.
-3. `npm run package:web-brief-mcp`로 `.pokit-releases/web-brief-design-system-1.1.0.zip`을 묶습니다. OpenAI 대시보드에서 기존 **Web Brief for POKIT**의 새 버전으로 올리고 **Scan Tools**에서 세 가지 도구를 확인합니다.
+3. `npm run package:web-brief-mcp`로 `.pokit-releases/web-brief-design-system-1.1.0.zip`을 묶습니다. OpenAI 대시보드에서 기존 **Web Brief for POKIT**의 새 버전으로 올리고 **Scan Tools**에서 네 가지 도구를 확인합니다.
 4. ChatGPT에서 표의 세 요청을 실행해 반환된 링크를 직접 엽니다. 검토 결과와 화면을 녹화하는 경우 계정 정보가 없는 예시 세션을 사용합니다. 패키지의 긍정 5건과 부정 3건을 확인하고 심사를 요청합니다.
 
 [OpenAI 플러그인 가이드라인](https://developers.openai.com/plugins/plugin-guidelines) · [플러그인 제출 안내](https://developers.openai.com/plugins/deploy/submission)

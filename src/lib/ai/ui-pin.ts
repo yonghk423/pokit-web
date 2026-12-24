@@ -20,6 +20,10 @@ export const uiPinSchema = z.union([
   }),
   z.strictObject({
     ...anchor,
+    preview: z.strictObject({
+      token: z.enum(["button-surface", "brand", "ink", "muted"]),
+      hex: z.string().regex(/^#[0-9A-F]{6}$/),
+    }).optional(),
     story: z
       .string()
       .min(3)
@@ -66,6 +70,7 @@ export function describePin(pin: UiPin) {
     pin.label +
     " · " +
     ("page" in pin ? pin.page + " · " : "") +
+    ("story" in pin && pin.preview ? pin.preview.token + " " + pin.preview.hex + " · " : "") +
     pin.width +
     "px"
   );

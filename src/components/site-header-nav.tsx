@@ -150,11 +150,11 @@ export function SiteHeaderNav({
               <SupportEmailLink className="hidden rounded-full px-3 py-1.5 font-sans text-[0.78rem] font-medium text-muted no-underline hover:text-ink md:inline-flex">
                 {contact}
               </SupportEmailLink>
-              <LanguageSwitcher locale={locale} labels={languageLabels} className="max-archive:hidden" />
+              <LanguageSwitcher locale={locale} labels={languageLabels} className="max-nav:hidden" />
             </div>
           )}
           <LanguageSwitcher locale={locale} labels={languageLabels} dropdown
-            className={libraryActive ? "archive:hidden [[data-pokit-app='1']_&]:block" : "archive:hidden"} />
+            className={libraryActive ? "nav:hidden [[data-pokit-app='1']_&]:block" : "nav:hidden"} />
         </div>
       </div>
     </header>
