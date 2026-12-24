@@ -17,6 +17,8 @@ const source = JSON.parse(
 const website = source.homepage;
 const origin = new URL(website).origin;
 const version = "1.1.0";
+const subtitle = "Trace POKIT token changes";
+if (subtitle.length > 30) throw new Error("Plugin subtitle exceeds 30 characters.");
 const output = resolve(
   ".pokit-releases/web-brief-design-system-" + version + ".zip",
 );
@@ -59,7 +61,7 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
     [
       "interface:",
       '  display_name: "Web Brief for POKIT"',
-      '  short_description: "Trace POKIT design token changes"',
+      "  short_description: " + JSON.stringify(subtitle),
       '  default_prompt: "Trace POKIT button-surface through the design system and preview #A8DADC."',
       "",
     ].join("\n"),
@@ -87,7 +89,7 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
       ...source.interface,
       displayName: "Web Brief for POKIT",
       websiteURL: origin + "/ko/ai-infra/design-system",
-      shortDescription: "Trace POKIT design token changes",
+      shortDescription: subtitle,
       longDescription:
         "Follow a color change through the POKIT Web design system. See which documented components use the token, inspect their dependency paths and check text contrast. Preview four search colors in Storybook alongside the live Korean archive. Compare measured styles, filters and layout, copy a QA report or review pinned feedback on POKIT.",
       privacyPolicyURL: website + "/privacy",
