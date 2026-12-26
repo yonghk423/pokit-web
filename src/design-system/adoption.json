@@ -9,6 +9,7 @@
     "ArticlesArchiveSearch": 2,
     "ArticlesArchiveSections": 1,
     "ArticlesArchiveView": 1,
+    "BookLoading": 7,
     "DisplayHeading": 3,
     "LanguageSwitcher": 3,
     "PillButton": 49,
@@ -19,8 +20,8 @@
     "SiteHeaderNav": 1,
     "WellnessNewsDigest": 2
   },
-  "files": 48,
-  "instances": 110,
+  "files": 49,
+  "instances": 117,
   "controls": 68,
   "duplicates": 23,
   "colors": 378,

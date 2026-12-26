@@ -65,7 +65,13 @@ try {
     await scene.locator(".compact-interior").waitFor();
     for (const reducedMotion of ["no-preference", "reduce"]) {
       await page.emulateMedia({ reducedMotion });
-      assert.equal(await scene.getAttribute("data-paused"), "true");
+      const paused = reducedMotion === "reduce";
+      await page.locator(`.compact-scene[data-paused="${paused}"]`).waitFor();
+      const running = await scene.evaluate(node => node.getAnimations({ subtree: true })
+        .filter(animation => animation.playState === "running")
+        .map(animation => animation.animationName));
+      if (paused) assert.deepEqual(running, []);
+      else for (const name of ["ink-steam", "cafe-sway", "cafe-tail"]) assert(running.includes(name), name);
       assert.equal(await scene.locator(".room-print").count(), 2);
     }
     assert.deepEqual(await menu.locator("option").allTextContents(), [

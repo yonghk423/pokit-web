@@ -138,6 +138,14 @@
       "SectionHeading"
     ]
   },
+  "BookLoading": {
+    "colors": [
+      "village-apricot",
+      "village-ink",
+      "village-paper"
+    ],
+    "imports": []
+  },
   "ArticlePreviewSkeleton": {
     "colors": [
       "ink"

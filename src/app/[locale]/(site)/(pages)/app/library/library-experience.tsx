@@ -1,4 +1,5 @@
 "use client";
+import { BookLoading } from "@/components/daylight-book";
 
 import {
   createContext,
@@ -872,8 +873,8 @@ function LibraryContent({
               </div>
 
               {loading && !books.length ? (
-                <div role="status">
-                  <span className="sr-only">{t("책을 불러오고 있어요…")}</span>
+                <div className="relative">
+                  <BookLoading className="absolute inset-x-0 top-12 z-10 mx-auto w-fit rounded-xl bg-paper px-4 pb-2" label={t("책을 불러오고 있어요…")} />
                   <ResultsSkeleton />
                 </div>
               ) : failed && !books.length ? (
@@ -925,7 +926,7 @@ function LibraryContent({
                   >
                     ←
                   </button>
-                  {loading && <span role="status" className="absolute bottom-full mb-1 bg-paper px-2 text-sm">{t("책을 불러오고 있어요…")}</span>}
+                  {loading && <BookLoading className="absolute bottom-full mb-1 bg-paper px-2" label={t("책을 불러오고 있어요…")} />}
                   {Array.from({ length: Math.min(5, totalPages - firstPage + 1) }, (_, i) => firstPage + i).map(n => (
                     <button key={n} type="button" disabled={loading || n === shownPage} aria-current={n === shownPage ? "page" : undefined}
                       className="library-page-number"

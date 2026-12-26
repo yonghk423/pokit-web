@@ -55,8 +55,12 @@ try {
   await page.goto(base + "/app/village", {waitUntil:"domcontentloaded"});
   const cards = page.locator("article");
   await cards.nth(11).waitFor();
+  const tailState = () => page.locator(".cafe-tail").evaluate(node => getComputedStyle(node).animationPlayState);
+  assert.equal(await tailState(), "running");
   await page.evaluate(() => { window.emit("resume"); window.scrollTo(0, 420); });
   await page.waitForFunction(() => scrollY > 0);
+  await page.locator('.compact-scene[data-paused="true"]').waitFor({ state: "attached" });
+  assert.equal(await tailState(), "paused");
   assert.equal(lists, 0);
   await page.evaluate(() => { window.offset += 31000; window.emit("resume"); });
   assert.equal(await page.evaluate(() => scrollY), 420);
@@ -66,6 +70,8 @@ try {
   assert.equal(pages, 1);
   assert.equal(await cards.count(), 13);
   await page.evaluate(() => window.scrollTo(0,0));
+  await page.locator('.compact-scene[data-paused="false"]').waitFor();
+  assert.equal(await tailState(), "running");
   await page.waitForRequest(r => r.url().endsWith("/posts") && r.postDataJSON().action==="list", {timeout:3000}).catch(()=>assert.equal(lists,1));
   await page.evaluate(() => { window.emit("resume"); window.emit("resume"); });
   const heart = cards.first().locator("button[aria-pressed]").first();

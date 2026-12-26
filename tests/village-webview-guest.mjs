@@ -124,6 +124,7 @@ try {
     assert.equal(await page.locator("main .library-search-slip, main .library-chart-sheet").count(), 0);
     await checkPaper();
     const openingBounds = await opening.boundingBox();
+    assert.equal(await page.locator(".compact-scene").getAttribute("data-paused"), "true");
     await page.evaluate(() => window.connectGuest());
     await page.waitForFunction(() =>
       window.events.some((e) => ["failed", "connected"].includes(e)),
@@ -155,7 +156,14 @@ try {
     const room = (name) => page.getByRole("button", { name, exact: true });
     const theme = scene.locator(".sky-controls > button");
     assert.equal(await theme.count(), 1);
-    assert.equal(await scene.getAttribute("data-paused"), "true");
+    const tail = scene.locator(".cafe-tail");
+    await page.locator('.compact-scene[data-paused="false"]').waitFor();
+    assert.equal(await tail.evaluate(node => getComputedStyle(node).animationName), "cafe-tail");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator('.compact-scene[data-paused="true"]').waitFor();
+    assert.equal(await tail.evaluate(node => getComputedStyle(node).animationName), "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.locator('.compact-scene[data-paused="false"]').waitFor();
     for (const label of ["밤으로 전환", "낮으로 전환"]) {
       assert.equal(await theme.getAttribute("aria-label"), label);
       await theme.click();

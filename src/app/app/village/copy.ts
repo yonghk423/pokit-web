@@ -19,6 +19,7 @@ const words = {
   enterVillage: ["확인", "OK", "確認", "確認"],
 
   language: ["언어 변경", "Change language", "言語を変更", "切換語言"],
+  loadingReviews: ["리뷰를 불러오는 중", "Loading reviews", "感想を読み込み中", "正在載入書評"],
   loading: ["추천을 불러오는 중", "Loading picks", "おすすめを読み込み中", "正在載入推薦"],
   menu: ["더보기", "More options", "その他", "更多選項"],
   hidden: ["숨긴 글", "Hidden", "非表示", "已隱藏"],

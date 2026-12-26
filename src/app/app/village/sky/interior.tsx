@@ -6,17 +6,43 @@ const ink = "currentColor";
 const paper = "var(--sky-paper)";
 const honey = "var(--sky-honey)";
 
-function WindowSeat({ id }: { id: string }) {
+// Each print owns its gradient so the glass also works in separate WebKit SVG layers.
+function CafeSky({ id }: { id: string }) {
+  return (
+    <defs>
+      <linearGradient id={id + "-sky"} x2="0" y2="1">
+        <stop stopColor="var(--cafe-zenith)" />
+        <stop offset=".52" stopColor="var(--cafe-sky)" />
+        <stop offset=".84" stopColor="var(--cafe-horizon)" />
+        <stop offset="1" stopColor="var(--sky-paper)" />
+      </linearGradient>
+    </defs>
+  );
+}
+
+function WindowSeat({ id, cafe = false }: { id: string; cafe?: boolean }) {
   return (
     <>
+      {cafe && <CafeSky id={id} />}
       <path d="M37 411V208a154 154 0 0 1 308 0v203Z" fill={paper} strokeWidth="4" />
-      <path d="M46 397V208a145 145 0 0 1 290 0v189Z" />
+      <path d="M46 397V208a145 145 0 0 1 290 0v189Z" fill={cafe ? `url(#${id}-sky)` : "none"} />
+      {cafe && (
+        <g stroke="none">
+          <circle cx="231" cy="252" r="56" fill={`url(#${id}-glow)`} opacity=".62" />
+          <circle cx="231" cy="252" r="22" fill="var(--cafe-sun)" />
+          <path className="cafe-clouds" fill="var(--color-village-paper)"
+            d="M87 180q6-11 19-9c8-22 37-20 44-3q19-3 25 11c-36 2-60 4-88 1ZM168 222q6-6 15-5c9-15 33-14 38-2q15-2 22 6c-22 3-56 4-75 1Z" />
+          <path fill="var(--cafe-roof)" d="M84 296l33 -24 32 24Z" />
+          <path fill="var(--cafe-sage)" d="M195 298l21 -13 21 13v53h-42Z" />
+          <path fill="var(--cafe-wood)" d="M277 300h48v-22h10v72h-58Z" />
+        </g>
+      )}
       <path
         d="M49 201H334M191 57V397M112 80L191 201 271 80M51 141L191 201 331 141M48 208H335M117 209V397M265 209V397"
         strokeWidth="3"
       />
       <g strokeWidth="1.15">
-        <circle cx="231" cy="256" r="21" fill={honey} stroke="none" opacity=".7" />
+        {!cafe && <circle cx="231" cy="256" r="21" fill={honey} stroke="none" opacity=".7" />}
         <path d="M47 346H85V296H111M84 296l33 -24 32 24v82m0 -52h46v-28l21 -13 21 13v53h40v-51h48v-22h10M58 334l42 -42M58 307l17 -17M286 272l39 -39M289 286l20 -20M158 245l12 -12M130 254l28 -28" />
         <path d="M304 389v-29m3 -6v-30m9 4v12m-180 0v-22m-7 9v-9m80 45v-52m15 0v12M60 356h18m-22 7h11" />
         <path
@@ -126,7 +152,7 @@ function BookCounter({ id }: { id: string }) {
 function Readers({ id }: { id: string }) {
   return (
     <>
-      <WindowSeat id={id} />
+      <WindowSeat id={id} cafe />
       <path d="M28 461H381L454 481H78Z" fill={`url(#${id}-dots)`} stroke="none" />
       <g transform="translate(221 472) scale(1.96)">
         <CafeReaders />
@@ -142,7 +168,9 @@ function EspressoBar({ id }: { id: string }) {
       <path d="M103 81h417v18H126Z" stroke="none" fill={`url(#${id}-dots)`} />
       {[148, 418].map((x) => (
         <g key={x} transform={`translate(${x} 79) scale(2.15)`}>
-          <Pendant x={0} y={0} />
+          <g className="cafe-pendant">
+            <Pendant x={0} y={0} plate={id} />
+          </g>
         </g>
       ))}
       <g textAnchor="middle" fontFamily="Georgia,serif" stroke="none" fill={ink}>
@@ -158,7 +186,7 @@ function EspressoBar({ id }: { id: string }) {
         <path d="M-29 -10Q-26 -34 -2 -26Q24 -25 12 5L6 17 -8 9 -9 -2 -14 2 -18 -12Z" fill={ink} />
         <path d="M-34 0h18M-32 0q0 9 7 6l2 -6" fill="none" strokeWidth="1.55" />
         <path d="M-10 23Q-35 21 -43 48L-49 91H38L31 46Q30 28 6 23L-4 38Z" />
-        <path d="M-22 25 -15 48H9L14 25 18 29 16 87H-35L-28 52 -28 28Z" fill={ink} />
+        <path d="M-22 25 -15 48H9L14 25 18 29 16 87H-35L-28 52 -28 28Z" fill="var(--cafe-apron)" />
         <path d="M12 49L5 71 -29 56 -33 66Q9 98 20 82L32 54" />
         <path
           className="sky-steam"
@@ -168,7 +196,7 @@ function EspressoBar({ id }: { id: string }) {
         />
       </g>
       <g fill={paper}>
-        <path d="M361 303V211H490V303ZM358 210H493V218H358Z" strokeWidth="3" />
+        <path d="M361 303V211H490V303ZM358 210H493V218H358Z" fill="var(--cafe-rose)" strokeWidth="3" />
         {[373, 406, 439].map((x) => (
           <path
             key={x}
@@ -177,13 +205,15 @@ function EspressoBar({ id }: { id: string }) {
           />
         ))}
         <path d="M365 223H486V249H365Z" fill={`url(#${id}-shade)`} />
-        <path d="M65 309H520V450H65ZM52 302H520V316H52ZM58 451H520V461H58Z" strokeWidth="3" />
+        <path d="M65 309H520V450H65Z" fill="var(--cafe-sage)" strokeWidth="3" />
+        <path d="M52 302H520V316H52ZM58 451H520V461H58Z" fill="var(--cafe-wood)" strokeWidth="3" />
         <path d="M66 317H520V338H66Z" fill={`url(#${id}-dots)`} stroke="none" />
-        <path d="M79 329H250V438H79ZM263 329H434V438H263ZM449 329H519V438H449Z" />
+        <path d="M79 329H250V438H79ZM263 329H434V438H263ZM449 329H519V438H449Z" fill="var(--cafe-panel)" />
         <path d="M88 301V223H239V301ZM80 225H246V218H80ZM89 264H240" strokeWidth="3" />
         {[0, 1, 2, 3].map((i) => (
           <g key={i} transform={`translate(${96 + i * 35} 0)`}>
-            <path d="M0 260q13 -35 28 0ZM0 295l7 -15h16l6 15Z" fill={i === 2 ? honey : paper} />
+            <path d="M0 260q13 -35 28 0Z" fill={i % 2 ? "var(--cafe-wood)" : "var(--color-village-apricot)"} />
+            <path d="M0 295l7 -15h16l6 15Z" fill={i % 2 ? "var(--cafe-rose)" : "var(--cafe-sage)"} />
             <path d="M10 248L7 254m11 -6 4 5M9 285h11" strokeWidth="1.3" />
           </g>
         ))}
@@ -220,6 +250,7 @@ export const CafeAlcove = memo(function CafeAlcove() {
       aria-hidden="true"
     >
       <Plates id={id} />
+      <CafeSky id={id} />
       {/* Rafters, plaster corner and floorboards. */}
       <g strokeWidth="1.8">
         <path d="M0 462H753M23 480H99M192 488H294M41 498H65M478 488H565M598 497H701M124 462l-42 32m229 -32 -30 30m129 -29 22 28" />
@@ -233,22 +264,33 @@ export const CafeAlcove = memo(function CafeAlcove() {
         {[0, 146].map((x, i) => (
           <g key={x} transform={`translate(${x} ${i * 24}) scale(${i ? ".86 .83" : "1 1"})`}>
             <path d="M0 354V181a63 68 0 0 1 126 0v156Z" strokeWidth="3.5" />
-            <path d="M7 347V181a56 61 0 0 1 112 0v151ZM6 181h114v7H6ZM6 203h114v6H6Z" />
+            <path d="M7 347V181a56 61 0 0 1 112 0v151Z" fill={`url(#${id}-sky)`} />
+            <path d="M6 181h114v7H6ZM6 203h114v6H6Z" />
             <path d="M24 140l39 41 39 -41M63 120v61M35 181a28 26 0 0 1 56 0Z" />
+            <path d="M9 297l23 -16 19 12ZM70 279l17 -11 27 14Z" fill="var(--cafe-roof)" stroke="none" />
             <path d="M16 257l35 -35m-20 33 13 -13m43 32 19 -19M9 330v-33l23 -16 19 12v22h19v-36l17 -11 27 14v34" strokeWidth="1.6" fill="none" />
             <path d="M17 303h6m6 -7v10m64 -23v17m9 -13v13" strokeWidth="1.5" />
           </g>
         ))}
-        <circle cx="77" cy="249" r="18" fill="var(--color-village-apricot)" stroke="none" opacity=".68" />
+        <path className="cafe-birds" d="M43 250q10 -5 16 4 3 -10 14 -11m-2 -12q7 -3 11 4 3 -8 11 -9" strokeWidth="3" fill="none" />
+        <g className="cafe-stars" fill="var(--cafe-sun)" stroke="none">
+          <path d="M72 223q0 17 12 17 -12 0 -12 17 0 -17 -12 -17 12 0 12 -17" />
+          <circle cx="94" cy="220" r="3.5" />
+          <circle cx="48" cy="263" r="3" />
+        </g>
+        <use className="sky-glint" href="#room-alcove-star" x="204" y="224" />
       </g>
-      <path d="M12 350l308 -43 14 7 -312 48Z" fill={paper} />
+      <path d="M12 350l308 -43 14 7 -312 48Z" fill="var(--cafe-wood)" />
       <path d="M22 361v6l312 -47v-6M40 365v29l22 -32m153 -24v20l19 -23" />
       <path d="M42 371l278 -42v-8l-281 43Z" fill={dots} stroke="none" />
       <use href="#room-alcove-pot" transform="translate(69 304) scale(1.57)" />
       <g fill={paper}>
-        <path d="M148 306h65v13h-65zM145 320h61v8h-61z" transform="rotate(-8 177 314)" />
-        <path d="M240 293h25q0 21 -12 21t-13 -21Zm25 3q18 -4 6 10l-8 1M232 314h40" />
-        <path d="M246 286q-8 -6 -2 -13m10 10q5 -6 0 -13" strokeWidth="1.6" />
+        <path d="M148 306h65v13h-65zM145 320h61v8h-61z" transform="rotate(-8 177 314)" fill="var(--cafe-rose)" />
+        <path d="M240 293h25q0 21 -12 21t-13 -21Zm25 3q18 -4 6 10l-8 1M232 314h40" fill="var(--cafe-sage)" />
+        <g fill="none" strokeWidth="2.6">
+          <path className="sky-steam" d="M246 286q-10 -10 -2 -21t-1 -16" />
+          <path className="sky-steam" d="M258 284q-6 -6 0 -15t1 -11" />
+        </g>
       </g>
       {[[112, 375, 1], [224, 356, .87]].map(([x, y, size]) => (
         <g key={x} transform={`translate(${x} ${y}) scale(${size})`} strokeWidth="3.2">
@@ -261,15 +303,18 @@ export const CafeAlcove = memo(function CafeAlcove() {
 
       {/* Enamel shades on long cords, with a warm wash beneath each shade. */}
       {[[189, 52, 194, .75], [386, 28, 146, 1]].map(([x, top, y, size]) => (
-        <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
-          <path d={`M0 ${(top - y) / size}V-57`} strokeWidth="3.2" />
-          <path d="M-10 -39l4 -24H6l5 24" fill={paper} />
-          <path d="M-43 1Q-4 -86 43 1Q0 24 -43 1Z" fill={paper} strokeWidth="3.6" />
-          <ellipse cy="2" rx="43" ry="11" fill={paper} />
-          <path d="M-9 -8Q0 7 9 -8" />
-          <path className="sky-wash" fill="var(--color-village-apricot)" opacity=".78"
-            d="M-34 5Q-30 -10 3 -8T39 5Q33 17 -2 17T-34 5Z" />
-          <path d="M-27 17l-7 10M0 22v11M27 17l7 10" strokeWidth="2" />
+        <g key={x} transform={`translate(${x} ${top})`}>
+          <g className="cafe-pendant">
+            <path d={`M0 0V${y - top - 57 * size}`} strokeWidth="3" />
+            <g transform={`translate(0 ${y - top}) scale(${size})`}>
+              <ellipse className="shop-halo" cy="36" rx="96" ry="116" fill="url(#room-alcove-glow)" stroke="none" />
+              <path d="M-10 -39l4 -24H6l5 24" fill={paper} />
+              <path d="M-43 1Q-4 -86 43 1Q0 24 -43 1Z" fill="var(--cafe-roof)" strokeWidth="3.6" />
+              <ellipse cy="2" rx="43" ry="11" fill="var(--cafe-sun)" />
+              <path d="M-9 -8Q0 7 9 -8" fill="var(--color-village-paper)" />
+              <path d="M-27 17l-7 10M0 22v11M27 17l7 10" strokeWidth="2" />
+            </g>
+          </g>
         </g>
       ))}
       <g transform="translate(457 165) skewY(-6)" strokeWidth="2">
@@ -286,17 +331,17 @@ export const CafeAlcove = memo(function CafeAlcove() {
 
       {/* Bent counter, recessed panels, and a few books for the next reader. */}
       <path d="M263 413l408 47 79 25H603l-348 -55Z" fill={dots} stroke="none" />
-      <path d="M277 322l33 -12 416 27v133l-416 -45 -33 -14Z" fill={paper} strokeWidth="3.4" />
-      <path d="M274 406l38 13 414 43v12l-418 -46 -41 -15Z" fill={paper} />
+      <path d="M277 322l33 -12 416 27v133l-416 -45 -33 -14Z" fill="var(--cafe-sage)" strokeWidth="3.4" />
+      <path d="M274 406l38 13 414 43v12l-418 -46 -41 -15Z" fill="var(--cafe-wood)" />
       <path d="M288 330v79m27 -71v80m11 -76v77m387 -47v87" />
       <path d="M283 329l31 18 410 32v-15l-408 -30 -33 -13Z" fill={shade} stroke="none" />
       {[0, 1, 2, 3].map((i) => (
         <g key={i} transform={`translate(${333 + i * 95} ${345 + i * 7})`}>
-          <path d={`M0 0l84 6v${66 + i * 3}l-84 -9Z`} />
+          <path d={`M0 0l84 6v${66 + i * 3}l-84 -9Z`} fill="var(--cafe-panel)" />
           <path d="M10 12v17" strokeWidth="4" />
         </g>
       ))}
-      <path d="M266 321l31 -14 437 27v18l-420 -29 -48 6ZM266 321l48 10 420 24v10l-420 -27 -48 -9Z" fill={paper} strokeWidth="3.2" />
+      <path d="M266 321l31 -14 437 27v18l-420 -29 -48 6ZM266 321l48 10 420 24v10l-420 -27 -48 -9Z" fill="var(--cafe-wood)" strokeWidth="3.2" />
       <g transform="translate(313 273) skewX(-21)">
         <path d="M0 0h97v49H0Z" fill={paper} />
         <g transform="translate(6 45) scale(2.2 2.6)">
@@ -304,24 +349,35 @@ export const CafeAlcove = memo(function CafeAlcove() {
         </g>
       </g>
       <path d="M411 275l24 47h-42l18 -47 -2 0" fill={paper} />
-      <path d="M445 313h46v14h-46ZM442 300h53v12h-53Z" fill={paper} />
+      <path d="M445 313h46v14h-46Z" fill="var(--cafe-rose)" />
+      <path d="M442 300h53v12h-53Z" fill="var(--color-tertiary-light)" />
       <path d="M448 304h40m-35 14h32" strokeWidth="1.6" />
 
       {/* A cat dozing among the café books. */}
       <g transform="translate(78 -42) rotate(3 507 369)" strokeWidth="3">
-        <path d="M448 367q17 -59 82 -46 35 5 36 39 29 -5 21 33 -8 31 7 32 10 6 -1 13 -31 2 -22 -50 4 -19 -14 -13H451Z" fill={paper} />
-        <path d="M441 369l-1 -38 18 13q10 -4 20 0l18 -13 -3 34q-2 12 -22 12h-28q-15 0 -2 -8Z" fill={paper} />
-        <g className="sky-wash" fill="var(--color-village-apricot)">
-          <path opacity=".66" d="M439 331l19 12 29 -12q14 -25 52 -11t29 40q-29 -6 -39 9 -25 -23 -44 -4 -18 -22Z" />
-          <path opacity=".8" d="M569 367q29 -13 13 42t-8 -7q7 -34 -5 -35" />
+        <g className="cafe-tail">
+          <path d="M551 362Q599 348 587 393q-8 31 7 32 10 6 -1 13 -31 2 -22 -50 4 -19 -18 -13Z" fill={paper} />
+          <path className="sky-wash" fill="var(--color-village-apricot)" opacity=".82" d="M557 362q42 -12 27 48l-15 -4q10 -37 -13 -33Z" />
+          <path d="M572 391l12 3m-14 11 12 1" />
         </g>
-        <path d="M449 359q5 5 10 0m14 0q5 5 10 0m-19 6h5l-3 3ZM510 321l3 13m14 -12 -3 13m19 -9 -6 11m35 54 12 3m-14 11 12 1" />
+        <g className="cafe-sleeper">
+          <path d="M448 367q17 -59 82 -46 35 5 36 39l-8 15H451Z" fill={paper} />
+          <path className="sky-wash" fill="var(--color-village-apricot)" opacity=".78"
+            d="M477 339q26 -34 62 -19t29 40q-29 -6 -39 9 -25 -23 -44 -4Z" />
+          <path d="M510 321l3 13m14 -12 -3 13m19 -9 -6 11" />
+        </g>
+        <path d="M441 369l-1 -38 18 13q10 -4 20 0l18 -13 -3 34q-2 12 -22 12h-28q-15 0 -2 -8Z" fill={paper} />
+        <path className="sky-wash" fill="var(--color-village-apricot)" opacity=".72" d="M439 331l19 12 29 -12 9 2 -6 24q-17 -10 -26 6l-25 -13Z" />
+        <path d="M449 359q5 5 10 0m14 0q5 5 10 0m-19 6h5l-3 3Z" />
       </g>
-      <path d="M698 341q-11 -13 -3 -25l3 -12h13l2 11q8 11 -2 26Z" fill={paper} />
-      <path d="M703 320q-2 -30 -15 -43m17 36q0 -32 15 -43m-16 26v-35" strokeWidth="2" />
-      {[[686, 276], [720, 271], [704, 260]].map(([cx, cy]) => (
-        <circle key={cx} cx={cx} cy={cy} r="7" fill="var(--color-village-leaf)" />
-      ))}
+      <g className="cafe-bouquet">
+        <path d="M703 320q-2 -30 -15 -43m17 36q0 -32 15 -43m-16 26v-35" strokeWidth="2" />
+        <path d="M701 296q-16 1-20-12 18 1 20 12M709 299q4-14 18-13-5 14-18 13" fill="var(--color-village-leaf)" />
+        <circle cx="686" cy="276" r="8" fill="var(--cafe-rose)" />
+        <circle cx="720" cy="271" r="9" fill="var(--color-village-apricot)" />
+        <circle cx="704" cy="260" r="8" fill="var(--cafe-roof)" />
+      </g>
+      <path d="M698 341q-11 -13 -3 -25l3 -12h13l2 11q8 11 -2 26Z" fill="var(--cafe-sage)" />
     </svg>
   );
 });

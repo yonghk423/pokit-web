@@ -1,4 +1,5 @@
 "use client";
+import { BookLoading } from "@/components/daylight-book";
 
 import { isCuratedBook } from "@/lib/library-curation";
 import { useEffect, useState } from "react";
@@ -125,18 +126,13 @@ function useCatalogue(url: string, itemId?: number) {
 
 export function Pending({ locale, request }: { locale: Locale; request: ReturnType<typeof useCatalogue> }) {
   const t = shelf[locale];
+  if (!request.failed) return <BookLoading className="room-pending" label={t.loading} />;
   return (
     <div className="room-pending" role="status">
-      {request.failed ? (
-        <>
-          {t.error}{" "}
-          <button type="button" onClick={request.retry}>
-            {t.retry}
-          </button>
-        </>
-      ) : (
-        t.loading
-      )}
+      {t.error}{" "}
+      <button type="button" onClick={request.retry}>
+        {t.retry}
+      </button>
     </div>
   );
 }
@@ -248,6 +244,7 @@ type DeskProps = {
   state: Rooms;
   locale: Locale;
   posts: Note[];
+  reviewsPending: boolean;
   scope?: "feed" | "mine" | "bookmarks" | "hidden";
   picker?: { toggle: () => void; label: string };
   reviewAccess?: "app";
@@ -416,7 +413,7 @@ function CafeBook({
   );
 }
 
-export function ReadingDesk({ state, locale, posts, scope = "feed", picker, write, reviewAccess, disabled }: DeskProps) {
+export function ReadingDesk({ state, locale, posts, reviewsPending, scope = "feed", picker, write, reviewAccess, disabled }: DeskProps) {
   const t = shelf[locale];
   const { room, book, go } = state;
   useEffect(() => {
@@ -522,7 +519,7 @@ export function ReadingDesk({ state, locale, posts, scope = "feed", picker, writ
               reviews={reviews}
               onJoin={book ? undefined : (entry) => go("cafe", entry)}
             />
-            {scope === "feed" && !reviews.length && (
+            {!reviewsPending && scope === "feed" && !reviews.length && (
               <p className="room-hint">{book ? t.empty : t.noReviews}</p>
             )}
           </>

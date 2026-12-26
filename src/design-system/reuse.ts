@@ -60,6 +60,7 @@ const intents: Record<string, string[]> = {
   ArticleSectionCarousel: ["캐러셀", "가로 스크롤", "슬라이더", "carousel"],
   RelatedArticles: ["관련 글", "추천 글", "related articles"],
   WellnessNewsDigest: ["브리핑", "뉴스 요약", "digest"],
+  BookLoading: ["책 로딩", "서재 로딩", "리뷰 로딩", "책 아이콘", "book loading"],
   ArticlePreviewSkeleton: ["로딩", "스켈레톤", "loading", "skeleton"],
   AppPromotion: ["프로모션", "앱 배너", "광고 배너", "promotion"],
 };

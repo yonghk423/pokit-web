@@ -271,7 +271,11 @@ async function feed(native) {
   assert.equal(await main.locator("header,article,.library-chart-sheet,.village-village-title").count(), 0);
   assert.equal(await main.locator("button:not([inert] *)").count(), 0);
   assert.equal(await main.locator(".header-app-cta").count(), native ? 0 : 3);
-  assert.equal(await main.locator(".room-loading").innerText(), "추천을 불러오는 중");
+  const loader = main.locator("[data-book-loading]");
+  assert.equal(await loader.getAttribute("role"), "status");
+  assert.equal(await loader.textContent(), "리뷰를 불러오는 중");
+  assert.equal(await loader.locator('svg[aria-hidden="true"]').isVisible(), true);
+  assert.equal(await main.locator(".room-hint").count(), 0);
   await p.evaluate(() => document.fonts.ready);
   const header = main.locator(native ? "header" : ".village-site-links");
   const illustration = main.locator(".compact-scene .compact-interior");
@@ -286,6 +290,7 @@ async function feed(native) {
   await snap(p, native ? "app-loading" : "web-loading");
   release();
   await main.locator("article").waitFor();
+  assert.equal(await loader.count(), 0);
   assert.equal(await main.getAttribute("aria-busy"), "false");
   if (native) {
     await illustration.waitFor();
@@ -325,6 +330,7 @@ async function feed(native) {
   await main.locator(":scope > button").click();
   await p.locator('main[aria-busy="true"]').waitFor();
   assert.equal(await main.locator("article").count(), 1);
+  assert.equal(await loader.isVisible(), true);
   release();
   await main.locator("article").nth(1).waitFor();
   assert.equal(calls[1], native ? "POST posts" : "GET posts");
@@ -349,6 +355,8 @@ async function feed(native) {
     await main.getByRole("button", { name: "내 추천", exact: true }).click();
     await p.locator('main[aria-busy="true"]').waitFor();
     assert.equal(await main.locator("article").count(), 0);
+    assert.equal(await loader.isVisible(), true);
+    assert.equal(await main.locator(".room-hint").count(), 0);
     release();
     await main.locator("article").waitFor();
     assert.equal(await main.locator("header nav [aria-current]").innerText(), "내 추천");

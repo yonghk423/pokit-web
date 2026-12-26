@@ -1,3 +1,4 @@
+import { BookLoading } from "@/components/daylight-book";
 import { VillageSky } from "@/app/app/village/sky/village-sky";
 import { ChartSkeleton } from "./library-skeleton";
 import "./library.css";
@@ -10,7 +11,7 @@ export default function Loading() {
         <div className="library-main">
           <VillageSky initial compact library locale="en" inert />
           <div className="h-12 bg-ink/5" />
-          <div className="library-lines my-9" />
+          <BookLoading className="my-4" />
           <ChartSkeleton />
         </div>
       </main>

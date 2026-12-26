@@ -15,13 +15,15 @@ try {
       window.selections = [];
       window.ReactNativeWebView = { postMessage: raw => window.selections.push(JSON.parse(raw)) };
     });
-    await page.route("**/*", route => {
+    let lookup = Promise.withResolvers();
+    await page.route("**/*", async route => {
       const url = new URL(route.request().url());
       if (url.origin !== base) return route.abort();
       if (!url.pathname.startsWith("/api/")) return route.continue();
       const { operation, query, page } = Object.fromEntries(url.searchParams);
       if (query !== "어린 왕자") return route.fulfill({ json: { items: [] } });
       requests.push([url.pathname, operation, page]);
+      await lookup.promise;
       return route.fulfill({ json: {
         items: [{
           itemId: 252513, title: "YES판 " + query, author: "생텍쥐페리",
@@ -42,10 +44,18 @@ try {
     assert.equal(await search.getByRole("button", { name: /YES24|Apple Books/ }).count(), 0);
     await input.fill("어린 왕자");
     await input.press("Enter");
+    const loading = search.locator('[data-book-loading][role="status"] svg[aria-hidden="true"]');
+    await loading.waitFor();
+    lookup.resolve();
     await search.getByRole("button", { name: /YES판 어린 왕자/ }).waitFor();
+    assert.equal(await loading.count(), 0);
     assert.deepEqual(requests, [["/api/pokitstory-books", "search", "1"]]);
+    lookup = Promise.withResolvers();
     await search.getByRole("button", { name: "다음", exact: true }).click();
+    await loading.waitFor();
+    lookup.resolve();
     await search.getByText(/2페이지/).waitFor();
+    await loading.waitFor({ state: "detached" });
     assert.deepEqual(requests.at(-1), ["/api/pokitstory-books", "search", "2"]);
     await search.getByRole("button", { name: /YES판 어린 왕자/ }).click();
     await modal.getByText("책의 줄거리").waitFor();

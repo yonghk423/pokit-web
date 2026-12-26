@@ -1,4 +1,5 @@
 "use client";
+import { BookLoading } from "@/components/daylight-book";
 import { PillButton, PillLink } from "@/components/pill-button";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -28,23 +29,6 @@ import {
   type PreviewLabels,
 } from "./book-preview";
 
-function LoadingCard() {
-  return (
-    <div className="village-placeholder" aria-hidden="true">
-      <span className="village-line" />
-      <div className="village-row">
-        <div className="village-cover" />
-        <div className="village-paragraph">
-          <span className="village-line" />
-          <span className="village-line" />
-          <span className="village-line" />
-          <span className="village-line" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 type Editor = {
   entry: Entry;
   note?: Note;
@@ -65,6 +49,7 @@ export default function Village(props: Props) {
       fallback={
         <main className="library-root village-page village-reader" data-square aria-label="Village" aria-busy>
           <VillageSky locale="en" square compact initial inert />
+          <BookLoading className="room-loading" />
         </main>
       }
     >
@@ -731,9 +716,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
         ) : status === "offline" ? (
           <button onClick={() => location.reload()}>{t("retry")}</button>
         ) : status === "waiting" ? (
-          <p className={surface ? "room-loading" : "sr-only"} role="status">
-            {t("loading")}
-          </p>
+          <BookLoading className="room-loading" label={t(showPosts ? "loadingReviews" : "loading")} />
         ) : (
           <>
             {square && (
@@ -753,6 +736,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
               <ReadingDesk
                 state={rooms}
                 locale={locale}
+                reviewsPending={!!fetching}
                 posts={fetching === "replace" ? [] : reviews}
                 scope={scope}
                 disabled={busy}
@@ -1014,17 +998,6 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
               showPosts && (
                 <>
                   <div className="room-posts village-feed review-feed">
-                    {fetching && (
-                      <span className="sr-only" role="status">
-                        {t("loading")}
-                      </span>
-                    )}
-                    {fetching === "replace" && (
-                      <>
-                        <LoadingCard />
-                        <LoadingCard />
-                      </>
-                    )}
                     {!fetching && !displayedPosts.length && !more && scope !== "feed" && (
                       <p className="village-empty">
                         {app && <span aria-hidden="true" className="village-book-crate" />}
@@ -1084,7 +1057,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
                         )}
                       </FeedCard>
                     ))}
-                    {fetching === "append" && <LoadingCard />}
+                    {fetching && <BookLoading className="py-4" label={t("loadingReviews")} />}
                   </div>
                   {more && !fetching && (
                     <button ref={moreButton} disabled={busy} onClick={() => perform(() => list(scope, true))}>

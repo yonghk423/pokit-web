@@ -185,6 +185,15 @@ export const references: Record<string, Reference> = {
     check:
       "각 항목의 원문 주소와 출처 이름을 대조합니다. 주차와 전체 보기 경로가 같은 주의 콘텐츠인지 확인하세요.",
   },
+  BookLoading: {
+    id: "pokit-book-loading",
+    label: "책 로딩",
+    group: "피드백",
+    file: "daylight-book",
+    use: "서재에서 책을 찾거나 독서 커뮤니티에서 리뷰를 불러올 때 사용합니다.",
+    behavior: "펼친 책의 페이지가 넘어갑니다. label로 현재 언어의 상태를 전달하고, 상위 로딩 화면에서 상태를 알리는 경우에만 생략합니다.",
+    check: "동작 줄이기에서는 책이 정지합니다. 요청이 끝나면 아이콘이 사라지고 결과, 빈 상태 또는 재시도가 나타나야 합니다.",
+  },
   ArticlePreviewSkeleton: {
     id: "pokit-loading",
     label: "글 로딩",
