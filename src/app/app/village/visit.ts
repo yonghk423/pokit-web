@@ -9,6 +9,7 @@ type Packet = {
 };
 type Reply = {
   code?: string;
+  guest?: boolean;
   result?: string;
   selection?: Entry;
   locale?: string;
@@ -71,10 +72,14 @@ export class Visit {
   private features = new Set<string>();
   private pending = new Map<
     string,
-    { type: string; finish: (reply?: Reply) => void }
+    { type: string; finish: (reply?: Reply) => void; acknowledge?: () => void }
   >();
   private renewed?: Promise<void>;
   private abort = new AbortController();
+  // Guests have a native view ID, but only a ticket exchange grants a member session.
+  get member() {
+    return this.app && !!this.csrf;
+  }
   get app() {
     return !!this.doc;
   }
@@ -93,18 +98,22 @@ export class Visit {
   }
   ask(action: string, type: string, payload: object, id = key()) {
     return new Promise<Reply>((resolve, reject) => {
-      const timer = window.setTimeout(
-        () => finish(),
-        action === "pick" ? 300000 : 8000,
-      );
+      // An app that never receives the request must not lock the login UI for five minutes.
+      const handshake = action === "login" && this.has("authAck");
+      const timeout = action === "pick" || action === "login" ? 300000 : 8000;
+      let timer = window.setTimeout(() => finish(), handshake ? 8000 : timeout);
       const finish = (reply?: Reply) => {
         clearTimeout(timer);
         this.pending.delete(id);
         if (reply) resolve(reply);
         else reject(Error("timeout"));
       };
-      this.pending.set(id, { type: "daylight.notes." + type + ".v1", finish });
-      this.post(action, payload, id);
+      const acknowledge = handshake ? () => {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => finish(), timeout);
+      } : undefined;
+      this.pending.set(id, { type: "daylight.notes." + type + ".v1", finish, acknowledge });
+      try { this.post(action, payload, id); } catch { finish(); }
     });
   }
   private async exchange(code?: string) {
@@ -129,6 +138,9 @@ export class Visit {
     event: (action: string, id: string, payload: Reply) => void,
   ) {
     this.abort = new AbortController();
+    this.doc = "";
+    this.csrf = "";
+    this.features.clear();
     const controller = this.abort;
     let ended = false;
     const id = key();
@@ -171,7 +183,8 @@ export class Visit {
         this.features = new Set(payload.features);
         clearInterval(timer);
         try {
-          const session = await this.exchange(payload.code);
+          const guest = payload.guest === true || payload.code === "guest";
+          const session = guest ? await this.run("list", {}) : await this.exchange(payload.code);
           if (ended) return;
           stop();
           ready(session, payload.locale, payload.month);
@@ -183,7 +196,10 @@ export class Visit {
       }
       if (viewId !== this.doc) return;
       const request = this.pending.get(requestId);
-      if (request?.type === type) request.finish(payload);
+      if (type === "daylight.notes.authPending.v1" && request?.acknowledge) {
+        request.acknowledge();
+        request.acknowledge = undefined;
+      } else if (request?.type === type) request.finish(payload);
       else if (/^daylight\.notes\.(resume|pause|back)\.v1$/.test(type))
         event(type.split(".")[2], requestId, payload);
     };
@@ -222,20 +238,20 @@ export class Visit {
     data: Record<string, unknown>,
     retry = true,
   ): Promise<Result> {
-    if (!this.app && action !== "list") throw Error("forbidden");
+    if (!this.member && action !== "list") throw Error("forbidden");
     const before = data.before as { time: string; id: string } | undefined;
     const query =
-      !this.app && before
+      !this.member && before
         ? "?" + new URLSearchParams({ before: before.time, id: before.id })
         : "";
     const r = await fetch(root + "/posts" + query, {
-      cache: this.app || query ? "no-store" : "default",
-      credentials: this.app ? "same-origin" : "omit",
+      cache: this.member || query ? "no-store" : "default",
+      credentials: this.member ? "same-origin" : "omit",
       signal: AbortSignal.any([
         this.abort.signal,
         AbortSignal.timeout(action === "publish" ? 15000 : 8000),
       ]),
-      ...(this.app
+      ...(this.member
         ? {
             method: "POST",
             headers: {
@@ -247,7 +263,7 @@ export class Visit {
           }
         : {}),
     });
-    if (r.status === 401 && retry && this.has("renew")) {
+    if (this.member && r.status === 401 && retry && this.has("renew")) {
       this.renewed ??= this.ask("renew", "ticket", {})
         .then(async (p) => {
           await this.exchange(p.code);
@@ -259,7 +275,7 @@ export class Visit {
       return this.run(action, data, false);
     }
     const result: Result = await r.json();
-    if (!this.app && result.error === "maintenance")
+    if (!this.member && result.error === "maintenance")
       return { ...result, posts: [], hasMore: false };
     this.retryAfter = result.retryAfter ?? 0;
     if (!r.ok)

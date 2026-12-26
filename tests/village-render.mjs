@@ -127,6 +127,8 @@ async function website() {
     waitUntil: "domcontentloaded",
   });
   await p.locator("body > header").waitFor();
+  // Wait for the hydrated WebView header to remove the server-rendered links.
+  await nav.first().waitFor({ state: "detached" });
   assert.equal(await nav.count(), 0);
   await p.close();
   console.log(
@@ -266,7 +268,7 @@ async function feed(native) {
     held = new Promise((r) => {
       release = r;
     });
-    assert.deepEqual(await main.locator("nav button").allTextContents(), ["전체", "내 추천", "북마크"]);
+    assert.deepEqual(await main.locator("nav button").allTextContents(), ["전체", "내 추천", "북마크", "숨긴 글"]);
     await main.getByRole("button", { name: "내 추천", exact: true }).click();
     await p.locator('main[aria-busy="true"]').waitFor();
     assert.equal(await main.locator("article").count(), 0);

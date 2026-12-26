@@ -1,5 +1,9 @@
 export type Locale = "ko" | "en" | "ja" | "zh-TW";
 const words = {
+  login: ["로그인", "Sign in", "ログイン", "登入"],
+  logout: ["로그아웃", "Sign out", "ログアウト", "登出"],
+  google: ["Google로 계속하기", "Continue with Google", "Google で続ける", "使用 Google 繼續"],
+  apple: ["Apple로 계속하기", "Continue with Apple", "Apple で続ける", "使用 Apple 繼續"],
   namePlaceholder: ["닉네임 입력","Nickname","ニックネーム","暱稱"],
   nameSuggestion: ["이름 추천","Suggest","名前を提案","推薦名字"],
   nameAgreement: ["이용 규칙과 앱·웹 공개에 동의해요.","I agree to the rules and public sharing in the app and on the web.","利用ルールとアプリ・ウェブでの公開に同意します。","我同意使用規則及在 App 和網站上公開。"],

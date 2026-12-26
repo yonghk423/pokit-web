@@ -11,7 +11,7 @@
     "ArticlesArchiveView": 1,
     "DisplayHeading": 3,
     "LanguageSwitcher": 2,
-    "PillButton": 32,
+    "PillButton": 36,
     "PillLink": 8,
     "RelatedArticles": 1,
     "SectionHeading": 4,
@@ -19,9 +19,9 @@
     "SiteHeaderNav": 1,
     "WellnessNewsDigest": 2
   },
-  "files": 41,
-  "instances": 83,
-  "controls": 42,
+  "files": 42,
+  "instances": 87,
+  "controls": 46,
   "duplicates": 24,
   "colors": 546,
   "contrastFailures": 0

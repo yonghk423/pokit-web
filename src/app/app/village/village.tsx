@@ -1,4 +1,5 @@
 "use client";
+import { PillButton } from "@/components/pill-button";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { appStoreUrl } from "@/config/site";
 import { AppStoreQr } from "@/components/app-store-qr";
@@ -134,7 +135,15 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   const [pendingReactions, setPendingReactions] = useState<Set<string>>(() => new Set());
   const scroll = useRef(0);
   const app = status === "ready" && visit.app;
-  const editions = useLocalEditions(app, posts, preview?.entry);
+  const member = app && visit.member;
+  const [showLogin, setShowLogin] = useState(false);
+  function authenticate(provider?: "google" | "apple") {
+    return perform(async () => {
+      const { result } = await visit.ask(provider ? "login" : "logout", "authResult", { provider });
+      if (result !== "ok" && result !== "cancelled") throw Error("failed");
+    });
+  }
+  const editions = useLocalEditions(member, posts, preview?.entry);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
@@ -353,7 +362,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   }
 
   function libraryEntry(entry: Entry): Entry | undefined {
-    if (!allowLibrarySave || !app || editor) return;
+    if (!allowLibrarySave || !member || editor) return;
     if (entry.source === "yes24") return entry;
     const edition = editions?.get(entry.book.itemId);
     const link = productUrl(entry, true, edition);
@@ -474,11 +483,12 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   }, [more, fetching, scope, editor, status, mode]);
 
   const nativeEvent = useEffectEvent(
-    (event: string, id: string, p: { selection?: Entry; month?: string }) => {
+    (event: string, id: string, p: { selection?: Entry; month?: string; loginRequired?: boolean }) => {
       if (event === "resume") {
         if (p.month) setMonth(p.month);
         if (!p.selection) void refresh();
-        if (p.selection && !locked && !nameLimited) {
+        if (!member && (p.loginRequired || p.selection)) setShowLogin(true);
+        if (member && p.selection && !locked && !nameLimited) {
           setPreview(null);
           if (!profile) queuedBook.current = p.selection;
           else void perform(() => open(p.selection!, undefined, true));
@@ -520,11 +530,11 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   const displayedPosts = fetching === "replace" ? [] : posts;
   const validReason = !!editor && validText(clean(editor.reason));
   const valid = validReason && validText(clean(editor.nickname), true);
-  const canSubmit = app && !busy && (
+  const canSubmit = member && !busy && (
     editor?.pending || (valid && !locked && !nameLimited && (!!profile || consent))
   );
   const name = rename === undefined ? "" : clean(rename);
-  const naming = app && !locked && !nameLimited && !editor && (!profile || rename !== undefined);
+  const naming = member && !locked && !nameLimited && !editor && (!profile || rename !== undefined);
   const nameValid = validText(name, true);
   const nameLength = size(name);
   const nameRejected = naming && (notice === "invalid" || notice === "nicknameTaken");
@@ -536,7 +546,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   const reader = !editor && (surface === "app" || surface === "connecting");
   const headingStyle = reader ? undefined : paper.marker;
   const headerStyle = reader ? styles.readerHeader : paper.searchSlip;
-  const showIdentity = app && !!profile && mode !== "off";
+  const showIdentity = member && !!profile && mode !== "off";
   const languagePicker = status === "ready" && (
     <VillageLanguage
       locale={locale}
@@ -653,6 +663,29 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       ) : (
         status === "ready" && (
           <>
+            {app && visit.has("social") && !editor && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {member ? (
+                  <PillButton disabled={busy} onClick={() => authenticate()}>{t("logout")}</PillButton>
+                ) : (
+                  <>
+                    <PillButton disabled={busy} aria-expanded={showLogin} onClick={() => setShowLogin(!showLogin)}>
+                      {t("login")}
+                    </PillButton>
+                    {showLogin && (
+                      <>
+                        <PillButton data-provider="google" disabled={busy} onClick={() => authenticate("google")}>
+                          {t("google")}
+                        </PillButton>
+                        <PillButton data-provider="apple" disabled={busy} onClick={() => authenticate("apple")}>
+                          {t("apple")}
+                        </PillButton>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             {naming && (
               <section className={styles.naming}>
                 <form onSubmit={e => {
@@ -725,7 +758,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                 <h1 className={headingStyle}>
                   {t("feed")}
                 </h1>
-                {app && profile && rename === undefined && !locked && !nameLimited && (
+                {member && profile && rename === undefined && !locked && !nameLimited && (
                   <button
                     disabled={busy}
                     onClick={() =>
@@ -839,7 +872,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
               </section>
             ) : (
               <>
-                {app && (
+                {member && (
                   <nav className={styles.actions}>
                     {(["feed", "mine", "bookmarks", "hidden"] as const).map((tab) => (
                       <button
@@ -874,7 +907,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                     </p>
                   )}
                   {displayedPosts.map((note) => {
-                    if (!app) {
+                    if (!member) {
                       return (
                         <Card key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
                           {note.moderated && <small>{t("moderated")}</small>}
