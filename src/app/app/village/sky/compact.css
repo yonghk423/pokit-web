@@ -42,7 +42,7 @@ main:is([data-compact], [data-square]) .compact-scene .street-world {
 main[data-compact] .compact-scene .sky-controls {
   @apply pointer-events-none inset-x-2 top-2 z-[2] justify-between;
 }
-main[data-compact] .sky-controls .button-pill {
+main[data-compact] .sky-controls > .button-pill {
   @apply pointer-events-auto grid size-11 place-items-center rounded-full border-none bg-transparent p-0 text-inherit shadow-none;
 }
 main[data-compact] .sky-controls .button-pill:active {
@@ -59,9 +59,6 @@ main[data-compact] .reading-desk .button-pill > span:first-child[aria-hidden]:em
 main[data-compact] .reading-desk { @apply mb-5; }
 main[data-compact="village"] > .room-loading { @apply my-8 text-center text-[var(--room-ink)]; }
 main[data-compact="village"] > .village-picks { @apply min-h-11 px-0 py-0; }
-main[data-compact] .reading-desk .room-heading {
-  @apply my-4 text-lg font-semibold tracking-tight;
-}
 main[data-compact] .reading-desk .book-rail {
   @apply grid auto-cols-[clamp(100px,29%,168px)] grid-flow-col justify-start gap-3 overflow-x-auto px-1 pb-3 snap-x snap-proximity;
   scrollbar-width: none;
@@ -161,7 +158,7 @@ main[data-compact] .reading-desk .room-cover strong {
   @apply line-clamp-2 break-keep;
   overflow-wrap: anywhere;
 }
-main[data-compact] .compact-scene .sky-controls button > span { @apply hidden; }
+main[data-compact] .compact-scene .sky-controls > button > span { @apply hidden; }
 main[data-compact] .library-chart-rail li button > span:last-child { @apply gap-1 px-[5%]; }
 main[data-compact] #library-charts > div:first-child { @apply justify-between; }
 @media (max-width: 365px) {
@@ -201,6 +198,31 @@ main.library-root[data-compact="village"][data-room] > header h1 {
   font-family: var(--room-font);
 }
 main[data-compact="village"][data-room="cafe"] .compact-scene {
-  height: clamp(148px, 42vw, 224px);
-  & .room-print { @apply w-[min(29vw,166px)]; }
+  /* Keep the controls in flow so expanded sign-in options push the drawing down. */
+  @apply flex h-auto flex-col-reverse;
+  & .sky-controls {
+    @apply relative inset-auto grid min-h-11 grid-cols-[auto_auto_1fr] items-center gap-x-1 gap-y-0;
+    padding-inline: var(--compact-edge);
+  }
+  & .sky-controls .village-account, & .sky-controls .village-providers {
+    @apply contents;
+  }
+  & .sky-controls .village-account .button-pill {
+    @apply pointer-events-auto col-start-3 min-h-11 justify-self-end px-2 text-base text-inherit;
+  }
+  & .sky-controls .village-account :is(.village-provider-row, p) {
+    @apply pointer-events-auto col-span-full;
+  }
+  & .sky-controls .village-provider-row {
+    @apply grid grid-cols-2 gap-2 pb-2;
+  }
+  & .sky-controls .village-account .village-provider-row .button-pill {
+    @apply col-auto w-full rounded-full border border-current/30 px-2 text-sm no-underline;
+  }
+  /* 520 : 753 : 520 keeps the floor continuous as the viewport scales. */
+  & .compact-interior {
+    @apply relative inset-auto mx-auto w-full max-w-[624px];
+  }
+  & .room-print { @apply w-[29%] shrink-0; }
+  & .cafe-alcove { @apply block h-auto w-[42%] shrink-0; }
 }

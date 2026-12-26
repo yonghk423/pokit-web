@@ -153,7 +153,7 @@ try {
     assert.equal(await scene.locator(".sky-title").count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     const room = (name) => page.getByRole("button", { name, exact: true });
-    const theme = scene.locator(".sky-controls button");
+    const theme = scene.locator(".sky-controls > button");
     assert.equal(await theme.count(), 1);
     assert.equal(await scene.getAttribute("data-paused"), "true");
     for (const label of ["밤으로 전환", "낮으로 전환"]) {
@@ -169,17 +169,33 @@ try {
       }
     }
     await page.locator("#room-reviews").waitFor();
-    const tabs = page.locator(".reading-desk nav");
-    assert.deepEqual(await tabs.locator("button").allTextContents(), ["서점", "독서 커뮤니티"]);
-    assert.equal(await tabs.locator('[aria-current="page"]').textContent(), "독서 커뮤니티");
-    for (const width of [320, 1440, 390]) {
+    const heading = page.getByRole("heading", { name: "독서 커뮤니티", exact: true });
+    const shop = page.locator(".room-masthead button.button-pill.room-shop");
+    const login = page.getByRole("button", { name: "로그인", exact: true });
+    await heading.waitFor();
+    assert.equal(await shop.innerText(), "서점");
+    assert.equal(await page.locator(".reading-desk nav, .room-masthead [aria-current], .room-home").count(), 0);
+    for (const width of [320, 390, 768, 1440, 390]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.waitForFunction((width) => innerWidth === width, width);
+      await page.locator(width < 960 ? ".cafe-alcove" : "main[data-sky]").waitFor();
+      await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const positions = await tabs.locator("button").evaluateAll((buttons) =>
-        buttons.map((button) => button.getBoundingClientRect().top),
-      );
-      assert.equal(positions[0], positions[1]);
+      const [title, button] = await Promise.all([heading.boundingBox(), shop.boundingBox()]);
+      assert(title.x + title.width <= button.x && button.height >= 44);
+      assert(Math.abs(title.y + title.height / 2 - button.y - button.height / 2) < 1);
+      if (width < 960) {
+        const [locale, night, signIn, left, center, right] = await Promise.all([
+          page.locator(".village-language").boundingBox(), theme.boundingBox(), login.boundingBox(),
+          page.locator(".compact-interior .room-print").first().boundingBox(),
+          page.locator(".cafe-alcove").boundingBox(),
+          page.locator(".compact-interior .room-print").last().boundingBox(),
+        ]);
+        assert(locale.x + locale.width <= night.x && night.x + night.width <= signIn.x);
+        assert(Math.abs(night.y - signIn.y) < 1 && signIn.x + signIn.width >= width - 33);
+        assert(Math.abs(left.x + left.width - center.x) < 1 && Math.abs(center.x + center.width - right.x) < 1);
+        assert(Math.abs(left.height - center.height) < 1 && Math.abs(right.height - center.height) < 1);
+        assert(center.y >= signIn.y + signIn.height && center.y + center.height <= button.y);
+      }
     }
     assert.equal(await page.locator(".reading-desk .book-rail, .room-rail-header").count(), 0);
     await room("서점").click();
@@ -193,10 +209,12 @@ try {
     assert.equal(await page.locator("main audio, main [role=timer]").count(), 0);
     assert.equal(await room("15분 같이 읽기").count(), 0);
     assert.equal(await page.getByRole("combobox", { name: "배경음악" }).count(), 0);
-    await room("독서 커뮤니티").click();
+    await room("모든 리뷰").click();
     await page.locator(".room-reading").waitFor({ state: "detached" });
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
-    await page.getByRole("button", { name: "로그인", exact: true }).click();
+    await login.click();
+    const options = await page.locator(".village-provider-row").boundingBox();
+    assert(options.y + options.height <= (await page.locator(".cafe-alcove").boundingBox()).y);
     for (const provider of ["google", "apple"]) {
       await page.locator('[data-provider="' + provider + '"]').click();
       assert.equal(await page.evaluate(() => window.provider), provider);

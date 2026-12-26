@@ -594,7 +594,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
     <VillageLanguage inline={sky} locale={locale} label={t("language")} visit={visit} onChange={setLocale} />
   );
   const account = app && visit.has("social") && (
-    <div className="village-account flex flex-wrap items-center justify-center gap-2">
+    <div className="village-account flex flex-wrap items-center justify-end gap-2">
       {member ? (
         <PillButton disabled={busy} onClick={() => authenticate()}>
           {t("logout")}
@@ -605,14 +605,14 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
             {t("login")}
           </PillButton>
           {showLogin && (
-            <>
+            <div className="village-provider-row flex flex-wrap justify-end gap-2">
               <PillButton data-provider="google" disabled={busy} onClick={() => authenticate("google")}>
                 {t("google")}
               </PillButton>
               <PillButton data-provider="apple" disabled={busy} onClick={() => authenticate("apple")}>
                 {t("apple")}
               </PillButton>
-            </>
+            </div>
           )}
         </>
       )}
@@ -637,6 +637,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
       {account}
     </div>
   );
+  const compactGuest = !sky && showPosts && !identity;
   const scene = (
     <VillageSky
       locale={locale}
@@ -645,7 +646,8 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
       compact={!sky}
       initial={!surface}
       inert={waiting || !!preview}
-      languagePicker={sky || square ? languagePicker : undefined}
+      languagePicker={sky || square || compactGuest ? languagePicker : undefined}
+      account={compactGuest ? account : undefined}
     />
   );
   const bookPreview = preview && (
@@ -705,7 +707,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
           !square && (
             <>
               {identity}
-              {!identity && (!sky || account) && (
+              {!compactGuest && !identity && (!sky || account) && (
                 <div className="village-account-bar">
                   {!sky && languagePicker}
                   {account}

@@ -5,7 +5,7 @@ import { PillButton, PillLink } from "@/components/pill-button";
 import type { Locale } from "@/i18n/config";
 import { Street } from "./street";
 import { Panorama } from "./panorama";
-import { Interior } from "./interior";
+import { CafeAlcove, Interior } from "./interior";
 import { Book, Coffee, Lamp } from "./table";
 import { shelf } from "./shelf";
 import type { Rooms } from "./rooms";
@@ -135,6 +135,7 @@ type SkyProps = {
   library?: boolean;
   cafeHref?: string;
   languagePicker?: ReactNode;
+  account?: ReactNode;
 };
 
 export function VillageSky({
@@ -147,6 +148,7 @@ export function VillageSky({
   rooms,
   cafeHref,
   languagePicker,
+  account,
 }: SkyProps) {
   const t = messages[locale];
   const scene = useRef<HTMLDivElement>(null);
@@ -227,6 +229,7 @@ export function VillageSky({
         library || room === "cafe" ? (
           <div className="compact-interior" key={room} aria-hidden="true">
             <Interior right={false} cafe={room === "cafe"} />
+            {room === "cafe" && <CafeAlcove />}
             <Interior right cafe={room === "cafe"} />
           </div>
         ) : <Panorama doors={t.doors} />
@@ -262,6 +265,7 @@ export function VillageSky({
             )}
           </svg>
         </PillButton>
+        {account}
       </div>}
       {(!compact || (initial && square)) && ([0, 1] as const).map((side) => {
         if (square)
@@ -290,7 +294,7 @@ export function VillageSky({
             )}
           </>
         );
-        if (room === "cafe" && side === 1 && !href) {
+        if (room === "cafe" && !href) {
           return (
             <div className="sky-shop" key={side} data-side={side} aria-hidden="true">
               <Lamp />

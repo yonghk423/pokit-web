@@ -201,6 +201,131 @@ function EspressoBar({ id }: { id: string }) {
   );
 }
 
+// Same baseline and scale as the neighboring prints. The counter recedes
+// toward the window so the two ends read as one café, even on a small screen.
+export const CafeAlcove = memo(function CafeAlcove() {
+  const id = "room-alcove";
+  const shade = "url(#room-alcove-shade)";
+  const dots = "url(#room-alcove-dots)";
+  return (
+    <svg
+      className="cafe-alcove"
+      viewBox="0 0 753 520"
+      stroke={ink}
+      strokeWidth="2.6"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      focusable="false"
+      aria-hidden="true"
+    >
+      <Plates id={id} />
+      {/* Rafters, plaster corner and floorboards. */}
+      <g strokeWidth="1.8">
+        <path d="M0 462H753M23 480H99M192 488H294M41 498H65M478 488H565M598 497H701M124 462l-42 32m229 -32 -30 30m129 -29 22 28" />
+        <path d="M2 445l322 -53 409 52M12 436l312 -51 399 49M324 115v277M30 51l294 64L662 36M324 129l390 -90" />
+        <path d="M38 26l-32 33v16l52 -46M6 59l32 -34M221 17l-71 60v14l88 -72M150 91l-14 -5V73l68 -57m-68 57 14 4M371 23l128 56 20 -6V61L420 20M499 79V67L394 21m105 46 20 -6" fill={paper} />
+        <path d="M150 94l-13 -7 13 -6ZM388 42l111 44 30 -8 -32 1Z" fill={shade} stroke="none" />
+      </g>
+
+      {/* The two arched windows share a narrow counter and iron stools. */}
+      <g transform="translate(39 0)" fill={paper}>
+        {[0, 146].map((x, i) => (
+          <g key={x} transform={`translate(${x} ${i * 24}) scale(${i ? ".86 .83" : "1 1"})`}>
+            <path d="M0 354V181a63 68 0 0 1 126 0v156Z" strokeWidth="3.5" />
+            <path d="M7 347V181a56 61 0 0 1 112 0v151ZM6 181h114v7H6ZM6 203h114v6H6Z" />
+            <path d="M24 140l39 41 39 -41M63 120v61M35 181a28 26 0 0 1 56 0Z" />
+            <path d="M16 257l35 -35m-20 33 13 -13m43 32 19 -19M9 330v-33l23 -16 19 12v22h19v-36l17 -11 27 14v34" strokeWidth="1.6" fill="none" />
+            <path d="M17 303h6m6 -7v10m64 -23v17m9 -13v13" strokeWidth="1.5" />
+          </g>
+        ))}
+        <circle cx="77" cy="249" r="18" fill="var(--color-village-apricot)" stroke="none" opacity=".68" />
+      </g>
+      <path d="M12 350l308 -43 14 7 -312 48Z" fill={paper} />
+      <path d="M22 361v6l312 -47v-6M40 365v29l22 -32m153 -24v20l19 -23" />
+      <path d="M42 371l278 -42v-8l-281 43Z" fill={dots} stroke="none" />
+      <use href="#room-alcove-pot" transform="translate(69 304) scale(1.57)" />
+      <g fill={paper}>
+        <path d="M148 306h65v13h-65zM145 320h61v8h-61z" transform="rotate(-8 177 314)" />
+        <path d="M240 293h25q0 21 -12 21t-13 -21Zm25 3q18 -4 6 10l-8 1M232 314h40" />
+        <path d="M246 286q-8 -6 -2 -13m10 10q5 -6 0 -13" strokeWidth="1.6" />
+      </g>
+      {[[112, 375, 1], [224, 356, .87]].map(([x, y, size]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${size})`} strokeWidth="3.2">
+          <path d="M-32 77H33l53 9H-13Z" fill={shade} stroke="none" />
+          <path d="M-19 1l-12 76M19 1l12 76M-11 1l-4 68M11 1l4 68" />
+          <ellipse cy="49" rx="26" ry="5" />
+          <path d="M-29 -3Q0 -9 29 -3V4Q0 9 -29 4Z" fill={ink} />
+        </g>
+      ))}
+
+      {/* Enamel shades on long cords, with a warm wash beneath each shade. */}
+      {[[189, 52, 194, .75], [386, 28, 146, 1]].map(([x, top, y, size]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
+          <path d={`M0 ${(top - y) / size}V-57`} strokeWidth="3.2" />
+          <path d="M-10 -39l4 -24H6l5 24" fill={paper} />
+          <path d="M-43 1Q-4 -86 43 1Q0 24 -43 1Z" fill={paper} strokeWidth="3.6" />
+          <ellipse cy="2" rx="43" ry="11" fill={paper} />
+          <path d="M-9 -8Q0 7 9 -8" />
+          <path className="sky-wash" fill="var(--color-village-apricot)" opacity=".78"
+            d="M-34 5Q-30 -10 3 -8T39 5Q33 17 -2 17T-34 5Z" />
+          <path d="M-27 17l-7 10M0 22v11M27 17l7 10" strokeWidth="2" />
+        </g>
+      ))}
+      <g transform="translate(457 165) skewY(-6)" strokeWidth="2">
+        {["FILTER COFFEE", "ESPRESSO", "FLAT WHITE", "CAFÉ LATTE", "MOCHA"].map((label, i) => (
+          <g key={label} transform={`translate(0 ${i * 24})`}>
+            <path d="M0 4H237v3H0Z" />
+            <text x="9" y="0" fontFamily="Georgia,serif" fontWeight="bold" letterSpacing="1.8" fontSize="15" fill={ink} stroke="none">
+              {label}
+            </text>
+            <path d="M207 -8h17m-17 5h10" strokeWidth="2.6" />
+          </g>
+        ))}
+      </g>
+
+      {/* Bent counter, recessed panels, and a few books for the next reader. */}
+      <path d="M263 413l408 47 79 25H603l-348 -55Z" fill={dots} stroke="none" />
+      <path d="M277 322l33 -12 416 27v133l-416 -45 -33 -14Z" fill={paper} strokeWidth="3.4" />
+      <path d="M274 406l38 13 414 43v12l-418 -46 -41 -15Z" fill={paper} />
+      <path d="M288 330v79m27 -71v80m11 -76v77m387 -47v87" />
+      <path d="M283 329l31 18 410 32v-15l-408 -30 -33 -13Z" fill={shade} stroke="none" />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i} transform={`translate(${333 + i * 95} ${345 + i * 7})`}>
+          <path d={`M0 0l84 6v${66 + i * 3}l-84 -9Z`} />
+          <path d="M10 12v17" strokeWidth="4" />
+        </g>
+      ))}
+      <path d="M266 321l31 -14 437 27v18l-420 -29 -48 6ZM266 321l48 10 420 24v10l-420 -27 -48 -9Z" fill={paper} strokeWidth="3.2" />
+      <g transform="translate(313 273) skewX(-21)">
+        <path d="M0 0h97v49H0Z" fill={paper} />
+        <g transform="translate(6 45) scale(2.2 2.6)">
+          <Books x={0} y={0} cols={6} rows={1} highlight={[0, 3]} />
+        </g>
+      </g>
+      <path d="M411 275l24 47h-42l18 -47 -2 0" fill={paper} />
+      <path d="M445 313h46v14h-46ZM442 300h53v12h-53Z" fill={paper} />
+      <path d="M448 304h40m-35 14h32" strokeWidth="1.6" />
+
+      {/* A cat dozing among the café books. */}
+      <g transform="translate(78 -42) rotate(3 507 369)" strokeWidth="3">
+        <path d="M448 367q17 -59 82 -46 35 5 36 39 29 -5 21 33 -8 31 7 32 10 6 -1 13 -31 2 -22 -50 4 -19 -14 -13H451Z" fill={paper} />
+        <path d="M441 369l-1 -38 18 13q10 -4 20 0l18 -13 -3 34q-2 12 -22 12h-28q-15 0 -2 -8Z" fill={paper} />
+        <g className="sky-wash" fill="var(--color-village-apricot)">
+          <path opacity=".66" d="M439 331l19 12 29 -12q14 -25 52 -11t29 40q-29 -6 -39 9 -25 -23 -44 -4 -18 -22Z" />
+          <path opacity=".8" d="M569 367q29 -13 13 42t-8 -7q7 -34 -5 -35" />
+        </g>
+        <path d="M449 359q5 5 10 0m14 0q5 5 10 0m-19 6h5l-3 3ZM510 321l3 13m14 -12 -3 13m19 -9 -6 11m35 54 12 3m-14 11 12 1" />
+      </g>
+      <path d="M698 341q-11 -13 -3 -25l3 -12h13l2 11q8 11 -2 26Z" fill={paper} />
+      <path d="M703 320q-2 -30 -15 -43m17 36q0 -32 15 -43m-16 26v-35" strokeWidth="2" />
+      {[[686, 276], [720, 271], [704, 260]].map(([cx, cy]) => (
+        <circle key={cx} cx={cx} cy={cy} r="7" fill="var(--color-village-leaf)" />
+      ))}
+    </svg>
+  );
+});
+
 export const Interior = memo(function Interior({ cafe, right }: { cafe: boolean; right: boolean }) {
   const id = right ? "room-east" : "room-west";
   return (
@@ -216,7 +341,7 @@ export const Interior = memo(function Interior({ cafe, right }: { cafe: boolean;
       >
         <Plates id={id} />
         <g strokeWidth="1.5">
-          <path d="M0 462H499M21 481H151M188 489H308M354 480H448M46 498H88M358 495H465M266 501H293" />
+          <path d="M0 462H520M21 481H151M188 489H308M354 480H448M46 498H88M358 495H465M266 501H293" />
           <path d="M93 463l-46 31m210 -31 -44 29m222 -30 -58 36" />
         </g>
         {cafe ? (

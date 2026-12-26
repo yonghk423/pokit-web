@@ -58,11 +58,8 @@ body > .village-sky[data-place] {
     padding-top: calc(var(--offset) + 50px);
   }
   & > :is(.village-identity, .village-account-bar),
-  & .reading-desk > nav {
+  & .reading-desk > .room-masthead {
     @apply mx-auto w-[var(--room-center)];
-  }
-  &[data-room="cafe"] .reading-desk .room-heading {
-    @apply sr-only;
   }
   &[data-room="cafe"] .room-content {
     padding-top: max(1rem, calc(var(--room-street-height) - var(--offset) - 76px));
@@ -70,14 +67,11 @@ body > .village-sky[data-place] {
   &[data-room="cafe"]:has(> :is(.village-identity, .village-account-bar)) .room-content {
     padding-top: max(1rem, calc(var(--room-street-height) - var(--offset) - 120px));
   }
-  &[data-room="cafe"] .room-heading + .room-reviews {
+  &[data-room="cafe"] .room-content > .room-reviews:first-child {
     @apply mt-1;
   }
   &[data-room="square"] .room-content {
     @apply grid grid-cols-[minmax(0,1fr)_auto] pt-20;
-    & .room-heading {
-      @apply m-0 flex items-center text-start text-[clamp(1.25rem,1.55vw,1.55rem)] pb-2 border-b border-[var(--room-edge)];
-    }
     & .room-rail-header {
       @apply mt-0;
     }

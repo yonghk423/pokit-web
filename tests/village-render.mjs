@@ -124,12 +124,14 @@ async function layout(p, kind, host) {
     }
     const selectors = kind === "library"
       ? ["body > header", ".library-main", ".library-finder", ".library-search", "#library-search", "#library-charts"]
-      : [".reading-desk", ".reading-desk nav", ".review-feed", ".village-post", ".village-reason", ".village-open-book"];
+      : [".reading-desk", ".room-masthead", ".room-shop", ".review-feed", ".village-post", ".village-reason", ".village-open-book"];
     const snapshot = await p.evaluate((selectors) => selectors.map(selector => {
       const el = document.querySelector(selector);
       if (!el) throw Error("Missing " + selector);
       const { display, position, fontFamily, fontSize, lineHeight, color, backgroundColor, width } = getComputedStyle(el);
-      return { selector, className: el.className, display, position, fontFamily, fontSize, lineHeight, color, backgroundColor, width };
+      // Links and bridge actions have different native attributes but share presentation.
+      const className = selector === ".room-shop" ? el.matches(".button-pill.room-shop") : el.className;
+      return { selector, className, display, position, fontFamily, fontSize, lineHeight, color, backgroundColor, width };
     }), selectors);
     result.push({ width, snapshot });
     if (width !== 320) await snap(p, kind + "-" + host + "-" + width);
@@ -289,8 +291,9 @@ async function feed(native) {
     await illustration.waitFor();
     assert.equal(await main.getAttribute("data-room"), "cafe");
     assert.equal(await main.locator(".sky-title").count(), 0);
-    assert.deepEqual(await main.locator(".reading-desk nav button").allTextContents(), ["서점", "독서 커뮤니티"]);
-    assert.equal(await main.locator(".reading-desk nav [aria-current]").innerText(), "독서 커뮤니티");
+    assert.equal(await main.locator(".room-masthead button.room-shop").innerText(), "서점");
+    assert.equal(await main.locator(".room-home, .reading-desk nav").count(), 0);
+    assert.equal(await main.locator("#village-room").innerText(), "독서 커뮤니티");
     assert.equal(await main.locator("header nav").getAttribute("aria-label"), "좋아하는 책을 마을 이웃과 나눠요");
     assert.equal(await main.locator(".compact-scene").getAttribute("inert"), null);
     assert.equal((await illustration.boundingBox()).height, loadingBounds.height);
@@ -305,10 +308,13 @@ async function feed(native) {
     await snap(p, "app-picks");
   } else {
     assert.equal(await main.getAttribute("data-room"), "cafe");
-    assert.equal(await main.locator(".reading-desk nav [aria-current]").innerText(), "독서 커뮤니티");
+    assert.equal(await main.locator("#village-room").innerText(), "독서 커뮤니티");
+    const shop = main.locator(".room-masthead a.room-shop");
+    assert.equal(await shop.innerText(), "서점");
+    assert.match(await shop.getAttribute("href"), /^\/ko\/app\/library\?village=/);
     assert.equal(await main.locator(".room-posts article").count(), 1);
   }
-  for (const font of await main.locator(".village-reason, .village-byline, .reading-desk nav button").evaluateAll(
+  for (const font of await main.locator(".village-reason, .village-byline, .room-shop, .room-heading").evaluateAll(
     (els) => els.map(el => getComputedStyle(el).fontFamily),
   )) assert.match(font, /VillageUI/);
   assert.equal(await main.getByRole("combobox", { name: "언어 변경" }).count(), 1);

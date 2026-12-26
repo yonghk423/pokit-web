@@ -428,28 +428,36 @@ export function ReadingDesk({ state, locale, posts, scope = "feed", picker, writ
   if (!room) return null;
   const reviews = scope === "hidden" ? [] : state.visible(posts).filter((note) => !note.moderated);
   const editions = new Map(reviews.map(({ entry }) => [edition(entry), entry]));
+  const shopLabel = (
+    <>
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 10 5 4h14l2 6M4 12v8h16v-8M9 20v-6h6v6M10 4l-1 6m5 -6 1 6" />
+        <path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0Z" />
+      </svg>
+      {t.bookshop}
+    </>
+  );
   return (
     <div className="reading-desk">
-      <nav aria-label={t.aisle}>
-        {!state.embedded && (
-          <PillLink href={state.home} prefetch={false}>{t.square}</PillLink>
-        )}
-        {state.embedded ? (
-          <PillButton onClick={() => go("shop")}>{t.bookshop}</PillButton>
-        ) : (
-          <PillLink href={state.shop} prefetch={false}>{t.bookshop}</PillLink>
-        )}
-        <PillButton aria-current={room === "cafe" ? "page" : undefined} onClick={() => {
-          state.clearBook();
-          go("cafe");
-        }}>
-          {t.cafe}
-        </PillButton>
-      </nav>
-      <div key={room} className="room-content">
+      <div className="room-masthead">
         <h1 id="village-room" tabIndex={-1} className="room-heading">
           {room === "square" ? (locale === "ko" ? "YES24" : "Apple Books") + " · " + t.charts : t.cafe}
         </h1>
+        <div className="room-destinations">
+          {!state.embedded && (
+            <PillLink href={state.home} prefetch={false} className="room-home">
+              <span aria-hidden="true">←</span> {t.square}
+            </PillLink>
+          )}
+          {state.embedded ? (
+            <PillButton className="room-shop" onClick={() => go("shop")}>{shopLabel}</PillButton>
+          ) : (
+            <PillLink className="room-shop" href={state.shop} prefetch={false}>{shopLabel}</PillLink>
+          )}
+        </div>
+      </div>
+      <div key={room} className="room-content">
         {room === "square" && (
           <>
             <BookWindow state={state} key={locale} locale={locale} />

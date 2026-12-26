@@ -1,9 +1,6 @@
 @reference "../../../globals.css";
 
 main.library-root[data-room="cafe"] .reading-desk {
-  & .room-heading {
-    @apply sr-only m-0;
-  }
   & .cafe-audio {
     @apply mx-auto grid w-full min-w-0 gap-1 border-b border-[var(--room-edge)] py-1 text-left text-sm;
     font-family: var(--daylight-handwriting, system-ui), sans-serif;
