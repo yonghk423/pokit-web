@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { getVercelOidcToken } from "@vercel/oidc";
 export const headers = { "Cache-Control": "private, no-store" };
-export function target(req: Request) {
+export function target(req: Request, operator = false) {
   const local =
     process.env.NODE_ENV === "development" &&
     new URL(req.url).origin === "http://localhost:3107" &&
@@ -13,12 +13,12 @@ export function target(req: Request) {
       (process.env.VERCEL_ENV !== "production" ||
         req.headers.get("host") !== "www.pokitstory.com")) ||
     (req.method === "POST" &&
-      (req.headers.get("origin") !== origin ||
+      ((operator ? (local || req.headers.has("origin")) : req.headers.get("origin") !== origin) ||
         req.headers.get("content-type") !== "application/json"))
   )
     return null;
 
-  type Method = "exchange_village_ticket" | "village_feed";
+  type Method = "exchange_village_ticket" | "village_feed" | "village_translate";
   if (!local) {
     return {
       local: false,
@@ -39,7 +39,7 @@ export function target(req: Request) {
             }),
             redirect: "error",
             cache: "no-store",
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(name === "village_translate" ? 16500 : 8000),
           },
         );
         if (!response.ok) throw Error("rpc");
