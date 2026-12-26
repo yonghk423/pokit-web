@@ -5,6 +5,7 @@ import type { WorkspaceEvent } from "@/lib/ai/store";
 import { statuses, reviewName } from "@/lib/ai/reviews";
 import { modes, roles } from "@/lib/ai/brief";
 import manifest from "../../../../../plugins/web-brief/.codex-plugin/plugin.json";
+import { DesignApproval } from "./design-approval";
 import { PillButton } from "@/components/pill-button";
 
 const { version } = manifest;
@@ -73,7 +74,8 @@ export function Dashboard() {
         )}
       </form>
     );
-  const feedback = events.filter((e) => e.kind === "feedback");
+  const alerts = events.filter((e) => e.review_target?.startsWith("design-pr-"));
+  const feedback = events.filter((e) => e.kind === "feedback" && !e.review_target?.startsWith("design-pr-"));
   const filtered = feedback.filter(
     (e) =>
       (!target || target === e.review_target) &&
@@ -107,6 +109,7 @@ export function Dashboard() {
           </div>
         ))}
       </dl>
+      <DesignApproval authorization={() => "Bearer " + credential.current} alerts={alerts} />
       <section className="mt-6 border-t border-ink/15 pt-5">
         <h2 className="text-xl font-bold">직군별 의견</h2>
         <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
