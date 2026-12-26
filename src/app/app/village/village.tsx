@@ -577,18 +577,25 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
         onClose={closePreview}
       />
     );
-  if (status === "waiting" && (!surface || surface === "web")) {
+  if (status === "waiting") {
     return (
-      <main className="min-h-dvh bg-village-paper px-3 py-5 text-center text-village-blue" aria-label="Village" aria-busy="true" data-locale={locale} data-surface={surface}>
+      <main
+        className="library-root village-opening"
+        data-webview="village"
+        data-locale={locale}
+        data-surface={surface}
+        aria-label="Village"
+        aria-busy="true"
+      >
         {surface === "web" && (
-          <>
-            <div className="flex flex-wrap items-center justify-center gap-2" role="navigation" aria-label="Daylight">
-              <DaylightLinks locale={locale} active="village" />
-            </div>
-            <h1 className="mt-[16vh] font-serif text-4xl">Book <i>Village</i></h1>
-            <p role="status" className="mt-3">{t("loading")}</p>
-          </>
+          <div className="flex flex-wrap items-center justify-center gap-2" role="navigation" aria-label="Daylight">
+            <DaylightLinks locale={locale} active="village" />
+          </div>
         )}
+        <VillageSky embedded guest initial={!surface} inert locale={locale} />
+        <p className={surface === "app" || surface === "web" ? "room-loading" : "sr-only"} role="status">
+          {t("loading")}
+        </p>
       </main>
     );
   }
@@ -631,27 +638,16 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     <main
       inert={!!preview}
       className={[paper.library, styles.page, scene && "library-root", reader && styles.reader, editor && styles.composing].filter(Boolean).join(" ")}
-      aria-busy={status === "waiting" || !!fetching}
+      aria-busy={!!fetching}
       data-locale={locale}
       data-surface={surface}
       data-webview={scene ? "village" : undefined}
       data-room={rooms.room}
       aria-label="Village"
     >
-      {(!surface || surface === "web") && (
-        <div
-          className={styles.siteLinks}
-          role="navigation"
-          aria-label="Daylight"
-        >
-          {surface === "web" && (
-            <DaylightLinks locale={locale} active="village" />
-          )}
-        </div>
-      )}
-      {status === "waiting" && (surface === "app" || surface === "connecting") && (
-        <div className={styles.identity} aria-hidden>
-          <span className={styles.line} />
+      {surface === "web" && (
+        <div className={styles.siteLinks} role="navigation" aria-label="Daylight">
+          <DaylightLinks locale={locale} active="village" />
         </div>
       )}
       {editor ? (
@@ -706,33 +702,6 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
         </section>
       ) : status === "offline" ? (
         <button onClick={() => location.reload()}>{t("retry")}</button>
-      ) : status === "waiting" ? (
-        <>
-          <header className={headerStyle}>
-            {surface === "web" || surface === "app" ? (
-              <h1 className={headingStyle}>{t("feed")}</h1>
-            ) : (
-              <span className={styles.line} aria-hidden />
-            )}
-            {(surface === "app" || surface === "connecting") && (
-              <span className={styles.line} aria-hidden />
-            )}
-          </header>
-          {(surface === "app" || surface === "connecting") && (
-            <div className={styles.navPreview} aria-hidden>
-              <span className={styles.line} />
-              <span className={styles.line} />
-              <span className={styles.line} />
-            </div>
-          )}
-          <div className={surface === "app" || surface === "connecting" ? styles.feed : paper.chartSheet + " " + styles.sheet}>
-            <span className="sr-only" role="status">
-              {t("loading")}
-            </span>
-            <LoadingCard />
-            <LoadingCard />
-          </div>
-        </>
       ) : (
         status === "ready" && (
           <>

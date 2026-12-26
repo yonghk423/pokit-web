@@ -143,6 +143,7 @@ function remember(key: string, on: boolean) {
 }
 
 type SkyProps = {
+  initial?: boolean;
   rooms?: Rooms;
   guest?: boolean;
   locale: Locale;
@@ -155,6 +156,7 @@ type SkyProps = {
 };
 
 export function VillageSky({
+  initial = false,
   locale,
   guest,
   inert = false,
@@ -169,7 +171,7 @@ export function VillageSky({
   const scene = useRef<HTMLDivElement>(null);
   const [night, setNight] = useState(() => preference("night"));
   const [paused, setPaused] = useState(
-    () => window.matchMedia(reduced).matches,
+    () => typeof window === "undefined" || window.matchMedia(reduced).matches,
   );
   const [teasers, setTeasers] = useState([false, false]);
   const room = rooms?.room;
@@ -220,13 +222,30 @@ export function VillageSky({
       role="group"
       lang={locale}
       aria-label={library ? "Daylight Library" : "Book Village"}
-      data-night={night}
+      data-night={!initial && night}
       data-guest={guest || undefined}
       data-place={room}
       data-bookshop={bookshop || undefined}
       data-paused={paused || inert}
       inert={inert}
     >
+      {/* WebKit skips CSS colour functions on nested SVG images. Map the
+          readers' luminance to the same two inks as the street instead. */}
+      <svg width="0" height="0" aria-hidden="true" className="absolute">
+        <defs>
+          <filter id="village-reader-print" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="luminanceToAlpha" />
+            <feComponentTransfer result="tone">
+              <feFuncA type="linear" slope="1.35" intercept="-.2" />
+            </feComponentTransfer>
+            <feFlood floodColor="var(--color-village-blue)" result="ink" />
+            <feFlood floodColor="var(--color-village-paper)" />
+            <feComposite in2="tone" operator="in" />
+            <feComposite in2="ink" operator="over" />
+            <feComposite in2="SourceGraphic" operator="in" />
+          </filter>
+        </defs>
+      </svg>
       {embedded ? (
         <>
           <SkyTitle library={library} />
@@ -254,7 +273,7 @@ export function VillageSky({
           )}
         </>
       )}
-      <div className="sky-controls [&>button>span]:hidden">
+      {!initial && <div className="sky-controls [&>button>span]:hidden">
         <PillButton
           title={night ? t.day : t.night}
           aria-label={night ? t.day : t.night}
@@ -288,8 +307,8 @@ export function VillageSky({
             </svg>
           </PillButton>
         )}
-      </div>
-      {!embedded &&
+      </div>}
+      {(!embedded || guest) &&
         ([0, 1] as const).map((side) => {
           if (guest)
             return (

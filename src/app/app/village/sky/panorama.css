@@ -84,7 +84,7 @@
   width: min(28vw, 42svh);
   overflow: visible;
   left: 50%;
-  top: calc(var(--street-ground) - var(--shop-size) * .2);
+  top: calc(var(--street-ground) - var(--shop-size) * .255);
   transform: translate(-50%, -100%);
 }
 @supports (offset-path: path("M0 0L1 1")) {
@@ -111,7 +111,7 @@
 @media (max-height: 780px) {
   .street-letter {
     width: min(28vw, 34svh);
-    top: calc(var(--street-ground) - var(--shop-size) * .18);
+    top: calc(var(--street-ground) - var(--shop-size) * .235);
   }
 }
 .street-distance {
@@ -136,28 +136,43 @@
   opacity: 0.28;
   mask-image: linear-gradient(transparent, black 20vw, black 36vw, transparent 53vw);
 }
-/* Keep the counter just behind the reader in the central lane. */
+/* Set the florist a little farther down the lane than the coffee stand. */
+.street-florist,
 .street-kiosk {
   position: absolute;
   top: var(--street-ground);
-  left: 54%;
-  width: min(18%, 29svh, var(--shop-size) * .36);
   transform: translate(-50%, -100%);
   pointer-events: none;
 }
+.street-florist {
+  left: 44.5%;
+  /* Leave room for the account panel above the roof on short desktops. */
+  width: min(20%, clamp(24svh, 50svh - 168px, 31svh), var(--shop-size) * .42);
+  --lamp-origin: 44.5% 46%;
+}
+.street-kiosk {
+  left: 58%;
+  width: min(16.5%, 27svh, var(--shop-size) * .34);
+  margin-top: calc(var(--shop-size) * .024);
+  --lamp-origin: 68% 38%;
+}
+.street-florist img,
 .street-kiosk img {
   display: block;
   width: 100%;
   height: auto;
+  filter: var(--village-print);
 }
-.village-sky[data-night="true"] .street-kiosk img {
-  filter: brightness(.82) saturate(.85);
+.village-sky[data-night="true"] :is(.street-kiosk, .street-florist) img {
+  filter: invert(1) var(--village-print);
 }
-.village-sky[data-night="true"] .street-kiosk::after {
+.village-sky[data-night="true"] :is(.street-kiosk, .street-florist)::after {
+  --glow: .94;
+  animation: window-light 5.4s -2s ease-in-out infinite alternate;
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle closest-side at 68% 38%, var(--sky-honey), transparent 42%);
+  background: radial-gradient(circle closest-side at var(--lamp-origin), var(--sky-honey), transparent 42%);
   mix-blend-mode: screen;
 }
 .street-lot {

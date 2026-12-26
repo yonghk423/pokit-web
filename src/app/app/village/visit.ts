@@ -145,7 +145,8 @@ export class Visit {
     let ended = false;
     const id = key();
     const init = () => {
-      if (!ended && !this.doc) this.post("ready", { skeleton: false }, id);
+      // The illustrated square is visible before the session finishes connecting.
+      if (!ended && !this.doc) this.post("ready", { skeleton: true }, id);
     };
     const timer = window.setInterval(init, 500);
     const stop = () => {

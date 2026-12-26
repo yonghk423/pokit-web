@@ -77,7 +77,8 @@ try {
           const identity = location.search
             ? { code: "guest" }
             : { guest: true };
-          reply("init", msg.requestId, {
+          window.revealSquare = msg.payload.skeleton;
+          window.connectGuest = () => reply("init", msg.requestId, {
             ...identity,
             locale: "ko",
             features: ["social", "language", "authAck"],
@@ -96,10 +97,18 @@ try {
   });
   for (const suffix of ["", "?legacy=1"]) {
     calls.length = 0;
-    await page.goto(base.origin + "/app/village" + suffix, {
+    const response = await page.goto(base.origin + "/app/village" + suffix, {
       waitUntil: "domcontentloaded",
       timeout: 45000,
     });
+    assert.match(await response.text(), /class="street-world"/);
+    const opening = page.locator('main[data-surface="connecting"] .street-world');
+    await opening.waitFor();
+    assert.equal(await page.evaluate(() => window.revealSquare), true);
+    assert.equal(await page.locator("main .sky-title").textContent(), "Book Village");
+    assert.equal(await page.locator("main header, main article").count(), 0);
+    const openingBounds = await opening.boundingBox();
+    await page.evaluate(() => window.connectGuest());
     await page.waitForFunction(() =>
       window.events.some((e) => ["failed", "connected"].includes(e)),
     );
@@ -120,6 +129,8 @@ try {
     assert.equal(await page.locator("main footer, main form").count(), 0);
     const scene = page.locator(".webview-scene");
     await scene.locator(".street-world").waitFor();
+    assert.deepEqual(await scene.locator(".street-world").boundingBox(), openingBounds);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     const room = (name) => page.getByRole("button", { name, exact: true });
     const theme = scene.locator(".sky-controls button").first();
     for (const label of ["밤으로 전환", "낮으로 전환"]) {

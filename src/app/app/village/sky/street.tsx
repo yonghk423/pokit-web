@@ -356,7 +356,7 @@ function Foreground({ cafe, panorama }: { cafe: boolean; panorama: boolean }) {
         </g>
         <Reader person="browsing" x={174} floor={453} height={111} />
         <Reader person="standing-reader" x={357} floor={463} height={116} />
-        <Reader person="neighbor" x={panorama ? 489 : 446} floor={455} height={102} />
+        <Reader person="neighbor" x={panorama ? 427 : 446} floor={455} height={102} />
       </>
     );
   return (

@@ -33,13 +33,15 @@ function pathMatches(pathname: string, href: string) {
 
 // The cached library HTML has no request headers. Apply the same hints as
 // isPokitAppContext before the browser paints the header or the promotions.
-const libraryAppFlag = `
+// Only the HTML parser runs this static bootstrap. Client navigations use
+// the app context check below and must not mount a React script element.
+const libraryAppFlagHtml = { __html: `<script>
   if (new URLSearchParams(location.search).get("pokit_app") === "1" ||
       /POKIT/i.test(navigator.userAgent) || window.POKIT_APP === true ||
       window.ReactNativeWebView?.postMessage || window.webkit?.messageHandlers?.pokit?.postMessage) {
     document.documentElement.dataset.pokitApp = "1";
   }
-`;
+</script>` };
 
 export function SiteHeaderNav({
   initialInApp,
@@ -95,7 +97,7 @@ export function SiteHeaderNav({
           : "border-b border-ink/8 bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md",
       )}
     >
-      {libraryActive && <script dangerouslySetInnerHTML={{ __html: libraryAppFlag }} />}
+      {libraryActive && <span hidden dangerouslySetInnerHTML={libraryAppFlagHtml} />}
       <div className={cn(monoContainer, "flex flex-nowrap items-center justify-between gap-3 py-3 max-[760px]:gap-2 max-[760px]:py-2")}>
         <div className="flex min-w-0 items-center gap-2 max-[760px]:gap-1.5">
           {libraryActive && (

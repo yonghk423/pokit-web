@@ -19,7 +19,7 @@
 
 /* Match the iOS safe area from first paint. Only the public site uses the paper tile. */
 :global(html):has(.page) {
-  --village-paper: #faf7ef;
+  --village-paper: var(--color-village-paper);
   background-color: var(--village-paper);
 }
 :global(html body):has(.page),
@@ -439,22 +439,6 @@
   border-radius: 4px;
   background: rgb(98 87 69 / 14%);
 }
-.page header .line {
-  background: rgb(59 99 113 / 18%);
-  height: 1rem;
-}
-.page header .line:last-child:not(:first-child) {
-  width: 30%;
-}
-.navPreview {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  height: 56px;
-}
-.navPreview .line {
-  width: 21%;
-}
 .placeholder {
   padding: 18px 0;
 }
@@ -771,9 +755,6 @@
 }
 .reader nav button:not([aria-current]) {
   color: var(--reader-muted);
-}
-.reader .navPreview {
-  height: 44px;
 }
 .feed .empty {
   display: flex;

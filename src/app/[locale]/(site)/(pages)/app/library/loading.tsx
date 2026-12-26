@@ -1,18 +1,19 @@
-import { monoContainer } from "@/lib/cn";
-import { ChartSkeleton, ShelvesSkeleton } from "./library-skeleton";
-import styles from "./library.module.css";
+import { SkyTitle } from "@/app/app/village/sky/village-sky";
+import { ChartSkeleton } from "./library-skeleton";
+import "./library.css";
+import "./library-web.css";
 
 export default function Loading() {
   return (
-    <div className={styles.library} aria-busy="true">
-      <div className={styles.main}>
-        <div className={monoContainer} aria-hidden="true">
-          <div className={styles.hero}><span className={styles.lines} /></div>
-          <div className={styles.searchSlip}><span className={styles.lines} /></div>
+    <div className="library-canvas" aria-busy="true">
+      <main className="library-root" data-webview="library" aria-hidden="true">
+        <div className="library-main">
+          <div className="webview-scene text-village-blue"><SkyTitle library /></div>
+          <div className="h-12 bg-ink/5" />
+          <div className="library-lines my-9" />
+          <ChartSkeleton rail />
         </div>
-        <ChartSkeleton sheet />
-        <ShelvesSkeleton count={1} />
-      </div>
+      </main>
     </div>
   );
 }

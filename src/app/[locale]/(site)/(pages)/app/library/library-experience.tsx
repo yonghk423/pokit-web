@@ -789,7 +789,7 @@ function LibraryContent({
         <>
           <div className="sr-only">{hero}</div>
           {embedded === undefined ? (
-            <div aria-hidden="true" className="h-[clamp(198px,58vw,370px)]" />
+            <div aria-hidden="true" className="webview-scene text-village-blue"><SkyTitle library /></div>
           ) : (
             <VillageSky embedded library locale={locale} inert={!!selected} />
           )}
@@ -1003,7 +1003,7 @@ function LibraryContent({
         </p>
       </div>
 
-      {compact && !embedded && !shop && (
+      {compact && embedded === false && !shop && (
         <div className={monoContainer} data-hide-in-pokit-app>
           <AppPromotion locale={locale} placement="library-top" />
         </div>

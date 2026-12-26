@@ -35,6 +35,36 @@ main[data-webview] .webview-scene .street-world {
 main[data-webview] .webview-scene .sky-title {
   @apply relative z-[1] m-0 h-auto gap-1 pt-2 text-[clamp(1.85rem,8.6vw,3.75rem)] leading-none;
 }
+/* Reserve the account row while the native handshake is pending. */
+main.village-opening {
+  --title-ink: var(--color-village-ink);
+  @apply min-h-svh text-center text-village-blue;
+  & > [role="navigation"] { @apply h-auto min-h-[50px] gap-x-3 gap-y-0; }
+  & > .webview-scene:first-child { @apply mt-11; }
+  & .sky-shop, & .sky-controls { @apply hidden; }
+  & .room-loading { @apply my-8; font-family: var(--room-font); }
+}
+@media (min-width: 960px) and (min-height: 540px) {
+  main.village-opening:not([data-surface="app"], [data-surface="connecting"]) {
+    & > .webview-scene {
+      @apply fixed inset-0 h-auto m-0 pointer-events-none;
+    }
+    & > [role="navigation"], & .room-loading { @apply relative z-[1]; }
+    & > [role="navigation"] { @apply mt-[2svh]; }
+    & .room-loading { @apply mt-[28svh]; }
+    & .sky-shop { @apply block w-[35%]; }
+    & .sky-lamp { @apply w-[min(14%,8.5vh)]; }
+    & .street-world {
+      --shop-size: min(50vw, 100svh);
+      --street-ground: 88svh;
+      --street-corner: 33vw;
+    }
+    & .webview-scene .sky-title {
+      @apply pt-[22svh] text-[clamp(42px,4.15vw,70px)];
+    }
+    & .sky-title svg { width: .7em; }
+  }
+}
 main[data-webview] .webview-scene .sky-controls {
   @apply pointer-events-none inset-x-2 top-2 z-[2] justify-between;
 }
@@ -169,6 +199,7 @@ main[data-webview] .library-chart-rail .library-author {
 }
 
 
+main[data-webview="library"] .webview-scene,
 main[data-webview] .webview-scene:has(.webview-interior) {
   height: clamp(198px, 58vw, 370px);
 }

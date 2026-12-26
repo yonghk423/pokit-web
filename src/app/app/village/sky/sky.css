@@ -1,3 +1,26 @@
+/* The standalone Library also uses VillageSky. Limit the ink palette to Village. */
+html.village-document {
+  --color-village-paper: var(--color-village-parchment);
+  --color-village-blue: var(--color-village-ink);
+  --color-village-surface: var(--color-village-sheet);
+  --color-village-night: var(--color-village-ink);
+  --color-village-moon: var(--color-village-paper);
+  --color-village-gold: color-mix(in srgb, var(--color-village-ink) 14%, var(--color-village-paper));
+  --color-village-glass: var(--color-village-sheet);
+  --color-village-window: color-mix(in srgb, var(--color-village-sheet) 20%, var(--color-village-night));
+  --color-village-lamp: var(--color-village-sheet);
+  --village-print: grayscale(1) contrast(1.32) contrast(.86) brightness(.89) sepia(.31);
+  background: var(--color-village-paper);
+}
+.village-document .village-sky [data-person] { filter: url("#village-reader-print"); }
+.village-document .village-sky::before { opacity: .065; }
+.village-document main.library-root[data-locale="ko"]:is([data-webview], [data-sky]) {
+  --room-font: "VillageUI", "VillageBooks", Georgia, serif;
+  --font-sans: "VillageUI", "VillageBooks", system-ui, sans-serif;
+}
+.village-document main.library-root[data-locale="ko"] :is(.guest-windows, [role="navigation"] a) {
+  font-family: var(--room-font);
+}
 /* Printed streets share one sheet of paper with the reading column. */
 .village-sky, .village-sky + main[data-guest] {
   --sky-paper: var(--color-village-paper);
@@ -405,7 +428,7 @@ main.library-root[data-sky]::before {
     0 4px color-mix(in srgb, var(--color-village-blue) 26.67%, transparent),
     0 9px 22px color-mix(in srgb, var(--color-village-blue) 3.53%, transparent);
 }
-main.library-root[data-sky] > [role="navigation"] {
+main.library-root:is([data-sky], .village-opening) > [role="navigation"] {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -414,10 +437,10 @@ main.library-root[data-sky] > [role="navigation"] {
   gap: clamp(12px, 2vw, 32px);
   margin: 0;
 }
-main.library-root[data-sky] > [role="navigation"] span {
+main.library-root:is([data-sky], .village-opening) > [role="navigation"] span {
   display: none;
 }
-main.library-root[data-sky] > [role="navigation"] a {
+main.library-root:is([data-sky], .village-opening) > [role="navigation"] a {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -433,8 +456,8 @@ main.library-root[data-sky] > [role="navigation"] a {
   box-shadow: none;
   text-decoration: none;
 }
-main.library-root[data-sky] > [role="navigation"] a[aria-current="page"],
-main.library-root[data-sky] > [role="navigation"] a:hover {
+main.library-root:is([data-sky], .village-opening) > [role="navigation"] a[aria-current="page"],
+main.library-root:is([data-sky], .village-opening) > [role="navigation"] a:hover {
   text-decoration: underline;
   text-underline-offset: 7px;
 }
@@ -767,9 +790,7 @@ main.library-root[data-surface="web"] > [role="navigation"] a {
 /* Keep the paper and pen drawing in view until the desktop layout is
    measured. The fallback releases the first paint even if hydration fails. */
 @media (min-width: 960px) and (min-height: 540px) and (scripting: enabled) {
-  html:not([data-pokit-app="1"]) .library-canvas:not(:has(.village-sky, :focus-within))::after,
-  body:has(> nav[aria-label="빌리지 개발 환경"])
-    main.library-root:not([data-surface]):not(:focus-within)::after {
+  html:not([data-pokit-app="1"]) .library-canvas:not(:has(.village-sky, :focus-within))::after {
     content: "";
     position: fixed;
     inset: 0;

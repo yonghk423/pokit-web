@@ -173,7 +173,7 @@ async function feed(native) {
       window.ReactNativeWebView = {
         postMessage(raw) {
           const { type, requestId, payload } = JSON.parse(raw);
-          if (type === "daylight.notes.ready.v1" && payload.skeleton === false)
+          if (type === "daylight.notes.ready.v1" && payload.skeleton === true)
             window.dispatchEvent(
               new MessageEvent("message", {
                 data: JSON.stringify({
@@ -212,44 +212,22 @@ async function feed(native) {
   const resp = await p.goto(base + "/app/village" + (native ? "" : "?room=cafe"), {
     waitUntil: "domcontentloaded",
   });
-  assert.match(await resp.text(), /aria-busy="true"/);
+  const html = await resp.text();
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /class="street-world"/);
   const main = p.locator("main");
-  await main.locator("h1").waitFor();
-  assert.equal(await main.locator("h1").innerText(), native ? "좋아하는 책을 마을 이웃과 나눠요" : "Book Village");
+  await main.locator(".room-loading").waitFor();
   assert.equal(await main.getAttribute("aria-busy"), "true");
-  assert.equal(await main.locator("button,article").count(), 0);
+  assert.equal(await main.locator("button:not([inert] *), article, header").count(), 0);
   assert.equal(await main.locator(".header-app-cta").count(), native ? 0 : 3);
-  assert.equal(
-    await main.locator('[role="status"]').innerText(),
-    "추천을 불러오는 중",
-  );
-  await p.evaluate(() => document.fonts.ready);
-  if (native) {
-    const heading = main.locator('[role="heading"][aria-level="1"]');
-    const style = await heading.evaluate((el) => ({
-      paper: getComputedStyle(document.body).backgroundColor,
-      texture: getComputedStyle(document.body).backgroundImage,
-      loaded: [...document.fonts].some(
-        (font) => font.family === "VillageTitle" && font.status === "loaded",
-      ),
-      titles: [...el.children].map((span) => {
-        const css = getComputedStyle(span);
-        return [span.textContent, css.fontSize, css.fontWeight];
-      }),
-      fits: el.scrollWidth <= el.clientWidth,
-    }));
-    assert.deepEqual(style, {
-      paper: "rgb(250, 247, 239)",
-      texture: "none",
-      loaded: true,
-      titles: [
-        ["DAYLIGHT", "26.6px", "400"],
-        ["BOOK VILLAGE", "19px", "400"],
-      ],
-      fits: true,
-    });
-  }
-  const y = native ? (await main.locator("header").boundingBox()).y : 0;
+  assert.equal(await main.locator('[role="status"]').innerText(), "추천을 불러오는 중");
+  assert.equal(await main.locator(".sky-title").textContent(), "Book Village");
+  const street = main.locator(".webview-scene .street-world");
+  await street.waitFor();
+  const bounds = await street.boundingBox();
+  assert.ok(bounds?.height > 0);
+  assert.equal(await main.locator(".webview-scene").evaluate(el =>
+    getComputedStyle(el).color), "rgb(21, 18, 14)");
   await snap(p, native ? "app-loading" : "web-loading");
   release();
   await main.locator("article").waitFor();
@@ -284,13 +262,13 @@ async function feed(native) {
         return [css.backgroundColor, css.backgroundImage];
       }),
     );
-    assert.deepEqual(surfaces, [["rgb(245, 242, 230)", "none"], ["rgba(0, 0, 0, 0)", "none"]]);
+    assert.deepEqual(surfaces, [["rgb(233, 223, 209)", "none"], ["rgba(0, 0, 0, 0)", "none"]]);
     await main.locator(".webview-scene .street-world").waitFor();
     assert.match(await main.locator("header h1").evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
     assert.deepEqual(await main.locator(".reading-desk nav button").allTextContents(), ["마을", "서점", "독서 커뮤니티"]);
   }
   assert.equal(await main.getAttribute("aria-busy"), "false");
-  if (native) assert((await main.locator("header").boundingBox()).y > y);
+  if (native) assert.equal((await street.boundingBox()).height, bounds.height);
   else {
     await main.locator(".webview-scene .webview-interior").waitFor();
     assert.equal(await main.getAttribute("data-surface"), "web");
@@ -388,7 +366,7 @@ async function fallback() {
       r.fulfill({ status: 503, json: { error: "failed" } }),
     );
     await p.goto(base + "/app/village", { waitUntil: "domcontentloaded" });
-    await p.locator("main button").waitFor();
+    await p.locator('main[aria-busy="false"] > button').waitFor();
     assert.equal(await p.locator("main").getAttribute("data-locale"), expected);
     assert.equal(await p.locator("main").getAttribute("aria-busy"), "false");
     await p.close();

@@ -1,6 +1,7 @@
 import { memo, useState } from "react";
 import Image from "next/image";
 import coffeeStand from "@/assets/daylight/village/coffee-stand.webp";
+import cornerFlorist from "@/assets/daylight/village/corner-florist.webp";
 import { PillButton } from "@/components/pill-button";
 import { Street } from "./street";
 import "./panorama.css";
@@ -148,6 +149,9 @@ export const Panorama = memo(function Panorama({ doors }: { doors: string[] }) {
         <Sky />
         <Rooftops />
         <div className="street-paving" />
+        <div className="street-florist" aria-hidden="true">
+          <Image src={cornerFlorist} alt="" unoptimized loading="eager" />
+        </div>
         <div className="street-kiosk" aria-hidden="true">
           <Image src={coffeeStand} alt="" unoptimized loading="eager" />
         </div>

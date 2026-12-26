@@ -77,6 +77,12 @@ try {
   assert.equal(lists, 1);
   assert.equal(await heart.getAttribute("aria-pressed"), "true");
   await page.evaluate(() => window.emit("resume"));
+  // A click below the illustrated header can scroll the reader away from
+  // the top. In that case the retained feed only refreshes upon returning.
+  if (await page.evaluate(() => window.scrollY > 0)) {
+    assert.equal(lists, 1);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
   await cards.first().getByText("Book 99").waitFor();
   assert.equal(lists, 2);
   assert.deepEqual(errors, []);
