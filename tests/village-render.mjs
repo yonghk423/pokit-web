@@ -122,6 +122,10 @@ async function website() {
     "Village",
   );
   await responsive(p, 'main [role="navigation"]', "village-header");
+  await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).click();
+  await p.locator("#room-reviews").waitFor();
+  await p.locator(".room-hint").waitFor();
+  assert.equal(await p.locator(".reading-desk .book-rail, .room-rail-header").count(), 0);
   await p.getByRole("link", { name: "Daylight Library" }).click();
   await p.waitForURL(base + "/ko/app/library");
   await p.locator("body > header").waitFor();
@@ -252,7 +256,16 @@ async function feed(native) {
   const fonts = await main.locator(":scope > nav button, article p, article time").evaluateAll(
     (elements) => elements.map((el) => getComputedStyle(el).fontFamily),
   );
-  for (const font of fonts) assert.match(font, /^"?VillageUI/);
+  if (native) {
+    for (const font of fonts) assert.match(font, /^"?VillageUI/);
+  } else {
+    const body = main.locator("article p[dir]").first();
+    assert(await body.evaluate(el => {
+      const style = getComputedStyle(el);
+      return parseFloat(style.fontSize) >= 17 && parseFloat(style.lineHeight) >= 28;
+    }));
+    assert((await body.boundingBox()).y < (await main.locator("article button[aria-haspopup=dialog]").first().boundingBox()).y);
+  }
   const picker = main.getByRole("combobox", { name: "언어 변경" });
   assert.equal(await picker.count(), 1);
   if (native) {

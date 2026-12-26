@@ -218,4 +218,9 @@ main.library-root[data-webview="village"][data-room] > header h1 {
   @apply text-[var(--room-blue)];
   font-family: var(--room-font);
 }
-main[data-webview="village"] .reading-desk .cafe-audio { @apply font-sans; }
+main[data-webview="village"][data-room="cafe"] > header:empty { @apply hidden; }
+main[data-webview="village"][data-room="cafe"] .webview-scene {
+  height: clamp(148px, 42vw, 224px);
+  & .sky-title { @apply text-[clamp(1.6rem,7.8vw,2.5rem)]; }
+  & .room-print { @apply w-[min(29vw,166px)]; }
+}

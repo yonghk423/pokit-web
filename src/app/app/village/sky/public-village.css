@@ -13,17 +13,6 @@ main.public-village .guest-entry .button-pill > span:first-child { @apply hidden
 main.public-village:not([data-sky]) > [role="navigation"] {
   @apply flex flex-wrap items-center justify-center gap-2 py-2;
 }
-main.public-village .public-reviews {
-  --font-sans: "VillageUI", "VillageBooks", -apple-system, system-ui, sans-serif;
-  @apply font-sans;
-  @apply mb-6 grid w-full gap-4 text-left text-[var(--room-blue)] md:grid-cols-2 xl:grid-cols-3;
-}
-main.public-village .public-reviews article {
-  @apply min-w-0 break-words rounded-sm border border-[var(--room-edge)] bg-[var(--color-village-surface)] p-5;
-}
-main.public-village .public-reviews article p {
-  @apply mt-2 whitespace-pre-wrap text-base leading-7;
-}
 main.public-village > footer {
   @apply mx-auto mt-10 max-w-xl text-center text-[var(--room-text)];
 }

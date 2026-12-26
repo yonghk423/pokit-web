@@ -11,6 +11,12 @@ body:has(> .village-sky[data-place]) {
   @apply relative min-h-svh;
 }
 
+/* Keep the shop signs within the title and navigation band above reviews. */
+body:has(> .village-sky[data-place="cafe"]) {
+  --room-brand-height: clamp(80px, 11vh, 116px);
+  --room-street-height: calc(var(--room-brand-height) + 102px);
+}
+
 body > .village-sky[data-place] {
   --gap: min(20vw, 400px);
   @apply absolute inset-0 z-auto;
@@ -25,6 +31,9 @@ body > .village-sky[data-place] {
   }
   & .sky-shop {
     @apply top-14 bottom-auto z-[2] w-[var(--gap)] h-[calc(var(--room-street-height)-56px)];
+  }
+  &[data-place="cafe"] .sky-shop {
+    @apply top-9 h-[calc(var(--room-street-height)-36px)];
   }
   & .sky-shop .sky-print {
     @apply top-[41%] left-1/2 right-auto -translate-x-1/2 w-[min(100%,calc(var(--room-street-height)-88px))];
@@ -59,8 +68,8 @@ body > .village-sky[data-place] {
   &[data-room="cafe"] .room-content {
     @apply pt-4;
   }
-  & .room-welcome {
-    @apply mx-auto w-[var(--room-center)] mb-4 text-base;
+  &[data-room="cafe"] .room-heading + .room-reviews {
+    @apply mt-1;
   }
   &[data-room="square"] .room-content {
     @apply grid grid-cols-[minmax(0,1fr)_auto] pt-20;
@@ -77,10 +86,6 @@ body > .village-sky[data-place] {
   &[data-room="square"] .village-browser-identity ~ .reading-desk .room-content {
     @apply pt-8;
   }
-  & .reading-desk .cafe-audio {
-    @apply w-[var(--room-center)] mb-0;
-  }
-
   & .room-rail-header,
   & .room-reviews {
     @apply flex flex-wrap items-center justify-end gap-x-5 gap-y-1 border-b border-[var(--room-edge)] pt-0 pb-2 mt-8 text-start;
@@ -181,39 +186,7 @@ body > .village-sky[data-place] {
   & .room-reading .room-links > * + * {
     @apply border-t border-[var(--room-edge)];
   }
-  & .room-links [role="timer"] {
-    @apply pt-4 text-3xl font-medium;
-  }
 
-  & > :is(.room-posts, .village-browser-feed) {
-    @apply grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-x-6 gap-y-5 p-0 mt-5 [background:none];
-  }
-  & > :is(.room-posts, .village-browser-feed) > article {
-    @apply min-w-0 border-0 border-t border-[var(--room-edge)] px-5 pt-4 pb-3 [background:var(--grain)] break-words;
-  }
-  & > :is(.room-posts, .village-browser-feed) > article:only-child {
-    @apply grid grid-cols-[minmax(240px,30%)_minmax(0,1fr)] gap-x-8 items-center;
-    & > :is(.village-open-book, .village-browser-edition) {
-      @apply col-start-1 row-start-1 row-span-4 mt-0;
-    }
-    & > :not(.village-open-book, .village-browser-edition) {
-      @apply col-start-2;
-    }
-  }
-  & .room-posts .village-open-book {
-    @apply rounded-sm bg-radio/5;
-  }
-  & .room-posts article > small,
-  & .room-posts .village-actions small {
-    @apply font-sans text-sm;
-  }
-  & .room-posts article > small span {
-    @apply font-sans font-semibold text-[15px] text-[var(--room-blue)];
-  }
-  & .room-posts article > p,
-  & .village-browser-post .village-browser-reason {
-    @apply my-3 text-[16px] leading-[1.75] [overflow-wrap:anywhere];
-  }
   & .village-browser-feed > .village-browser-empty {
     @apply col-span-full text-[var(--room-text)];
   }
@@ -237,7 +210,7 @@ body > .village-sky[data-place] {
     & .sky-title {
       @apply text-[clamp(36px,4vw,48px)];
     }
-    & .sky-title svg, & .room-welcome {
+    & .sky-title svg {
       @apply hidden;
     }
     & .room-reviews, & .room-rail-header, & .room-reading {

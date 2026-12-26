@@ -39,14 +39,17 @@ function LoadingCard() {
 }
 
 function Card({
+  review = false,
   note,
   details,
   children,
 }: {
   note: Note;
   details: BookDetails;
+  review?: boolean;
   children?: React.ReactNode;
 }) {
+  const text = <p dir="auto">{note.reason}</p>;
   return (
     <article>
       <small>
@@ -60,8 +63,9 @@ function Card({
           </time>
         )}
       </small>
+      {review && text}
       <BookButton entry={note.entry} mine={note.mine} details={details} placement="paper" />
-      <p dir="auto">{note.reason}</p>
+      {!review && text}
       {children}
     </article>
   );
@@ -603,9 +607,9 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
           {(reviews) => (
             <>
               {reviews.length > 0 && (
-                <div className="public-reviews">
+                <div className="public-reviews review-feed">
                   {reviews.map(note => (
-                    <Card key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
+                    <Card review key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
                       <small>♡ {note.likes}</small>
                     </Card>
                   ))}
@@ -835,9 +839,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
               <h1 className="sr-only">{t(editor.note ? "edit" : "recommend")}</h1>
             ) : (
               <header className={headerStyle}>
-                <h1 className={headingStyle}>
-                  {t("feed")}
-                </h1>
+                {rooms.room !== "cafe" && <h1 className={headingStyle}>{t("feed")}</h1>}
                 {member && profile && rename === undefined && !locked && !nameLimited && (
                   <button
                     disabled={busy}
@@ -966,7 +968,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                     ))}
                   </nav>
                 )}
-                <div className={app ? styles.feed : paper.chartSheet + " " + styles.sheet}>
+                <div className={app ? [styles.feed, rooms.room === "cafe" && "review-feed"].filter(Boolean).join(" ") : paper.chartSheet + " " + styles.sheet}>
                   {fetching && (
                     <span className="sr-only" role="status">
                       {t("loading")}
@@ -989,7 +991,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                   {displayedPosts.map((note) => {
                     if (!member) {
                       return (
-                        <Card key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
+                        <Card review={rooms.room === "cafe"} key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
                           {note.moderated && <small>{t("moderated")}</small>}
                           <div className={styles.actions}><small>♡ {note.likes}</small></div>
                         </Card>

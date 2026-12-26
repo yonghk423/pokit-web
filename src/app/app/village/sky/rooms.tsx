@@ -214,7 +214,6 @@ function BookWindow({ state, locale }: { state: Rooms; locale: Locale }) {
     <>
       {state.wide && (
         <div className="room-rail-header">
-          {state.room === "cafe" && <h2>{t.together}</h2>}
           {browse}
           {(canPrev || canNext) && (
             <div className="room-rail-controls">
@@ -622,16 +621,6 @@ export function ReadingDesk({
         )}
         {room === "cafe" && (
           <>
-            {!book && (
-              <div className="room-welcome mb-4 text-balance text-[15px]">
-                {cafeCopy[locale].welcome}
-              </div>
-            )}
-            <CafeAudio
-              locale={locale}
-              reviews={reviews}
-              onJoin={book ? undefined : (entry) => go("cafe", entry)}
-            />
             {book ? (
               <CafeBook
                 key={edition(book)}
@@ -642,51 +631,45 @@ export function ReadingDesk({
                 write={write}
               />
             ) : (
-              <>
-                {!reviews.length && scope === "feed" && (
-                  <BookWindow state={state} key={locale} locale={locale} />
-                )}
-                <div className="room-reviews">
-                  <h2 id="room-reviews" tabIndex={-1}>
-                    {t.nearby}
-                  </h2>
-                  {editions.size > 0 && (
-                    <div className="room-filter">
-                      <select
-                        aria-label={t.filter}
-                        value=""
-                        onChange={(event) => {
-                          const entry = editions.get(event.currentTarget.value);
-                          if (entry) go("cafe", entry);
-                        }}
-                      >
-                        <option value="">{t.all}</option>
-                        {Array.from(editions, ([id, entry]) => (
-                          <option key={id} value={id}>
-                            {entry.book.title} · {entry.book.author}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                  {recommend && (
-                    <PillButton
-                      disabled={disabled}
-                      aria-expanded={recommend.expanded}
-                      onClick={recommend.toggle}
+              <div className="room-reviews">
+                <h2 id="room-reviews" tabIndex={-1}>
+                  {t.nearby}
+                </h2>
+                {editions.size > 0 && (
+                  <div className="room-filter">
+                    <select
+                      aria-label={t.filter}
+                      value=""
+                      onChange={(event) => {
+                        const entry = editions.get(event.currentTarget.value);
+                        if (entry) go("cafe", entry);
+                      }}
                     >
-                      {recommend.label}
-                    </PillButton>
-                  )}
-                  {!state.embedded &&
-                    (reviews.length > 0 || scope !== "feed") && (
-                      <a href={state.shop} className="room-find">
-                        {t.find} →
-                      </a>
-                    )}
-                </div>
-              </>
+                      <option value="">{t.all}</option>
+                      {Array.from(editions, ([id, entry]) => (
+                        <option key={id} value={id}>
+                          {entry.book.title} · {entry.book.author}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {recommend && (
+                  <PillButton
+                    disabled={disabled}
+                    aria-expanded={recommend.expanded}
+                    onClick={recommend.toggle}
+                  >
+                    {recommend.label}
+                  </PillButton>
+                )}
+              </div>
             )}
+            <CafeAudio
+              locale={locale}
+              reviews={reviews}
+              onJoin={book ? undefined : (entry) => go("cafe", entry)}
+            />
             {scope === "feed" && !reviews.length && (
               <p className="room-hint">{book ? t.empty : t.noReviews}</p>
             )}

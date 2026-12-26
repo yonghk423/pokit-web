@@ -1,6 +1,5 @@
 export const cafeCopy = {
   ko: {
-    welcome: "같은 책을 읽고 서로의 생각을 나눠 보세요.",
     pick: "들을 리뷰 선택",
     listen: "리뷰 듣기",
     stop: "듣기 중지",
@@ -11,7 +10,6 @@ export const cafeCopy = {
     copied: "링크를 복사했어요",
   },
   en: {
-    welcome: "Read together and listen to what other readers think.",
     pick: "Choose a review",
     listen: "Listen to review",
     stop: "Stop reading",
@@ -22,7 +20,6 @@ export const cafeCopy = {
     copied: "Link copied",
   },
   ja: {
-    welcome: "同じ本を読み、みんなの感想を聞いてみましょう。",
     pick: "聞きたい感想を選ぶ",
     listen: "感想を聞く",
     stop: "読み上げを停止",
@@ -33,7 +30,6 @@ export const cafeCopy = {
     copied: "コピーしました",
   },
   "zh-TW": {
-    welcome: "一起讀同一本書，聽聽彼此的感想。",
     pick: "選擇要聽的書評",
     listen: "聆聽書評",
     stop: "停止朗讀",

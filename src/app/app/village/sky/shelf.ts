@@ -45,7 +45,6 @@ export function cafeEntry(store?: string, id?: string): Entry | undefined {
 
 export const shelf = {
   ko: {
-    together: "같이 읽을 책",
     prevBooks: "이전 책 보기",
     nextBooks: "다음 책 보기",
     bookshop: "서점",
@@ -78,7 +77,6 @@ export const shelf = {
     square: "마을",
   },
   en: {
-    together: "Books to read together",
     prevBooks: "Previous books",
     nextBooks: "Next books",
     bookshop: "Bookshop",
@@ -111,7 +109,6 @@ export const shelf = {
     square: "Village",
   },
   ja: {
-    together: "一緒に読む本",
     prevBooks: "前の本を表示",
     nextBooks: "次の本を表示",
     bookshop: "書店",
@@ -144,7 +141,6 @@ export const shelf = {
     square: "街",
   },
   "zh-TW": {
-    together: "一起讀的書",
     prevBooks: "上一組書籍",
     nextBooks: "下一組書籍",
     bookshop: "書店",

@@ -129,6 +129,9 @@ try {
     }
     await room("움직임 멈추기").click();
     assert.equal(await scene.getAttribute("data-paused"), "true");
+    await room("독서 커뮤니티").click();
+    await page.locator("#room-reviews").waitFor();
+    assert.equal(await page.locator(".reading-desk .book-rail, .room-rail-header").count(), 0);
     await room("서점").click();
     await page.getByRole("searchbox").fill(entry.book.title);
     await room("검색").click();
