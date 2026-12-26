@@ -135,13 +135,10 @@ try {
     await page.locator(".webview-results .room-cover").click();
     await page.locator(".room-reading").waitFor();
     assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
-    await room("15분 같이 읽기").click();
-    await page.getByRole("timer").waitFor();
-    assert.equal(
-      await page.locator(".cafe-audio select").first().inputValue(),
-      "",
-    );
-    assert.equal(await page.locator("audio").evaluate((el) => el.paused), true);
+    await room("리뷰 듣기").waitFor();
+    assert.equal(await page.locator("main audio, main [role=timer]").count(), 0);
+    assert.equal(await room("15분 같이 읽기").count(), 0);
+    assert.equal(await page.getByRole("combobox", { name: "배경음악" }).count(), 0);
     await room("마을").click();
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
     await page.getByRole("button", { name: "로그인", exact: true }).click();

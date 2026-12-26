@@ -16,10 +16,7 @@ main.library-root[data-room="cafe"] .reading-desk {
   & .button-pill {
     @apply shrink-0 gap-1.5 whitespace-nowrap tracking-normal shadow-none hover:underline hover:underline-offset-4;
   }
-  & .button-pill.cafe-toggle {
-    @apply size-11 rounded-full border border-[var(--room-edge)] text-inherit hover:bg-brand/20 disabled:opacity-35;
-  }
-  & .cafe-toggle > span, & .room-links .button-pill > span {
+  & .room-links .button-pill > span {
     @apply hidden;
   }
   & .room-reviews {
@@ -31,7 +28,7 @@ main.library-root[data-room="cafe"] .reading-desk {
   & .cafe-audio [role="alert"] {
     @apply py-1 text-sm;
   }
-  & .cafe-audio input:focus-visible {
+  & .cafe-audio select:focus-visible {
     @apply outline-2 outline-offset-2;
   }
 }

@@ -3,7 +3,7 @@ import type { Entry } from "../types";
 import { withLocale } from "@/lib/locale-path";
 
 const stores = { ko: "kr", en: "us", ja: "jp", "zh-TW": "tw" } as const;
-export type CafeStart = { book?: Entry; page: number; until?: number };
+export type CafeStart = { book?: Entry; page: number };
 
 export function shopUrl(locale: Locale, monitor: boolean) {
   return withLocale(locale, "/app/library") + "?village=" + (monitor ? "monitor" : "member");

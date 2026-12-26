@@ -325,6 +325,33 @@ async function feed(native) {
     native,
   });
 }
+async function sharedBook() {
+  const p = await open("ko-KR");
+  await p.route("**/api/library-notes/v1/posts", (r) =>
+    r.fulfill({ json: { posts: [], hasMore: false, mode: "on" } }),
+  );
+  await p.route("**/api/pokitstory-books**", (r) =>
+    r.fulfill({ json: { items: [{ ...book.entry.book, description: "눈이 내린다. ".repeat(22) + "마지막 문단." }] } }),
+  );
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (url) => { window.sharedLink = url; } },
+    });
+  });
+  const id = String(book.entry.book.itemId);
+  const url = base + "/app/village?room=cafe&store=kr&book=" + id + "&page=2";
+  await p.goto(url + "&until=" + (Date.now() + 600000), { waitUntil: "domcontentloaded" });
+  await p.locator(".room-copy").getByText(/마지막 문단/).waitFor();
+  for (const width of [390, 1440]) {
+    await p.setViewportSize({ width, height: 844 });
+    await p.waitForFunction((wide) => !!document.querySelector("main[data-sky]") === wide, width >= 960);
+    assert.equal(await p.locator(".cafe-audio, main audio, main [role=timer]").count(), 0);
+    assert.equal(await p.getByRole("button", { name: "15분 같이 읽기" }).count(), 0);
+  }
+  await p.getByRole("button", { name: "같이 읽기 링크 복사" }).click();
+  assert.equal(await p.evaluate(() => window.sharedLink), url);
+  await p.close();
+}
 async function fallback() {
   for (const [locale, expected] of [
     ["ja-JP", "ja"],
@@ -346,6 +373,7 @@ try {
   await feed(false);
   await feed(true);
   await fallback();
+  await sharedBook();
   await website();
   assert.deepEqual(errors, []);
   console.log("Village rendering passed");

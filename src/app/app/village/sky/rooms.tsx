@@ -44,7 +44,6 @@ export function useRooms({
   );
   const [book, setBook] = useState(cafe?.book);
   const [page, setPage] = useState(cafe?.page ?? 0);
-  const [until, setUntil] = useState(cafe?.until);
   const room = available
     ? (place ?? (wide || embedded ? "square" : "cafe"))
     : undefined;
@@ -56,7 +55,6 @@ export function useRooms({
     if (next === "cafe" && selection) {
       if (!book || edition(selection) !== edition(book)) {
         setPage(0);
-        setUntil(undefined);
       }
       setBook(selection);
     }
@@ -88,8 +86,6 @@ export function useRooms({
     book,
     page,
     setPage,
-    until,
-    setUntil,
     go,
     visible,
     shop,
@@ -378,67 +374,6 @@ type DeskProps = {
   disabled?: boolean;
 };
 
-const readingDuration = 15 * 60;
-
-function remaining(until?: number) {
-  if (!until) return 0;
-  const seconds = Math.ceil((until - Date.now()) / 1000);
-  return seconds > 0 && seconds <= readingDuration ? seconds : 0;
-}
-
-function ReadingSession({
-  state,
-  href,
-  locale,
-}: {
-  state: Rooms;
-  href: string;
-  locale: Locale;
-}) {
-  const t = cafeCopy[locale];
-  const { until, setUntil } = state;
-  // A shared deadline keeps late arrivals and background tabs on the same clock.
-  const [seconds, setSeconds] = useState(() => remaining(until));
-  const active = seconds > 0;
-  useEffect(() => {
-    if (!active) return;
-    const tick = () => setSeconds(remaining(until));
-    const timer = window.setInterval(tick, 1000);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, [active, until]);
-
-  const link = active ? href + "&until=" + until : href;
-  return (
-    <>
-      {active && (
-        <span role="timer" className="font-sans tabular-nums">
-          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        </span>
-      )}
-      <PillButton
-        onClick={() => {
-          setSeconds(active ? 0 : readingDuration);
-          setUntil(active ? undefined : Date.now() + readingDuration * 1000);
-        }}
-      >
-        {active ? t.leave : t.start}
-      </PillButton>
-      {!state.embedded && (
-        <ReadingInvite key={link} href={link} locale={locale} />
-      )}
-      {until && !active && (
-        <span role="status" className="w-full text-sm">
-          {t.finished}
-        </span>
-      )}
-    </>
-  );
-}
-
 function ReadingInvite({ href, locale }: { href: string; locale: Locale }) {
   const t = cafeCopy[locale];
   const [copied, setCopied] = useState(false);
@@ -511,6 +446,9 @@ function CafeBook({
     bookLocale ?? locale,
   );
   const page = Math.min(state.page, pages.length - 1);
+  const invite = !state.embedded && detail && bookLocale
+    ? cafeUrl(bookLocale, false, entry.book.itemId, page)
+    : undefined;
   return (
     <>
       <div className="room-reading">
@@ -572,13 +510,7 @@ function CafeBook({
           ) : (
             <a href={state.shop}>{t.another}</a>
           )}
-          {detail && bookLocale && (
-            <ReadingSession
-              state={state}
-              locale={locale}
-              href={cafeUrl(bookLocale, false, entry.book.itemId, page)}
-            />
-          )}
+          {invite && <ReadingInvite key={invite} locale={locale} href={invite} />}
         </div>
       </div>
       <div className="room-reviews">

@@ -80,15 +80,6 @@ body > .village-sky[data-place] {
   & .reading-desk .cafe-audio {
     @apply w-[var(--room-center)] mb-0;
   }
-  & .cafe-audio[data-reviews] {
-    @apply grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-5;
-  }
-  & .cafe-audio > div + div {
-    @apply border-t-0 border-l pl-4 pt-0;
-  }
-  & .cafe-audio [role="alert"] {
-    @apply col-span-full row-start-2;
-  }
 
   & .room-rail-header,
   & .room-reviews {
@@ -237,20 +228,6 @@ body > .village-sky[data-place] {
   }
 }
 
-@media (max-width: 1220px) {
-  .village-sky[data-place] + main.library-root[data-surface="web"][data-sky][data-room] {
-    & .cafe-audio[data-reviews] {
-      @apply grid-cols-1;
-    }
-    & .cafe-audio > div + div {
-      @apply border-l-0 border-t pl-0 pt-1;
-    }
-    & .cafe-audio [role="alert"] {
-      @apply row-auto;
-    }
-  }
-}
-
 @media (max-height: 760px) {
   body:has(> .village-sky[data-place]) {
     --room-brand-height: 68px;
@@ -265,12 +242,6 @@ body > .village-sky[data-place] {
     }
     & .room-reviews, & .room-rail-header, & .room-reading {
       @apply mt-5;
-    }
-    & .village-browser-identity ~ .reading-desk .cafe-audio[data-reviews] {
-      @apply w-full max-w-4xl grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)];
-      & > div + div {
-        @apply border-t-0 border-l pl-4 pt-0;
-      }
     }
   }
 }

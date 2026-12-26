@@ -25,7 +25,6 @@ type Props = {
 export function PublicVillage(props: Props) {
   const query = useSearchParams();
   const page = Number(query.get("page"));
-  const until = Number(query.get("until"));
   const cafe =
     query.get("room") === "cafe"
       ? {
@@ -34,7 +33,6 @@ export function PublicVillage(props: Props) {
             query.get("book") ?? undefined,
           ),
           page: Number.isSafeInteger(page) && page > 0 ? page - 1 : 0,
-          until: Number.isSafeInteger(until) && until > 0 ? until : undefined,
         }
       : undefined;
 
