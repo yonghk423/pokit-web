@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
 import { SiteHeaderNav } from "@/components/site-header-nav";
 import { header } from "./site";
 const meta = {
@@ -22,6 +23,14 @@ export const Daylight: Story = {
 export const Library: Story = {
   name: "Library 선택",
   parameters: { nextjs: { navigation: { pathname: "/ko/app/library" } } },
+};
+export const LibraryInApp: Story = {
+  name: "앱 안의 라이브러리",
+  args: { initialInApp: true },
+  parameters: { nextjs: { navigation: { pathname: "/ko/app/library" } } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Daylight 라이브러리", { exact: true })).toBeVisible();
+  },
 };
 export const Mobile: Story = {
   name: "좁은 화면 · 320px",

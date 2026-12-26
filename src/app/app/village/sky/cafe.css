@@ -6,7 +6,7 @@ main.library-root[data-room="cafe"] .reading-desk {
   }
   & .cafe-audio {
     @apply mx-auto grid w-full min-w-0 gap-1 border-b border-[var(--room-edge)] py-1 text-left text-sm;
-    font-family: system-ui, sans-serif;
+    font-family: var(--daylight-handwriting, system-ui), sans-serif;
     & > div {
       @apply mx-auto w-full max-w-[46rem] flex-wrap gap-x-3 gap-y-0;
     }
@@ -16,7 +16,7 @@ main.library-root[data-room="cafe"] .reading-desk {
     font-family: inherit;
   }
   & .cafe-audio option {
-    @apply bg-[var(--room-surface)] text-[var(--room-blue)];
+    @apply bg-[var(--room-surface)] text-[var(--room-ink)];
   }
   & .button-pill {
     @apply shrink-0 gap-1.5 whitespace-nowrap tracking-normal shadow-none hover:underline hover:underline-offset-4;
@@ -30,6 +30,18 @@ main.library-root[data-room="cafe"] .reading-desk {
       @apply mr-auto text-xl font-semibold leading-snug;
     }
   }
+  & .room-reviews .room-write.button-pill {
+    @apply min-h-11 max-w-full rounded-full px-4 py-2 gap-2 font-sans text-sm font-semibold leading-snug text-center whitespace-normal break-keep no-underline;
+    background: var(--room-text);
+    color: var(--sky-paper, var(--room-surface));
+    & > span:first-child { @apply hidden; }
+    & svg { @apply shrink-0; }
+    &:hover { @apply underline underline-offset-4; }
+    &:focus-visible { @apply outline-solid outline-2 outline-offset-2 outline-[var(--room-text)]; }
+  }
+  & .room-review-note {
+    @apply text-sm font-sans break-keep;
+  }
   & .room-filter {
     @apply min-w-0 max-w-[min(52%,18rem)];
   }
@@ -41,6 +53,24 @@ main.library-root[data-room="cafe"] .reading-desk {
   }
 }
 
+main.library-root[data-room="cafe"] .village-web-picker {
+  @apply w-full max-w-[660px] mx-auto my-4 px-4 py-4 rounded-sm border border-[var(--room-edge)] font-sans;
+  color: var(--room-text);
+  background: var(--sky-paper, var(--room-surface));
+  & h2 { @apply m-0 text-base font-semibold; }
+  & form { @apply flex-wrap mt-2 mb-0; }
+  & form input[type="search"] {
+    @apply m-0 px-2 min-h-11 border-b border-current bg-none rounded-none placeholder:text-current/75;
+  }
+  & button { @apply mt-0 min-h-11 px-1.5 bg-none text-sm text-inherit hover:underline; }
+  & :is(input, button):focus-visible { @apply outline-solid outline-2 outline-offset-2 outline-current; }
+  & .village-pick-book {
+    @apply border-[var(--room-edge)] text-start;
+    & .village-jacket { @apply w-12 shrink-0; }
+    & small { @apply text-inherit text-sm; }
+  }
+}
+
 /* The review is the primary content. Keep its book link after the text. */
 main.library-root[data-room="cafe"] {
   & .reading-desk {
@@ -48,13 +78,13 @@ main.library-root[data-room="cafe"] {
   }
   & .room-hint {
     @apply mx-auto my-8 max-w-prose text-base leading-7;
-    font-family: system-ui, sans-serif;
+    font-family: var(--daylight-handwriting, system-ui), sans-serif;
   }
   & .review-feed {
-    --review-ink: var(--color-village-night, var(--room-text));
+    --review-ink: var(--color-village-ink);
     --review-paper: var(--color-village-surface);
     @apply mx-auto mt-4 mb-6 grid w-full min-w-0 max-w-[50rem] grid-cols-1 items-start gap-5 p-0 text-start [background:none] empty:hidden;
-    font-family: system-ui, sans-serif;
+    font-family: var(--daylight-handwriting, system-ui), sans-serif;
   }
   & .review-feed > article {
     @apply m-0 flex min-w-0 flex-col gap-0 rounded-sm border border-[var(--room-edge)] px-4 py-5 sm:p-6;
@@ -74,7 +104,7 @@ main.library-root[data-room="cafe"] {
   }
   & .review-feed > article > p[dir] {
     @apply mt-3 mb-4 max-w-full whitespace-pre-wrap text-[17px] font-normal leading-[1.78] tracking-normal text-inherit sm:text-[18px];
-    font-family: system-ui, sans-serif;
+    font-family: var(--daylight-handwriting, system-ui), sans-serif;
     overflow-wrap: anywhere;
     text-wrap: pretty;
   }
@@ -88,7 +118,7 @@ main.library-root[data-room="cafe"] {
     }
     & > span:last-child {
       @apply flex min-w-0 flex-row flex-wrap items-baseline gap-x-2 gap-y-0 p-0 text-sm leading-6 text-inherit;
-      font-family: system-ui, sans-serif;
+      font-family: var(--daylight-handwriting, system-ui), sans-serif;
     }
     & b {
       @apply m-0 text-[15px] font-semibold leading-6 text-inherit;
@@ -112,5 +142,10 @@ main.library-root[data-sky][data-room="cafe"] .review-feed {
 }
 .village-sky[data-night="true"] + main.library-root[data-room="cafe"] .review-feed {
   --review-ink: var(--room-text);
-  --review-paper: var(--color-village-night, var(--room-blue));
+  --review-paper: var(--village-night);
+  --color-village-ink: var(--review-ink);
+  --color-village-muted: color-mix(in srgb, var(--review-ink) 82%, var(--review-paper));
+  --color-ink: var(--review-ink);
+  --color-muted: var(--color-village-muted);
+  --blue-line: var(--room-edge);
 }

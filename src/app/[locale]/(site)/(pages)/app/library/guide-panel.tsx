@@ -13,7 +13,7 @@ import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
 import { trackAppPromotion, trackLibraryQuestion } from "@/lib/gtag";
 import { withLocale } from "@/lib/locale-path";
-import styles from "./library-guide.module.css";
+import "./library-guide.css";
 import { useGuideCopy, topics, type Topic } from "./library-guide-copy";
 
 import { useOperatorChat } from "./use-operator-chat";
@@ -139,7 +139,7 @@ export default function GuidePanel({ locale, compact, inApp, dialog, topic, setT
     >
       <div
         className={cn(
-          styles.header,
+          "library-guide-header",
           "relative flex shrink-0 flex-col justify-center gap-1 overflow-hidden pl-6",
           topic === "chat"
             ? "min-h-20 py-2 pr-14"
@@ -148,7 +148,7 @@ export default function GuidePanel({ locale, compact, inApp, dialog, topic, setT
       >
         {topic === "sent" ? (
           <div role="status" aria-live="polite" className="flex flex-col items-start gap-2">
-            <span className="rounded-full bg-[#ffdc83] px-3 py-1 text-sm font-semibold text-[#345d50]">
+            <span className="rounded-full bg-[var(--village-tint)] px-3 py-1 text-sm font-semibold text-[var(--village-ink)]">
               <span aria-hidden="true">✓ </span>{chatText.sent}
             </span>
             <h2 className="m-0 text-[1.25em] font-semibold tracking-tight text-balance">{chatText.thanks}</h2>
@@ -248,7 +248,7 @@ export default function GuidePanel({ locale, compact, inApp, dialog, topic, setT
                 type="button"
                 key={key}
                 onClick={() => choose(key)}
-                className={styles.choice}
+                className="library-guide-choice"
               >
                 <Icon name={key} />
                 {t.questions[key]}
@@ -263,7 +263,7 @@ export default function GuidePanel({ locale, compact, inApp, dialog, topic, setT
                 trackLibraryQuestion("feedback", locale);
                 setTopic("chat");
               }}
-              className={cn(styles.choice, styles.feedback, "mt-1")}
+              className={cn("library-guide-choice", "library-guide-feedback", "mt-1")}
             >
               <Icon name="support" className="size-5" />
               {!compact && chat.messages.length ? chatText.resume : chatText.title}

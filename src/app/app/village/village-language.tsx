@@ -1,10 +1,10 @@
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { isLocale, locales, type Locale } from "@/i18n/config";
 import type { Visit } from "./visit";
 import { language } from "./copy";
-import styles from "./village.module.css";
 
 const preference = "daylight.village.locale";
-const names: Record<Locale, string> = {
+export const names: Record<Locale, string> = {
   ko: "한국어",
   en: "English",
   ja: "日本語",
@@ -27,11 +27,13 @@ export function VillageLanguage({
   locale,
   label,
   visit,
+  inline,
   onChange,
 }: {
   locale: Locale;
   label: string;
-  visit: Visit;
+  visit: Pick<Visit, "has" | "post" | "app">;
+  inline: boolean;
   onChange: (next: Locale) => void;
 }) {
   function choose(next: string) {
@@ -48,9 +50,20 @@ export function VillageLanguage({
     }
   }
 
+  if (inline) {
+    return (
+      <LanguageSwitcher
+        locale={locale}
+        labels={{ label, ...names }}
+        onLocaleChange={choose}
+        className="pointer-events-auto bg-village-paper"
+      />
+    );
+  }
+
   // Keep the current document and its in-progress recommendation in the WebView.
   return (
-    <div className={styles.language + " village-language"}>
+    <div className="village-language">
       <svg
         aria-hidden="true"
         width="16"

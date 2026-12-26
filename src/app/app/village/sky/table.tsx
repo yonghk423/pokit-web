@@ -204,9 +204,15 @@ export function Lamp() {
       <path d="M39 91V78H62V91" fill="currentColor" />
       <path d="M7 116Q10 107 30 99L38 87H63L70 99Q90 107 93 116Z" />
       <path d="M9 113Q42 105 91 113M65 99l15 7M33 101l6 -4M43 92H57" />
-      <ellipse cx="50" cy="117" rx="44" ry="7" fill="var(--sky-honey)" />
-      <path d="M41 116C42 131 59 131 60 116Z" fill="var(--color-village-glass)" />
+      <ellipse cx="50" cy="117" rx="44" ry="7" fill="var(--sky-paper)" />
+      <path d="M41 116C42 131 59 131 60 116Z" fill="var(--village-surface)" />
       <path d="M27 129l-6 6M75 129l6 6M50 133v9" />
+      <g className="sky-wash" fill="var(--color-village-apricot)" transform="translate(4 3) rotate(-4 50 117)">
+        <path opacity=".32" d="M3 118Q7 112 23 112T52 107Q66 104 76 110T96 112Q104 116 89 122L71 124Q60 130 47 126L29 124Q-3 127 3 118Z" />
+        <path opacity=".7" d="M14 118Q21 113 40 114Q44 110 52 112C65 107 80 115 91 114Q95 119 83 119L87 120C73 120 66 124 55 121Q38 126 26 120L11 121Z" />
+        <path opacity=".5" d="M21 118Q22 126 31 126Q33 132 29 133C25 134 26 128 23 127Q15 126 21 118Z" />
+        <circle cx="79" cy="126" r="2.5" opacity=".64" />
+      </g>
     </svg>
   );
 }

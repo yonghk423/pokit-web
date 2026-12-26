@@ -17,6 +17,7 @@ export const header = {
   homeAria: "POKIT 홈",
   app: "App",
   library: "Daylight Library",
+  libraryAppLabel: "라이브러리",
   contact: "Contact",
   languageLabels: labels,
 } as const;

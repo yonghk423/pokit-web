@@ -13,11 +13,9 @@ import {
   type FormEvent,
 } from "react";
 
-import { SkyTitle, VillageSky, useVillageSky } from "@/app/app/village/sky/village-sky";
+import { VillageSky, useVillageSky } from "@/app/app/village/sky/village-sky";
 import { cafeUrl, shelf, villageUrl } from "@/app/app/village/sky/shelf";
 import { isPokitAppContext } from "@/lib/pokit-bridge";
-import { preload } from "react-dom";
-import reviewPaper from "@/assets/daylight/library-review-paper.webp";
 import { createTranslator } from "@/i18n/create-translator";
 import type { LibraryMessages } from "@/i18n/get-library-messages";
 import { BookCoverImage } from "./book-cover";
@@ -255,9 +253,7 @@ type LibraryStreams = {
   groups: Promise<LibraryCategoryGroup[]>;
 };
 
-const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, chart, rail = false, compact = false }: {
-  rail?: boolean;
-  compact?: boolean;
+const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, chart }: {
   chart?: LibraryStreams["chart"];
   category?: { id: string; label: string };
   locale: Locale;
@@ -285,7 +281,7 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
   const defaultFeed = category ? "newproductAttention" : Object.keys(labels)[0];
   const [feed, setFeed] = useState(defaultFeed);
   const [books, setBooks] = useState<(LibraryBook & { rank?: number })[] | null>(initialChart);
-  const { scrollRef, canPrev, canNext, scrollByCard } = useBookRail<HTMLOListElement>(rail ? books : null);
+  const { scrollRef, canPrev, canNext, scrollByCard } = useBookRail<HTMLOListElement>(category ? null : books);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const chartMenu = useRef<HTMLDetailsElement>(null);
@@ -327,7 +323,7 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
     return () => controller.abort();
   }, [feed, attempt, locale, categoryId, defaultFeed, initialChart, nearViewport]);
   const heading = category ? t("{{label}} 주목할 신간", { label: category.label }) : t("YES24 국내도서 순위");
-  return <section ref={sectionRef} id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : !compact && "library-chart-sheet", "library-scroll-target")}>
+  return <section ref={sectionRef} id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : "library-chart-sheet", "library-scroll-target")}>
     <div className={category ? undefined : "library-chart-header"}>
       <h2 className={category ? "text-lg" : "library-marker"}>{heading}</h2>
       {!category && (locale === "ko" ? (
@@ -363,7 +359,7 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
       ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className="library-sort">
         {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>)}
-      {rail && books && books.length > 1 && (canPrev || canNext) && (
+      {!category && books && books.length > 1 && (canPrev || canNext) && (
         <div className="library-chart-controls">
           <button
             type="button"
@@ -389,11 +385,11 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
       : books === null ? (
         <div role="status">
           <span className="sr-only">{t("책을 불러오고 있어요…")}</span>
-          {category ? <RowSkeleton /> : <ChartSkeleton rail={rail} />}
+          {category ? <RowSkeleton /> : <ChartSkeleton />}
         </div>
       )
       : books.length === 0 ? <p>{t("집계된 도서가 없습니다.")}</p>
-      : rail ? (
+      : !category ? (
         <ol ref={scrollRef} key={feed} aria-label={heading} className="library-chart-rail scrollbar-hide motion-safe:scroll-smooth">
           {books.map((book, index) => (
             <li key={book.itemId}>
@@ -417,31 +413,6 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
             </li>
           ))}
         </ol>
-      ) : !category ? (
-        <div className="library-chart">
-          <button type="button" onClick={() => onSelect(books[0])} className="library-lead">
-            <span className="library-lead-cover">
-              <strong className="library-rank">{books[0].rank || 1}</strong>
-              <BookCoverImage key={books[0].coverUrl} size="lead" immediate src={books[0].coverUrl} alt={books[0].title} />
-            </span>
-            <span className="library-book-title">{sanitizeBookText(books[0].title)}</span>
-            <span className="library-author">{books[0].author}</span>
-          </button>
-          <ol key={feed} start={2} className={cn("library-ranking", "library-scrollbar")}>
-            {books.slice(1).map((book, index) => (
-              <li key={book.itemId}>
-                <button type="button" onClick={() => onSelect(book)}>
-                  <span className="library-thumbnail"><BookCoverImage size="thumbnail" immediate={index < 3} src={book.coverUrl} alt="" /></span>
-                  <span className="min-w-0">
-                    <strong className="library-rank">{book.rank || index + 2}</strong>
-                    <span className="library-book-title">{sanitizeBookText(book.title)}</span>
-                    <span className="library-author">{book.author}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
       ) : (
         <ol className="library-scrollbar mt-2 flex snap-x gap-3 overflow-x-auto py-2">
           {books.map((book, index) => (
@@ -642,8 +613,6 @@ function WhenCategoriesExist({ data, children }: { data: LibraryStreams["groups"
 type LibraryProps = LibraryStreams & { cafeEnabled: boolean; children: React.ReactNode; hero: React.ReactNode; locale: Locale; topics: LibraryTopic[] };
 
 export function LibraryExperience({ messages, ...props }: LibraryProps & { messages: LibraryMessages }) {
-  // The first promotion and chart share this CSS background. Discover it before layout.
-  preload(reviewPaper.src, { as: "image", fetchPriority: "high" });
   return (
     <LibraryContext.Provider value={messages}>
       <LibraryContent {...props} />
@@ -656,22 +625,22 @@ function LibraryContent({
 }: LibraryProps) {
   const messages = useLibraryMessages();
   const t = createTranslator<LibraryMessages>(messages);
-  const sky = useVillageSky(!isPokitAppContext());
+  const sky = useVillageSky();
+  const compact = !sky;
   const [embedded, setEmbedded] = useState<boolean>();
   const [picker, setPicker] = useState(false);
   const [village, setVillage] = useState<"monitor" | "member">();
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setEmbedded(isPokitAppContext());
+    const app = isPokitAppContext();
+    setEmbedded(app);
     setPicker(params.get("picker") === "1" && !!window.ReactNativeWebView?.postMessage);
     const origin = params.get("village");
-    if (!isPokitAppContext() && (origin === "monitor" || origin === "member")) setVillage(origin);
+    if (!app && (origin === "monitor" || origin === "member")) setVillage(origin);
   }, []);
   const shop = cafeEnabled && !picker && !!village;
   const monitor = village === "monitor";
-  // Narrow browser windows share the WebView layout, but keep web navigation.
-  const compact = !sky;
-  const canVisitCafe = cafeEnabled && embedded === false && !picker;
+  const canVisitCafe = embedded === false && !picker && cafeEnabled && (sky || shop);
   const searchSectionRef = useRef<HTMLElement>(null);
   const categoriesSectionRef = useRef<HTMLElement>(null);
 
@@ -779,8 +748,13 @@ function LibraryContent({
     setHasMore(false);
   }
 
-  const content = (
-    <div className="library-main" id="library-main" tabIndex={-1}>
+  const scene = (
+    <VillageSky locale={locale} library compact={compact}
+      initial={embedded === undefined} inert={!!selected}
+      cafeHref={canVisitCafe ? cafeUrl(locale, monitor) : undefined} />
+  );
+  const intro = (
+    <div className="library-intro">
       {shop && <div className="library-village-return">
         <a href={villageUrl(monitor)}>← {shelf[locale].home}</a>
         <span>{shelf[locale].guide}</span>
@@ -788,17 +762,12 @@ function LibraryContent({
       {compact ? (
         <>
           <div className="sr-only">{hero}</div>
-          <VillageSky embedded library locale={locale} initial={embedded === undefined} inert={!!selected} />
-          {canVisitCafe && (
-            <a className="mx-auto flex min-h-11 w-fit items-center font-sans text-sm text-village-blue underline underline-offset-4"
-              href={cafeUrl(locale, monitor)}>{shelf[locale].enter[1]} →</a>
-          )}
+          {scene}
         </>
       ) : hero}
 
       {/* Search */}
       <section
-        data-webview-finder={compact || undefined}
         ref={searchSectionRef}
         className="library-scroll-target library-finder"
         aria-label={t("제목·저자 검색")}
@@ -977,9 +946,14 @@ function LibraryContent({
           ) : null}
         </div>
       </section>
+    </div>
+  );
 
-      <Suspense fallback={<ChartSkeleton sheet={!compact} rail />}>
-        <LibraryCharts compact={compact} rail chart={chart} key={locale} locale={locale} onSelect={setSelected} />
+  const content = (
+    <div className="library-main" id="library-main" tabIndex={-1}>
+      {intro}
+      <Suspense fallback={<ChartSkeleton sheet={sky} />}>
+        <LibraryCharts chart={chart} key={locale} locale={locale} onSelect={setSelected} />
       </Suspense>
       <Suspense fallback={<ShelvesSkeleton count={topics.length} />}>
         <CuratedShelves data={shelves} locale={locale} onSelect={setSelected} runSearch={runSearch} />
@@ -1012,7 +986,7 @@ function LibraryContent({
           provider={provider}
           book={selected}
           labels={bookPreviewLabels(messages)}
-          promotion={!picker && !shop && <AppPromotion locale={locale} placement="book" />}
+          promotion={embedded === false && !picker && !shop && <AppPromotion locale={locale} placement="book" />}
           storeHref={canVisitCafe ? selected.link : undefined}
           openStoreInNewTab={!shop}
           action={picker ? {
@@ -1034,10 +1008,8 @@ function LibraryContent({
 
   return (
     <>
-      {sky && <VillageSky locale={locale} library bookshop={shop} inert={!!selected}
-        cafeHref={canVisitCafe ? cafeUrl(locale, monitor) : undefined} />}
-      <main data-webview={compact ? "library" : undefined} className="library-root library-page" data-locale={locale} data-sky={sky || undefined} data-bookshop={shop || undefined}>
-        {sky && <SkyTitle library />}
+      {sky && scene}
+      <main data-compact={compact ? "library" : undefined} className="library-root library-page" data-locale={locale} data-sky={sky || undefined} data-bookshop={shop || undefined}>
         {content}
         {children}
       </main>

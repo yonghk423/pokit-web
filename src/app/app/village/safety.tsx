@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { site } from "@/config/site";
 import type { Word } from "./copy";
-import { key, type Visit } from "./visit";
+import { key, type Visit as Session } from "./visit";
 import type { Note } from "./types";
-import styles from "./village.module.css";
 
+type Visit = Pick<Session, "has" | "post" | "run">;
 type Translate = (word: Word) => string;
 type Props = {
   t: Translate;
@@ -29,7 +29,7 @@ export function Contact({ visit, t }: { visit: Visit; t: Translate }) {
 }
 export function Rules({ visit, t, naming }: { visit: Visit; t: Translate; naming?: boolean }) {
   return (
-    <details className={styles.rules}>
+    <details className="village-rules">
       <summary>{t("safety")}</summary>
       {naming && <p>{t("consent")} {t("rulesConsent")}</p>}
       <p>{t("rules")}</p>
@@ -74,7 +74,7 @@ export function PostMenu({
   }
 
   return (
-    <div className={styles.menu}>
+    <div className="village-menu">
       <button
         type="button"
         aria-label={t("menu")}
@@ -85,12 +85,12 @@ export function PostMenu({
         •••
       </button>
       {panel && (
-        <div className={styles.options} data-confirm={panel === "confirm" || undefined}>
+        <div className="village-options" data-confirm={panel === "confirm" || undefined}>
           {panel === "confirm" ? (
             <p role="alert">{t(note.mine ? "confirm" : "blockAsk")}</p>
           ) : note.mine ? (
             <button
-              className={styles.primary}
+              className="village-primary"
               disabled={busy || locked || note.moderated}
               onClick={() => perform(onEdit)}
             >
@@ -98,7 +98,7 @@ export function PostMenu({
             </button>
           ) : (
             <button
-              className={styles.primary}
+              className="village-primary"
               disabled={busy}
               onClick={() =>
                 perform(async () => {
@@ -111,7 +111,7 @@ export function PostMenu({
             </button>
           )}
           {panel === "menu" && (
-            <button className={styles.danger} disabled={busy} onClick={() => show("confirm")}>
+            <button className="village-danger" disabled={busy} onClick={() => show("confirm")}>
               {t(note.mine ? "remove" : "block")}
             </button>
           )}
@@ -119,7 +119,7 @@ export function PostMenu({
             {t("cancel")}
           </button>
           {panel === "confirm" && (
-            <button className={styles.danger} disabled={busy} onClick={confirm}>
+            <button className="village-danger" disabled={busy} onClick={confirm}>
               {t(note.mine ? "remove" : "block")}
             </button>
           )}

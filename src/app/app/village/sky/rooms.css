@@ -1,78 +1,27 @@
-/* Shared by the read-only and signed-in Village web surfaces. */
+/* Shared by all Village sessions. */
 
 /* The room selector stays on the page when the reader changes books. */
-main.library-root[data-surface="web"]:is(.village-browser-page, .village-page) {
-  --room-blue: var(--color-village-blue);
-  --room-font: Georgia, "AppleMyungjo", "Batang", serif;
+main.library-root.village-page {
+  --room-ink: var(--color-village-ink);
+  --room-font: var(--daylight-handwriting, Georgia), "AppleMyungjo", "Batang", serif;
 }
 main.library-root[data-room] {
-  --room-edge: color-mix(in srgb, var(--color-village-blue) 36%, transparent);
-  --room-text: var(--color-village-blue);
+  --room-edge: var(--village-edge);
+  --room-text: var(--color-village-ink);
   --room-surface: var(--color-village-surface);
 }
 .village-sky[data-night="true"] + main[data-room] {
-  --room-text: var(--color-village-moon);
-  --room-edge: color-mix(in srgb, var(--color-village-moon) 51%, transparent);
+  --room-text: var(--color-village-paper);
+  --room-edge: color-mix(in srgb, var(--room-text) 48%, transparent);
 }
-main.library-root[data-sky][data-surface="web"]:is(.village-browser-page, .village-page) {
+main.library-root[data-sky].village-page {
   --brand-height: clamp(103px, 17vh, 178px);
   padding-inline: clamp(14px, 1.6vw, 28px);
 }
-main.library-root[data-sky][data-surface="web"]:is(.village-browser-page, .village-page)::before {
+main.library-root[data-sky].village-page::before {
   content: none;
 }
-main[data-sky]:is(.village-browser-page, .village-page) .sky-title {
-  font-size: clamp(40px, 4.1vw, 62px);
-  margin: 0 auto 10px;
-}
-main[data-sky]:is(.village-browser-page, .village-page) .sky-title svg {
-  width: 0.7em;
-}
-main[data-sky][data-surface="web"] > aside[aria-label="빌리지 운영 현황"] {
-  position: absolute;
-  top: calc(100% + 14px);
-  left: 8%;
-  width: 84%;
-  background: var(--color-village-paper);
-  padding: 9px 0 16px;
-  margin: 0 0 25px;
-  border: none;
-  border-top: 1px solid var(--room-edge, color-mix(in srgb, var(--color-village-blue) 36%, transparent));
-  font-size: 12px;
-  color: var(--title-ink);
-}
-main[data-sky][data-surface="web"] > aside[aria-label] [role="status"] {
-  color: inherit;
-}
-main[data-sky][data-surface="web"] > aside[aria-label] bdi {
-  color: var(--color-green);
-}
-main[data-sky][data-surface="web"] > .village-masthead:not(:empty),
-main[data-sky][data-surface="web"] > .village-browser-masthead:not(:empty) {
-  position: absolute;
-  top: calc(var(--offset) + 3px);
-  right: 12px;
-  z-index: 2;
-}
-main[data-sky][data-surface="web"] :is(.village-masthead, .village-browser-masthead) > div {
-  color: var(--title-ink);
-}
-main[data-sky].village-browser-page .village-browser-account:has(.village-browser-providers) {
-  margin: clamp(24px, 6vh, 68px) auto 36px;
-  color: var(--title-ink);
-}
-main[data-sky].village-browser-page .village-browser-providers {
-  padding: 0 0 26px;
-}
-main[data-sky].village-browser-page #village-sign-in {
-  color: var(--title-ink);
-  font-size: 23px;
-}
-main[data-sky].village-browser-page .village-browser-providers button {
-  border: 1px solid var(--title-ink);
-  border-radius: 2px;
-}
-main[data-sky][data-room] .village-browser-identity {
+main[data-sky][data-room] .village-identity {
   position: relative;
   margin: 0 0 9px;
   padding: 0;
@@ -80,26 +29,20 @@ main[data-sky][data-room] .village-browser-identity {
   border: none;
   color: var(--title-ink);
   font:
-    500 14px/1.4 system-ui,
+    500 14px/1.4 var(--daylight-handwriting, system-ui),
     sans-serif;
 }
-main[data-sky][data-room] .village-browser-identity :is(button, .village-browser-language) {
+main[data-sky][data-room] .village-identity :is(button, .village-language) {
   font: inherit;
   color: inherit;
 }
-main[data-sky][data-room] .village-browser-identity .village-browser-account {
+main[data-sky][data-room] .village-identity .village-account {
   font: inherit;
   margin-left: 8px;
 }
-main[data-sky][data-room] .village-browser-operator-notice {
-  font-size: 12px;
-  padding: 4px;
-  margin: 0 auto 3px;
-  border-radius: 2px;
-}
-main[data-sky][data-room="cafe"] > :is(.village-browser-actions, .village-browser-web-picker),
+main[data-sky][data-room="cafe"] > .village-picks,
 main[data-sky]:not([data-room])
-  > :is(header, form, section, .village-browser-editor-bar, .village-browser-identity),
+  > :is(header, form, section, .village-editor-bar, .village-identity),
 main[data-sky][data-room="cafe"] > [role="alert"],
 main[data-sky][data-room="cafe"] > button {
   background: var(--grain, var(--color-village-surface));
@@ -125,7 +68,7 @@ main[data-sky][data-room] > .room-posts .library-marker::after {
   display: none;
 }
 .reading-desk {
-  color: var(--room-text, var(--color-village-blue));
+  color: var(--room-text, var(--room-ink));
   font: 400 16px/1.55 var(--room-font, serif);
   text-align: center;
 }
@@ -140,27 +83,39 @@ main.library-root[data-room] .reading-desk button {
   align-items: center;
   min-height: 44px;
   font:
-    500 14px/1.4 system-ui,
+    500 14px/1.4 var(--daylight-handwriting, system-ui),
     sans-serif;
   cursor: pointer;
 }
 main[data-room] .reading-desk nav {
-  display: flex;
-  justify-content: space-evenly;
-  gap: 0;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
   border-block: 1px solid var(--room-edge);
 }
-main[data-room] .reading-desk nav :is(button, a) {
-  min-width: 21%;
-  font-size: 15px;
-  padding-block: 4px;
+main.library-root[data-room] .reading-desk nav > .button-pill {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  font: 500 15px/1.4 var(--daylight-handwriting, system-ui), sans-serif;
+  letter-spacing: normal;
+  text-align: center;
+  white-space: normal;
 }
-main[data-room] .reading-desk nav button[aria-current] {
+main[data-room] .reading-desk nav > .button-pill > span[aria-hidden] {
+  display: none;
+}
+main.library-root[data-room] .reading-desk nav > .button-pill[aria-current] {
   font-weight: 700;
   box-shadow: inset 0 -3px;
 }
-main[data-room] .reading-desk nav button:hover,
+main[data-room] .reading-desk nav > .button-pill:hover,
 main[data-room] .room-links button:hover,
 main[data-room] .room-pages button:not([aria-disabled="true"]):hover {
   text-decoration: underline;
@@ -216,13 +171,13 @@ main.library-root[data-room] .book-rail .room-cover {
 .room-artwork .library-cover {
   border-radius: 1px;
   box-shadow:
-    2px 3px 0 color-mix(in srgb, var(--color-village-night) 21%, transparent),
-    4px 6px 10px color-mix(in srgb, var(--color-village-night) 14%, transparent);
+    2px 3px 0 var(--village-rule),
+    4px 6px 10px var(--village-shade);
 }
 .room-artwork .library-missing-cover {
   display: block;
   margin: auto;
-  color: var(--color-village-blue);
+  color: var(--color-village-ink);
   font-size: 13px;
 }
 .room-cover strong,
@@ -267,7 +222,7 @@ main[data-room] .room-pending button {
 }
 main[data-room] .reading-desk a {
   font:
-    500 14px/1.4 system-ui,
+    500 14px/1.4 var(--daylight-handwriting, system-ui),
     sans-serif;
   display: inline-flex;
   min-height: 44px;
@@ -287,7 +242,7 @@ main[data-room] .reading-desk .room-find {
   color: var(--color-village-surface);
 }
 .village-sky[data-night="true"] + main[data-room] .reading-desk .room-find {
-  color: var(--color-village-night);
+  color: var(--color-village-ink);
 }
 main[data-room] .room-front .room-artwork {
   margin: auto;
@@ -303,21 +258,21 @@ main[data-room] .room-front .room-artwork {
 }
 main[data-room] .room-page {
   position: relative;
-  color: var(--color-village-night);
+  color: var(--color-village-ink);
   background: var(--grain, var(--color-village-surface));
   padding: 22px clamp(18px, 2.5vw, 40px) 14px;
-  border-left: 4px double color-mix(in srgb, var(--color-village-blue) 45%, transparent);
+  border-left: 4px double var(--village-edge);
   box-shadow:
-    1px 2px 0 var(--color-village-binding),
-    2px 4px 0 var(--color-village-moon),
-    3px 5px 0 var(--color-village-binding),
-    4px 8px 20px color-mix(in srgb, var(--color-village-night) 13%, transparent);
+    1px 2px 0 var(--village-tint),
+    2px 4px 0 var(--color-village-paper),
+    3px 5px 0 var(--village-tint),
+    4px 8px 20px var(--village-shade);
 }
 main[data-room] .room-page small {
   font:
-    400 13px/1.6 system-ui,
+    400 13px/1.6 var(--daylight-handwriting, system-ui),
     sans-serif;
-  color: var(--color-muted);
+  color: var(--color-village-muted);
 }
 main[data-room] .room-page h2 {
   font: 600 22px/1.5 var(--room-font);
@@ -341,14 +296,14 @@ main[data-room] .room-page p {
   flex-wrap: wrap;
 }
 .room-pages {
-  border-top: 1px solid color-mix(in srgb, var(--color-village-blue) 23%, transparent);
+  border-top: 1px solid var(--village-rule);
   margin-top: 14px;
   padding-top: 4px;
   font-variant-numeric: tabular-nums;
   font-size: 14px;
 }
 main[data-room] .room-pages [aria-disabled="true"] {
-  color: var(--color-muted);
+  color: var(--color-village-muted);
   cursor: default;
 }
 .room-links {
@@ -360,10 +315,10 @@ main[data-room] .room-pages [aria-disabled="true"] {
   min-height: 44px;
   border: 1px solid var(--room-edge);
   border-radius: 0;
-  color: var(--color-village-blue);
+  color: var(--color-village-ink);
   background: var(--color-village-surface);
   font:
-    500 15px/1.5 system-ui,
+    500 15px/1.5 var(--daylight-handwriting, system-ui),
     sans-serif;
   padding: 6px 12px;
   text-overflow: ellipsis;
@@ -373,7 +328,7 @@ main[data-room] .reading-desk :is(a, button, select, summary):focus-visible {
   outline-offset: 4px;
 }
 main[data-room] .room-page button:focus-visible {
-  outline-color: var(--color-village-blue);
+  outline-color: var(--color-village-ink);
 }
 @media (prefers-reduced-motion: no-preference) {
   .village-sky[data-paused="false"] + main .room-cover {
@@ -397,7 +352,7 @@ main[data-room] .room-page button:focus-visible {
   main.library-root[data-room] .book-rail .room-cover {
     font-size: 13px;
   }
-  main[data-room] .reading-desk nav :is(button, a) {
+  main.library-root[data-room] .reading-desk nav > .button-pill {
     font-size: 14px;
   }
   main[data-room] .room-links button,
@@ -434,17 +389,17 @@ main[data-room] .room-page button:focus-visible {
   );
 }
 
-main[data-sky][data-room="cafe"] .village-browser-feed:has(.village-browser-empty:only-child) {
+main[data-sky][data-room="cafe"] .village-feed:has(.village-empty:only-child) {
   background: none;
 }
-main[data-sky][data-room="cafe"] .village-browser-feed .village-browser-empty {
+main[data-sky][data-room="cafe"] .village-feed .village-empty {
   color: var(--room-text);
 }
-main[data-sky] .village-browser-identity .village-browser-account:has(button) {
+main[data-sky] .village-identity .village-account:has(button) {
   margin: 0 0 0 4px;
 }
 @media (max-width: 1130px) {
-  main.library-root[data-sky][data-surface="web"]:is(.village-browser-page, .village-page)
+  main.library-root[data-sky].village-page
     > [role="navigation"] {
     padding-right: 36px;
     gap: 12px;
@@ -490,7 +445,7 @@ main[data-room] .reading-desk .room-neighbors button {
 }
 .room-neighbors span:first-child {
   font:
-    italic 15px Georgia,
+    italic 15px var(--daylight-handwriting, Georgia),
     serif;
 }
 
@@ -518,41 +473,41 @@ main[data-room] .room-reviews button {
   text-decoration: underline;
   text-underline-offset: 5px;
 }
-main[data-sky][data-room="cafe"] :is(.village-browser-feed, .room-posts):empty {
+main[data-sky][data-room="cafe"] :is(.village-feed, .room-posts):empty {
   display: none;
 }
-main[data-sky][data-room="cafe"] :is(.village-browser-feed, .room-posts) {
+main[data-sky][data-room="cafe"] :is(.village-feed, .room-posts) {
   margin: 0;
   padding: 0 18px;
   background: var(--grain, var(--color-village-surface));
   font:
-    400 15px/1.6 system-ui,
+    400 15px/1.6 var(--daylight-handwriting, system-ui),
     sans-serif;
-  color: var(--room-blue);
+  color: var(--room-ink);
 }
-main[data-sky][data-room] .village-browser-post .village-browser-reason,
+main[data-sky][data-room] .village-post .village-reason,
 main[data-sky][data-room] .room-posts article p {
-  color: var(--color-village-night);
+  color: var(--color-village-ink);
   font: 400 17px/1.85 var(--room-font);
   white-space: pre-line;
 }
-main[data-sky][data-room] .village-browser-byline bdi {
+main[data-sky][data-room] .village-byline bdi {
   font:
-    600 15px/1.5 system-ui,
+    600 15px/1.5 var(--daylight-handwriting, system-ui),
     sans-serif;
 }
-main[data-sky][data-room] .village-browser-byline time {
+main[data-sky][data-room] .village-byline time {
   font:
-    400 13px/1.4 system-ui,
+    400 13px/1.4 var(--daylight-handwriting, system-ui),
     sans-serif;
 }
-main[data-sky][data-room] .village-browser-edition {
-  background: color-mix(in srgb, var(--color-village-blue) 4%, transparent);
+main[data-sky][data-room] .village-edition {
+  background: var(--village-wash);
   border-radius: 2px;
 }
-main[data-sky][data-room] .village-browser-bookmark,
-main[data-sky][data-room] .village-browser-edition .village-browser-menu > button {
-  color: var(--color-radio);
+main[data-sky][data-room] .village-bookmark,
+main[data-sky][data-room] .village-edition .village-menu > button {
+  color: var(--color-village-muted);
 }
 main[data-sky][data-room="cafe"] > button {
   color: var(--room-text);
@@ -562,15 +517,15 @@ main[data-sky][data-room="cafe"] .room-page {
   grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
   padding: 0;
   background: var(--grain, var(--color-village-surface));
-  border: 1px solid color-mix(in srgb, var(--color-village-window) 44%, transparent);
+  border: 1px solid var(--village-edge);
   border-radius: 6px;
   box-shadow:
-    0 3px var(--color-village-surface),
-    0 4px var(--color-village-binding),
+    0 3px var(--color-village-paper),
+    0 4px var(--village-tint),
     0 6px var(--color-village-paper),
-    0 7px var(--color-village-binding),
-    0 7px 0 3px var(--color-village-blue),
-    0 14px 23px -8px color-mix(in srgb, var(--color-village-night) 25%, transparent);
+    0 7px var(--village-tint),
+    0 7px 0 3px var(--color-village-ink),
+    0 14px 23px -8px var(--village-rule);
 }
 main[data-sky] .room-page .room-front {
   position: relative;
@@ -579,8 +534,8 @@ main[data-sky] .room-page .room-front {
   gap: 10px;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(90deg, transparent 84%, color-mix(in srgb, var(--color-line) 6%, transparent) 96%, color-mix(in srgb, var(--color-line) 14%, transparent));
-  border-right: 1px solid color-mix(in srgb, var(--color-village-window) 41%, transparent);
+  background: linear-gradient(90deg, transparent 84%, var(--village-wash) 96%, var(--village-shade));
+  border-right: 1px solid var(--village-edge);
   padding: 32px 12px 22px;
 }
 main[data-sky] .room-page .room-front::before {
@@ -590,7 +545,7 @@ main[data-sky] .room-page .room-front::before {
   left: 12%;
   height: 30px;
   width: 13px;
-  background: var(--color-village-leather);
+  background: var(--color-village-ink);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
 }
 main[data-sky] .room-page .room-front h2 {
@@ -605,7 +560,7 @@ main[data-sky] .room-page .room-copy {
   min-height: 260px;
   gap: 10px;
   padding: 24px clamp(14px, 1.65vw, 26px) 10px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--color-line) 11%, transparent), transparent 12%);
+  background: linear-gradient(90deg, var(--village-shade), transparent 12%);
 }
 main[data-sky] .room-page p {
   font-size: clamp(16px, 1.1vw, 18px);
@@ -628,9 +583,6 @@ main[data-sky] .room-page + .room-links {
   }
 }
 
-.village-sky[data-night="true"] + main[data-sky][data-surface="web"] > aside[aria-label="빌리지 운영 현황"] {
-  background: var(--color-village-night);
-}
 main[data-sky] .room-loading {
   text-align: center;
   color: var(--title-ink);

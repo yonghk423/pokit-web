@@ -1,3 +1,5 @@
+import "./village-fonts.css";
+
 export default function VillageLayout({
   children,
 }: {

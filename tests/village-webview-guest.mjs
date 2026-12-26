@@ -1,4 +1,4 @@
-// Run against a local Next server outside the operator-only localhost:3000 surface.
+// Run against a local Next server with a simulated native bridge.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { webkit } from "playwright";
@@ -30,9 +30,7 @@ try {
     if (!url.pathname.startsWith("/api/")) return route.continue();
     if (url.pathname === "/api/pokitstory-books") {
       assert.equal(req.method(), "GET");
-      return route.fulfill({
-        json: { items: [{ ...entry.book, description: "책 소개" }] },
-      });
+      return route.fulfill({ json: { items: [{ ...entry.book, description: "책 소개" }] } });
     }
     calls.push([
       req.method(),
@@ -77,7 +75,7 @@ try {
           const identity = location.search
             ? { code: "guest" }
             : { guest: true };
-          window.revealSquare = msg.payload.skeleton;
+          window.revealSkeleton = msg.payload.skeleton;
           window.connectGuest = () => reply("init", msg.requestId, {
             ...identity,
             locale: "ko",
@@ -100,7 +98,7 @@ try {
   const checkPaper = async () => {
     const paper = "rgb(250, 247, 239)";
     const layers = await page.evaluate(() => {
-      const scene = document.querySelector(".webview-scene");
+      const scene = document.querySelector(".compact-scene");
       return {
         backgrounds: [document.documentElement, document.body, document.querySelector("main"), scene]
           .map(el => getComputedStyle(el).backgroundColor),
@@ -116,12 +114,14 @@ try {
       waitUntil: "domcontentloaded",
       timeout: 45000,
     });
-    assert.match(await response.text(), /class="street-world"/);
-    const opening = page.locator('main[data-surface="connecting"] .street-world');
+    const html = await response.text();
+    assert.match(html, /class="street-world"/);
+    assert.doesNotMatch(html, /class="(?:village-placeholder|sky-title)"/);
+    const opening = page.locator('main[data-surface="connecting"][data-room="cafe"] .compact-interior');
     await opening.waitFor();
-    assert.equal(await page.evaluate(() => window.revealSquare), true);
-    assert.equal(await page.locator("main .sky-title").textContent(), "Book Village");
-    assert.equal(await page.locator("main header, main article").count(), 0);
+    assert.equal(await page.evaluate(() => window.revealSkeleton), true);
+    assert.equal(await page.locator("main .sky-title").count(), 0);
+    assert.equal(await page.locator("main .library-search-slip, main .library-chart-sheet").count(), 0);
     await checkPaper();
     const openingBounds = await opening.boundingBox();
     await page.evaluate(() => window.connectGuest());
@@ -142,20 +142,25 @@ try {
         .count(),
       0,
     );
-    assert.equal(await page.locator("main footer, main form").count(), 0);
+    assert.equal(
+      await page.locator("main footer, main form").count(),
+      0,
+    );
     await checkPaper();
-    const scene = page.locator(".webview-scene");
-    await scene.locator(".street-world").waitFor();
-    assert.deepEqual(await scene.locator(".street-world").boundingBox(), openingBounds);
+    const scene = page.locator(".compact-scene");
+    await scene.locator(".compact-interior").waitFor();
+    assert.deepEqual(await scene.locator(".compact-interior").boundingBox(), openingBounds);
+    assert.equal(await scene.locator(".sky-title").count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     const room = (name) => page.getByRole("button", { name, exact: true });
-    const theme = scene.locator(".sky-controls button").first();
+    const theme = scene.locator(".sky-controls button");
+    assert.equal(await theme.count(), 1);
+    assert.equal(await scene.getAttribute("data-paused"), "true");
     for (const label of ["밤으로 전환", "낮으로 전환"]) {
       assert.equal(await theme.getAttribute("aria-label"), label);
-      assert((await theme.boundingBox()).x < (await room("움직임 멈추기").boundingBox()).x);
       await theme.click();
       if (label === "밤으로 전환") {
-        const layers = await page.locator("html, body, main, .webview-scene").evaluateAll(nodes =>
+        const layers = await page.locator("html, body, main, .compact-scene").evaluateAll(nodes =>
           nodes.map(node => getComputedStyle(node).backgroundColor),
         );
         assert.deepEqual(layers, Array(4).fill("rgb(21, 18, 14)"));
@@ -163,24 +168,33 @@ try {
         await checkPaper();
       }
     }
-    await room("움직임 멈추기").click();
-    assert.equal(await scene.getAttribute("data-paused"), "true");
-    await room("독서 커뮤니티").click();
     await page.locator("#room-reviews").waitFor();
+    const tabs = page.locator(".reading-desk nav");
+    assert.deepEqual(await tabs.locator("button").allTextContents(), ["서점", "독서 커뮤니티"]);
+    assert.equal(await tabs.locator('[aria-current="page"]').textContent(), "독서 커뮤니티");
+    for (const width of [320, 1440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForFunction((width) => innerWidth === width, width);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      const positions = await tabs.locator("button").evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().top),
+      );
+      assert.equal(positions[0], positions[1]);
+    }
     assert.equal(await page.locator(".reading-desk .book-rail, .room-rail-header").count(), 0);
     await room("서점").click();
     assert.deepEqual(await page.evaluate(() => window.destination), { library: "browse" });
     assert.equal(await page.getByRole("searchbox").count(), 0);
     assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
-    await room("마을").click();
-    await page.locator(".book-rail .room-cover").first().click();
+    await room("같이 읽기").click();
     await page.locator(".room-reading").waitFor();
     assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
     await room("리뷰 듣기").waitFor();
     assert.equal(await page.locator("main audio, main [role=timer]").count(), 0);
     assert.equal(await room("15분 같이 읽기").count(), 0);
     assert.equal(await page.getByRole("combobox", { name: "배경음악" }).count(), 0);
-    await room("마을").click();
+    await room("독서 커뮤니티").click();
+    await page.locator(".room-reading").waitFor({ state: "detached" });
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
     await page.getByRole("button", { name: "로그인", exact: true }).click();
     for (const provider of ["google", "apple"]) {

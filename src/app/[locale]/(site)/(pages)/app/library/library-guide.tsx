@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { trackLibraryQuestion } from "@/lib/gtag";
 import { withLocale } from "@/lib/locale-path";
 import { isPokitAppContext } from "@/lib/pokit-bridge";
-import styles from "./library-guide.module.css";
+import "./library-guide.css";
 import type { Topic } from "./library-guide-copy";
 import { useNanaMessages } from "@/i18n/nana-context";
 import GuidePanel from "./guide-panel";
@@ -105,7 +105,7 @@ export function LibraryGuide({
       data-library-guide=""
       data-paper={!compact || undefined}
       className={cn(
-        styles.guide,
+        "library-guide-guide",
         locale === "ko" && yourdayFont.className,
         "fixed right-4 z-30 flex max-w-[calc(100vw-2rem)] items-center gap-3 sm:right-7",
         inApp
@@ -114,7 +114,7 @@ export function LibraryGuide({
       )}
     >
       {hint === "general" || hint === "book" ? (
-        <div className={cn(styles.hint, "flex min-w-0 items-center rounded-2xl rounded-br-sm")}>
+        <div className={cn("library-guide-hint", "flex min-w-0 items-center rounded-2xl rounded-br-sm")}>
           <button
             type="button"
             className="min-h-11 cursor-pointer py-2 pl-4 text-left leading-snug hover:underline"
@@ -139,9 +139,9 @@ export function LibraryGuide({
         aria-haspopup="dialog"
         onClick={() => open()}
         className={cn(
-          styles.launcher,
+          "library-guide-launcher",
           "relative shrink-0 cursor-pointer rounded-full border-[3px] border-white motion-safe:hover:-translate-y-1",
-          inApp && !compact ? "size-12" : "size-16 sm:size-[4.5rem]",
+          "size-16 sm:size-[4.5rem]",
         )}
       >
         <Image src={book} alt="" unoptimized className="size-full rounded-full object-cover object-top" />
@@ -165,7 +165,7 @@ export function LibraryGuide({
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
         data-webview={inApp || undefined}
-        className={styles.panel}
+        className="library-guide-panel"
       >
         {mounted && <GuidePanel {...{ locale, compact, inApp, dialog, topic, setTopic }} />}
       </dialog>

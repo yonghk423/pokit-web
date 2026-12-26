@@ -2,7 +2,7 @@
 
 import { isCuratedBook } from "@/lib/library-curation";
 import { useEffect, useState } from "react";
-import { PillButton } from "@/components/pill-button";
+import { PillButton, PillLink } from "@/components/pill-button";
 import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-cover";
 import { useBookRail } from "@/app/[locale]/(site)/(pages)/app/library/use-book-rail";
 import type { Locale } from "@/i18n/config";
@@ -10,14 +10,14 @@ import { sanitizeBookText } from "@/lib/library-book-text";
 import type { LibraryBook } from "@/lib/library-shelves";
 import { appleCountry, artwork } from "../book-store";
 import type { Entry, Note } from "../types";
-import { type CafeStart, cafeUrl, shelf, shopUrl } from "./shelf";
+import { type CafeStart, cafeUrl, shelf, shopUrl, villageUrl } from "./shelf";
 import { CafeAudio } from "./cafe-audio";
 import { cafeCopy } from "./cafe-copy";
 import "./rooms.css";
-import "./rooms-web.css";
 import "./cafe.css";
+import "./rooms-web.css";
 
-const edition = (entry: Entry) => entry.source + ":" + entry.book.itemId;
+export const edition = (entry: Entry) => entry.source + ":" + entry.book.itemId;
 type Place = "square" | "cafe";
 type Options = {
   available: boolean;
@@ -27,28 +27,14 @@ type Options = {
   locale: Locale;
   monitor: boolean;
   cafe?: CafeStart;
-  onBrowse?: () => void;
 };
 
-export function useRooms({
-  available,
-  wide,
-  locale,
-  monitor,
-  cafe,
-  onBrowse,
-  onOpenLibrary,
-  embedded = false,
-}: Options) {
+export function useRooms({ available, wide, locale, monitor, cafe, onOpenLibrary, embedded = false }: Options) {
   const shop = shopUrl(locale, monitor);
-  const [place, setPlace] = useState<Place | undefined>(
-    cafe ? "cafe" : undefined,
-  );
+  const [place, setPlace] = useState<Place>(cafe ? "cafe" : "square");
   const [book, setBook] = useState(cafe?.book);
   const [page, setPage] = useState(cafe?.page ?? 0);
-  const room = available
-    ? (place ?? (wide || embedded ? "square" : "cafe"))
-    : undefined;
+  const room = available ? (embedded ? "cafe" : place) : undefined;
 
   function go(next: Place | "shop", selection?: Entry) {
     // A full navigation applies the destination’s document policy.
@@ -56,7 +42,6 @@ export function useRooms({
       if (embedded) return onOpenLibrary?.();
       return window.location.assign(shop);
     }
-    if (next === "square") onBrowse?.();
     if (next === "cafe" && selection) {
       if (!book || edition(selection) !== edition(book)) {
         setPage(0);
@@ -71,16 +56,13 @@ export function useRooms({
       if (embedded) return window.scrollTo(0, 0);
       const top = heading.getBoundingClientRect().top;
       if (wide && top + scrollY < innerHeight * 0.55) window.scrollTo(0, 0);
-      else if (top < 40 || top > innerHeight * 0.48)
-        heading.scrollIntoView({ block: "start" });
+      else if (top < 40 || top > innerHeight * 0.48) heading.scrollIntoView({ block: "start" });
     });
   }
   function visible(posts: Note[], includeModerated = false) {
     if (room === "cafe")
       return posts.filter(
-        (note) =>
-          (includeModerated || !note.moderated) &&
-          (!book || edition(book) === edition(note.entry)),
+        (note) => (includeModerated || !note.moderated) && (!book || edition(book) === edition(note.entry)),
       );
     return posts;
   }
@@ -94,6 +76,7 @@ export function useRooms({
     go,
     visible,
     shop,
+    home: villageUrl(monitor),
     clearBook: () => setBook(undefined),
   };
 }
@@ -108,10 +91,7 @@ function useCatalogue(url: string, itemId?: number) {
     async function load() {
       if (!url) throw Error();
       const response = await fetch(url, {
-        signal: AbortSignal.any([
-          controller.signal,
-          AbortSignal.timeout(12000),
-        ]),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
       });
       if (!response.ok) throw Error();
       const { items } = await response.json();
@@ -143,13 +123,7 @@ function useCatalogue(url: string, itemId?: number) {
   };
 }
 
-export function Pending({
-  locale,
-  request,
-}: {
-  locale: Locale;
-  request: ReturnType<typeof useCatalogue>;
-}) {
+export function Pending({ locale, request }: { locale: Locale; request: ReturnType<typeof useCatalogue> }) {
   const t = shelf[locale];
   return (
     <div className="room-pending" role="status">
@@ -172,13 +146,7 @@ export function Cover({ entry }: { entry: Entry }) {
   return (
     <span className="room-artwork" aria-hidden="true">
       {url ? (
-        <BookCoverImage
-          size="shelf"
-          key={url}
-          immediate
-          src={url}
-          alt={entry.book.title}
-        />
+        <BookCoverImage size="shelf" key={url} immediate src={url} alt={entry.book.title} />
       ) : (
         <span className="library-missing-cover">{entry.book.title}</span>
       )}
@@ -188,11 +156,7 @@ export function Cover({ entry }: { entry: Entry }) {
 
 export function useWindowBooks(locale: Locale) {
   const korean = locale === "ko";
-  const query = korean
-    ? "bestsellerRealtime"
-    : locale === "zh-TW"
-      ? "topfreeebooks"
-      : "toppaidebooks";
+  const query = korean ? "bestsellerRealtime" : locale === "zh-TW" ? "topfreeebooks" : "toppaidebooks";
   const request = useCatalogue(
     (korean ? "/api/pokitstory-books" : "/api/library-books") +
       "?operation=chart&locale=" +
@@ -208,8 +172,9 @@ export function useWindowBooks(locale: Locale) {
 function BookWindow({ state, locale }: { state: Rooms; locale: Locale }) {
   const t = shelf[locale];
   const { request, picks, korean } = useWindowBooks(locale);
-  const { scrollRef, canPrev, canNext, scrollByCard } =
-    useBookRail<HTMLDivElement>(state.wide ? (request.data ?? null) : null);
+  const { scrollRef, canPrev, canNext, scrollByCard } = useBookRail<HTMLDivElement>(
+    state.wide ? (request.data ?? null) : null,
+  );
   const browse = state.embedded ? null : (
     <a className="room-find" href={state.shop}>
       {t.find} →
@@ -222,18 +187,10 @@ function BookWindow({ state, locale }: { state: Rooms; locale: Locale }) {
           {browse}
           {(canPrev || canNext) && (
             <div className="room-rail-controls">
-              <PillButton
-                aria-label={t.prevBooks}
-                disabled={!canPrev}
-                onClick={() => scrollByCard("prev")}
-              >
+              <PillButton aria-label={t.prevBooks} disabled={!canPrev} onClick={() => scrollByCard("prev")}>
                 ←
               </PillButton>
-              <PillButton
-                aria-label={t.nextBooks}
-                disabled={!canNext}
-                onClick={() => scrollByCard("next")}
-              >
+              <PillButton aria-label={t.nextBooks} disabled={!canNext} onClick={() => scrollByCard("next")}>
                 →
               </PillButton>
             </div>
@@ -242,11 +199,8 @@ function BookWindow({ state, locale }: { state: Rooms; locale: Locale }) {
       )}
       <div ref={scrollRef} className="book-rail scrollbar-hide">
         {picks ? (
-          picks.slice(0, state.wide || state.embedded ? 30 : 3).map((book) => {
-            const entry: Entry = {
-              source: korean ? "yes24" : "apple-books",
-              book,
-            };
+          picks.slice(0, state.wide ? 30 : 3).map((book) => {
+            const entry: Entry = { source: korean ? "yes24" : "apple-books", book };
             return (
               <button
                 className="room-cover"
@@ -295,10 +249,36 @@ type DeskProps = {
   locale: Locale;
   posts: Note[];
   scope?: "feed" | "mine" | "bookmarks" | "hidden";
-  recommend?: { label: string; expanded: boolean; toggle: () => void };
+  picker?: { toggle: () => void; label: string };
+  reviewAccess?: "app";
   write?: (entry: Entry) => void;
   disabled?: boolean;
 };
+
+// Read-only views can point to the appropriate writing surface. Only an
+// authenticated desk supplies the callbacks that actually open an editor.
+function ReviewAction({ locale, entry, write, picker, reviewAccess, disabled }:
+  Pick<DeskProps, "locale" | "write" | "picker" | "reviewAccess" | "disabled"> & { entry?: Entry }
+) {
+  const t = shelf[locale];
+  const pen = (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none"
+      stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m4 15 12-12a2.8 2.8 0 0 1 4 4L8 19l-6 2zM14 5l4 4m-5 12h8" />
+    </svg>
+  );
+  if (reviewAccess === "app") return <span className="room-review-note">{t.appReview}</span>;
+  if (entry ? !write : !picker) return null;
+  return (
+    <PillButton
+      className="room-write"
+      disabled={disabled || (!!entry && !entry.book.title)}
+      onClick={() => entry ? write?.(entry) : picker?.toggle()}
+    >
+      {pen}{picker?.label ?? t.review}
+    </PillButton>
+  );
+}
 
 function ReadingInvite({ href, locale }: { href: string; locale: Locale }) {
   const t = cafeCopy[locale];
@@ -347,10 +327,9 @@ function CafeBook({
   state,
   locale,
   write,
+  reviewAccess,
   disabled,
-}: Pick<DeskProps, "locale" | "state" | "write" | "disabled"> & {
-  entry: Entry;
-}) {
+}: Pick<DeskProps, "locale" | "state" | "write" | "reviewAccess" | "disabled"> & { entry: Entry }) {
   const t = shelf[locale];
   const country = appleCountry(entry);
   const endpoint =
@@ -359,18 +338,12 @@ function CafeBook({
       : country
         ? "/api/library-books?operation=detail&country=" + country
         : "";
-  const request = useCatalogue(
-    endpoint && endpoint + "&query=" + entry.book.itemId,
-    entry.book.itemId,
-  );
+  const request = useCatalogue(endpoint && endpoint + "&query=" + entry.book.itemId, entry.book.itemId);
   const detail = request.data?.[0];
   const selected = detail ? { source: entry.source, book: detail } : entry;
   // Keep the page breaks and storefront identical for readers with different UI languages.
   const bookLocale = editionLocale(entry);
-  const pages = paragraphs(
-    sanitizeBookText(detail?.description ?? "") || t.missing,
-    bookLocale ?? locale,
-  );
+  const pages = paragraphs(sanitizeBookText(detail?.description ?? "") || t.missing, bookLocale ?? locale);
   const page = Math.min(state.page, pages.length - 1);
   const invite = !state.embedded && detail && bookLocale
     ? cafeUrl(bookLocale, false, entry.book.itemId, page)
@@ -390,8 +363,7 @@ function CafeBook({
           </div>
           <div className="room-copy">
             <small>
-              {entry.source === "yes24" ? "YES24" : "Apple Books"} ·{" "}
-              {t.description}
+              {entry.source === "yes24" ? "YES24" : "Apple Books"} · {t.description}
             </small>
             {detail ? (
               <>
@@ -414,9 +386,7 @@ function CafeBook({
                     <button
                       type="button"
                       aria-disabled={page === pages.length - 1}
-                      onClick={() =>
-                        state.setPage(Math.min(pages.length - 1, page + 1))
-                      }
+                      onClick={() => state.setPage(Math.min(pages.length - 1, page + 1))}
                     >
                       {t.next} ›
                     </button>
@@ -430,12 +400,8 @@ function CafeBook({
         </div>
         <div className="room-links">
           {state.embedded ? (
-            <PillButton onClick={() => state.go("shop")}>
-              {t.another}
-            </PillButton>
-          ) : (
-            <a href={state.shop}>{t.another}</a>
-          )}
+            <PillButton onClick={() => state.go("shop")}>{t.another}</PillButton>
+          ) : <a href={state.shop}>{t.another}</a>}
           {invite && <ReadingInvite key={invite} locale={locale} href={invite} />}
         </div>
       </div>
@@ -443,32 +409,14 @@ function CafeBook({
         <h2 id="room-reviews" tabIndex={-1}>
           {t.readers}
         </h2>
-        <PillButton onClick={state.clearBook}>
-          {cafeCopy[locale].all}
-        </PillButton>
-        {write && selected.book.title && (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => write(selected)}
-          >
-            {t.review} ↗
-          </button>
-        )}
+        <PillButton onClick={state.clearBook}>{cafeCopy[locale].all}</PillButton>
+        <ReviewAction locale={locale} entry={selected} write={write} reviewAccess={reviewAccess} disabled={disabled} />
       </div>
     </>
   );
 }
 
-export function ReadingDesk({
-  state,
-  locale,
-  posts,
-  scope = "feed",
-  recommend,
-  write,
-  disabled,
-}: DeskProps) {
+export function ReadingDesk({ state, locale, posts, scope = "feed", picker, write, reviewAccess, disabled }: DeskProps) {
   const t = shelf[locale];
   const { room, book, go } = state;
   useEffect(() => {
@@ -478,39 +426,29 @@ export function ReadingDesk({
     heading?.scrollIntoView({ block: "start" });
   }, [room]);
   if (!room) return null;
-  const reviews =
-    scope === "hidden"
-      ? []
-      : state.visible(posts).filter((note) => !note.moderated);
+  const reviews = scope === "hidden" ? [] : state.visible(posts).filter((note) => !note.moderated);
   const editions = new Map(reviews.map(({ entry }) => [edition(entry), entry]));
   return (
     <div className="reading-desk">
       <nav aria-label={t.aisle}>
-        <button
-          type="button"
-          aria-current={room === "square" ? "page" : undefined}
-          onClick={() => go("square")}
-        >
-          {t.square}
-        </button>
+        {!state.embedded && (
+          <PillLink href={state.home} prefetch={false}>{t.square}</PillLink>
+        )}
         {state.embedded ? (
           <PillButton onClick={() => go("shop")}>{t.bookshop}</PillButton>
         ) : (
-          <a href={state.shop}>{t.bookshop}</a>
+          <PillLink href={state.shop} prefetch={false}>{t.bookshop}</PillLink>
         )}
-        <button
-          type="button"
-          aria-current={room === "cafe" ? "page" : undefined}
-          onClick={() => go("cafe")}
-        >
+        <PillButton aria-current={room === "cafe" ? "page" : undefined} onClick={() => {
+          state.clearBook();
+          go("cafe");
+        }}>
           {t.cafe}
-        </button>
+        </PillButton>
       </nav>
       <div key={room} className="room-content">
         <h1 id="village-room" tabIndex={-1} className="room-heading">
-          {room === "square"
-            ? (locale === "ko" ? "YES24" : "Apple Books") + " · " + t.charts
-            : t.cafe}
+          {room === "square" ? (locale === "ko" ? "YES24" : "Apple Books") + " · " + t.charts : t.cafe}
         </h1>
         {room === "square" && (
           <>
@@ -521,11 +459,7 @@ export function ReadingDesk({
                 {Array.from(editions.values())
                   .slice(0, 3)
                   .map((entry, i) => (
-                    <button
-                      type="button"
-                      key={edition(entry)}
-                      onClick={() => go("cafe", entry)}
-                    >
+                    <button type="button" key={edition(entry)} onClick={() => go("cafe", entry)}>
                       <span aria-hidden="true">0{i + 1}</span>
                       <bdi>{entry.book.title}</bdi>
                       <small dir="auto">{entry.book.author}</small>
@@ -546,6 +480,7 @@ export function ReadingDesk({
                 locale={locale}
                 disabled={disabled}
                 write={write}
+                reviewAccess={reviewAccess}
               />
             ) : (
               <div className="room-reviews">
@@ -571,15 +506,7 @@ export function ReadingDesk({
                     </select>
                   </div>
                 )}
-                {recommend && (
-                  <PillButton
-                    disabled={disabled}
-                    aria-expanded={recommend.expanded}
-                    onClick={recommend.toggle}
-                  >
-                    {recommend.label}
-                  </PillButton>
-                )}
+                <ReviewAction locale={locale} picker={picker} reviewAccess={reviewAccess} disabled={disabled} />
               </div>
             )}
             <CafeAudio

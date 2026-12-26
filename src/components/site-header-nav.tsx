@@ -13,6 +13,7 @@ import { SupportEmailLink } from "@/components/support-email-link";
 import { siteName } from "@/config/site";
 import type { Locale } from "@/i18n/config";
 import { isPokitAppContext } from "@/lib/pokit-bridge";
+import { yourdayFont } from "@/lib/yourday-font";
 import { withLocale } from "@/lib/locale-path";
 import { cn, monoContainer } from "@/lib/cn";
 
@@ -23,6 +24,7 @@ type Props = {
   homeAria: string;
   app: string;
   library: string;
+  libraryAppLabel: string;
   contact: string;
   languageLabels: LanguageLabels;
 };
@@ -33,8 +35,8 @@ function pathMatches(pathname: string, href: string) {
 
 // The cached library HTML has no request headers. Apply the same hints as
 // isPokitAppContext before the browser paints the header or the promotions.
-// Only the HTML parser runs this static bootstrap. Client navigations use
-// the app context check below and must not mount a React script element.
+// Client navigation uses PokitAppDocumentFlag. Keep this script in the static
+// HTML so React doesn't try to mount an executable script during navigation.
 const libraryAppFlagHtml = { __html: `<script>
   if (new URLSearchParams(location.search).get("pokit_app") === "1" ||
       /POKIT/i.test(navigator.userAgent) || window.POKIT_APP === true ||
@@ -49,6 +51,7 @@ export function SiteHeaderNav({
   tagline,
   homeAria,
   library,
+  libraryAppLabel,
   contact,
   languageLabels,
 }: Props) {
@@ -91,19 +94,20 @@ export function SiteHeaderNav({
     <header
       ref={headerRef}
       className={cn(
-        "sticky top-0 z-40",
-        hideLibraryNav
-          ? "bg-white"
-          : "border-b border-ink/8 bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md",
+        "sticky top-0 z-40 border-b border-ink/8 bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md",
+        libraryActive && locale === "ko" && [
+          yourdayFont.variable,
+          "font-sans [--font-sans:var(--font-yourday),system-ui,sans-serif]",
+        ],
       )}
     >
       {libraryActive && <span hidden dangerouslySetInnerHTML={libraryAppFlagHtml} />}
       <div className={cn(monoContainer, "flex flex-nowrap items-center justify-between gap-3 py-3 max-[760px]:gap-2 max-[760px]:py-2")}>
         <div className="flex min-w-0 items-center gap-2 max-[760px]:gap-1.5">
           {libraryActive && (
-            <span className="hidden [[data-pokit-app='1']_&]:contents">
+            <span className={inApp ? "contents" : "hidden [[data-pokit-app='1']_&]:contents"}>
               <Image unoptimized src={daylightIcon.src} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
-              <span className="text-base font-bold tracking-tight text-ink">Daylight</span>
+              <span className="text-base font-bold tracking-tight text-ink">Daylight {libraryAppLabel}</span>
             </span>
           )}
           {inApp ? null : (
@@ -152,11 +156,10 @@ export function SiteHeaderNav({
               <SupportEmailLink className="hidden rounded-full px-3 py-1.5 font-sans text-[0.78rem] font-medium text-muted no-underline hover:text-ink md:inline-flex">
                 {contact}
               </SupportEmailLink>
-              <LanguageSwitcher locale={locale} labels={languageLabels} className="max-nav:hidden" />
             </div>
           )}
-          <LanguageSwitcher locale={locale} labels={languageLabels} dropdown
-            className={libraryActive ? "nav:hidden [[data-pokit-app='1']_&]:block" : "nav:hidden"} />
+          <LanguageSwitcher locale={locale} labels={languageLabels} className="max-nav:hidden" />
+          <LanguageSwitcher locale={locale} labels={languageLabels} dropdown className="nav:hidden" />
         </div>
       </div>
     </header>

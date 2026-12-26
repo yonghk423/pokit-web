@@ -10,9 +10,9 @@
     "ArticlesArchiveSections": 1,
     "ArticlesArchiveView": 1,
     "DisplayHeading": 3,
-    "LanguageSwitcher": 2,
+    "LanguageSwitcher": 3,
     "PillButton": 50,
-    "PillLink": 15,
+    "PillLink": 17,
     "RelatedArticles": 1,
     "SectionHeading": 4,
     "SiteFooter": 1,
@@ -20,9 +20,9 @@
     "WellnessNewsDigest": 2
   },
   "files": 48,
-  "instances": 108,
-  "controls": 67,
-  "duplicates": 24,
-  "colors": 544,
+  "instances": 111,
+  "controls": 69,
+  "duplicates": 23,
+  "colors": 378,
   "contrastFailures": 0
 }

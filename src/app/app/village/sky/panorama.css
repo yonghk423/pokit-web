@@ -88,7 +88,7 @@
   transform: translate(-50%, -100%);
 }
 @supports (offset-path: path("M0 0L1 1")) {
-  .village-sky[data-guest] .street-letter { display: block; }
+  .village-sky[data-square] .street-letter { display: block; }
 }
 .street-fold {
   offset-anchor: 0 0;
@@ -161,10 +161,10 @@
   display: block;
   width: 100%;
   height: auto;
-  filter: var(--village-print);
+  filter: url("#village-scene-print");
 }
 .village-sky[data-night="true"] :is(.street-kiosk, .street-florist) img {
-  filter: invert(1) var(--village-print);
+  filter: invert(1) url("#village-scene-print");
 }
 .village-sky[data-night="true"] :is(.street-kiosk, .street-florist)::after {
   --glow: .94;
@@ -242,7 +242,7 @@
 }
 @media (forced-colors: active) {
   .street-world,
-  .village-sky[data-guest] :is(.sky-lamp, .sky-table, .sky-table-object) {
+  .village-sky[data-square] :is(.sky-lamp, .sky-table, .sky-table-object) {
     display: none;
   }
 }

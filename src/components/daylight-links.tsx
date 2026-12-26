@@ -54,7 +54,7 @@ export function DaylightLinks({
             >
               {id === "library" && showVillage && active !== "village" ? (
                 <>
-                  <span className="max-[380px]:hidden">{label}</span>
+                  <span className="max-[381px]:hidden">{label}</span>
                   <span className="min-[381px]:hidden">Library</span>
                 </>
               ) : (

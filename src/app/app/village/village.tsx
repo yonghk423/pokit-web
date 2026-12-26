@@ -1,75 +1,50 @@
 "use client";
-import { PillButton } from "@/components/pill-button";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { PillButton, PillLink } from "@/components/pill-button";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import { appStoreUrl } from "@/config/site";
 import { AppStoreQr } from "@/components/app-store-qr";
 import { DaylightLinks } from "@/components/daylight-links";
-import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
-import styles from "./village.module.css";
+import "@/app/[locale]/(site)/(pages)/app/library/library.css";
+import "./village.css";
 import { FeedCard } from "./feed-card";
 import { Rules, PostMenu, Contact } from "./safety";
 import { Visit, key, storeId } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
 import { ReadingDesk, useRooms } from "./sky/rooms";
-import { PublicVillage } from "./sky/public-village";
-import { VillageSky } from "./sky/village-sky";
-import { VillageStreet } from "./village-street";
+import { GuestWindows } from "./sky/guest-windows";
+import { cafeEntry, cafeUrl, shelf, type CafeStart } from "./sky/shelf";
+import { VillageSky, useVillageSky } from "./sky/village-sky";
 import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
 import { allowLibrarySave } from "./book-settings";
 import { appleCountry, productUrl, useLocalEditions } from "./book-store";
-import { BookButton, VillageBookPreview, VillageCover, type BookDetails, type LibraryAction, type Preview, type PreviewLabels } from "./book-preview";
+import {
+  VillageBookPreview,
+  VillageCover,
+  type LibraryAction,
+  type Preview,
+  type PreviewLabels,
+} from "./book-preview";
 
 function LoadingCard() {
   return (
-    <div className={styles.placeholder} aria-hidden="true">
-      <span className={styles.line} />
-      <div className={styles.row}>
-        <div className={styles.cover} />
-        <div className={styles.paragraph}>
-          <span className={styles.line} />
-          <span className={styles.line} />
-          <span className={styles.line} />
-          <span className={styles.line} />
+    <div className="village-placeholder" aria-hidden="true">
+      <span className="village-line" />
+      <div className="village-row">
+        <div className="village-cover" />
+        <div className="village-paragraph">
+          <span className="village-line" />
+          <span className="village-line" />
+          <span className="village-line" />
+          <span className="village-line" />
         </div>
       </div>
     </div>
   );
 }
 
-function Card({
-  review = false,
-  note,
-  details,
-  children,
-}: {
-  note: Note;
-  details: BookDetails;
-  review?: boolean;
-  children?: React.ReactNode;
-}) {
-  const text = <p dir="auto">{note.reason}</p>;
-  return (
-    <article>
-      <small>
-        <span className={paper.marker} dir="auto">
-          {note.nickname}
-        </span>{" "}
-        {note.createdAt && (
-          <time dateTime={note.createdAt}>
-            {" "}
-            · {note.createdAt.slice(0, 10)}
-          </time>
-        )}
-      </small>
-      {review && text}
-      <BookButton entry={note.entry} mine={note.mine} details={details} placement="paper" />
-      {!review && text}
-      {children}
-    </article>
-  );
-}
 type Editor = {
   entry: Entry;
   note?: Note;
@@ -82,7 +57,40 @@ type Editor = {
 function suggest(label: string) {
   return label + String(100 + Math.floor(Math.random() * 900));
 }
-export default function Village({ previewLabels }: { previewLabels: PreviewLabels }) {
+type Props = { previewLabels: PreviewLabels };
+
+export default function Village(props: Props) {
+  return (
+    <Suspense
+      fallback={
+        <main className="library-root village-page village-reader" data-square aria-label="Village" aria-busy>
+          <VillageSky locale="en" square compact initial inert />
+        </main>
+      }
+    >
+      <VillageRoute {...props} />
+    </Suspense>
+  );
+}
+
+// Shared book links can change without a full navigation. Reset the selected
+// room for a new URL while keeping the static opening scene for first paint.
+function VillageRoute(props: Props) {
+  const query = useSearchParams();
+  const page = Number(query.get("page"));
+  const cafe =
+    query.get("room") === "cafe"
+      ? {
+          book: cafeEntry(query.get("store") ?? undefined, query.get("book") ?? undefined),
+          page: Number.isSafeInteger(page) && page > 0 ? page - 1 : 0,
+        }
+      : undefined;
+
+  return <VillageContent key={query.toString()} {...props} cafe={cafe} />;
+}
+
+function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
+  const sky = useVillageSky();
   const [preview, setPreview] = useState<Preview | null>(null);
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   function closePreview() {
@@ -103,18 +111,12 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   const t = translate(locale);
   const details = { label: previewLabels[locale].detail, open: setPreview };
   const [month, setMonth] = useState("");
-  const [status, setStatus] = useState<"waiting" | "ready" | "offline">(
-    "waiting",
-  );
+  const [status, setStatus] = useState<"waiting" | "ready" | "offline">("waiting");
   const [mode, setMode] = useState<"on" | "read_only" | "off">("on");
   const [restricted, setRestricted] = useState(false);
   const [nameLimited, setNameLimited] = useState(false);
   const locked = mode !== "on" || restricted;
-  function policy(r: {
-    mode?: "on" | "read_only" | "off";
-    restricted?: boolean;
-    nameLimited?: boolean;
-  }) {
+  function policy(r: { mode?: "on" | "read_only" | "off"; restricted?: boolean; nameLimited?: boolean }) {
     setMode(r.mode ?? "on");
     setRestricted(!!r.restricted);
     setNameLimited(!!r.nameLimited);
@@ -126,9 +128,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   const [posts, setPosts] = useState<Note[]>([]);
   const [scope, setScope] = useState<"feed" | "mine" | "bookmarks" | "hidden">("feed");
   const [more, setMore] = useState(false);
-  const [saved, setSaved] = useState<
-    Record<string, { id: string; result: string }>
-  >({});
+  const [saved, setSaved] = useState<Record<string, { id: string; result: string }>>({});
   const [editor, setEditor] = useState<Editor>();
   const [consent, setConsent] = useState(false);
   const [notice, setNotice] = useState<Word>();
@@ -187,19 +187,17 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     setFetching(append ? "append" : "replace");
     try {
       // A replacement list must include any reactions sent before the tab changed.
-      if (!append && next !== "mine" && reactions.current.size)
-        await Promise.all(reactions.current.values());
+      if (!append && next !== "mine" && reactions.current.size) await Promise.all(reactions.current.values());
       const last = posts.at(-1);
       const r = await visit.run("list", {
         scope: next,
-        before:
-          append && last ? { time: last.createdAt, id: last.id } : undefined,
+        before: append && last ? { time: last.createdAt, id: last.id } : undefined,
       });
       if (!append) visit.markFeedRead();
       setPosts((old) => {
         if (!append) return r.posts;
-        const seen = new Set(old.map(row => row.id));
-        return [...old, ...r.posts.filter(row => !seen.has(row.id))];
+        const seen = new Set(old.map((row) => row.id));
+        return [...old, ...r.posts.filter((row) => !seen.has(row.id))];
       });
       setMore(r.hasMore);
       policy(r);
@@ -222,8 +220,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     const name = r?.nickname ?? profile;
     if (r) setProfile(name);
     if (note?.moderated) throw Error("moderated");
-    if (visit.has("editing"))
-      visit.post("editing", { open: true, edition, postId: note?.id });
+    if (visit.has("editing")) visit.post("editing", { open: true, edition, postId: note?.id });
     if (note && !existing) setNotice("duplicate");
     scroll.current = window.scrollY;
     window.scrollTo(0, 0);
@@ -244,9 +241,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       return;
     }
     setPosts((old) =>
-      old.some((p) => p.id === row.id)
-        ? old.map((p) => (p.id === row.id ? row : p))
-        : [row, ...old],
+      old.some((p) => p.id === row.id) ? old.map((p) => (p.id === row.id ? row : p)) : [row, ...old],
     );
   }
   function exit(direct?: boolean) {
@@ -331,9 +326,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     // Only patch this action's fields. The other reaction may finish first,
     // or the reader may have hidden the post while a request was in flight.
     function patch(fields: Partial<Pick<Note, "liked" | "likes" | "bookmarked">>) {
-      setPosts((rows) =>
-        rows.map((row) => row.id === note.id ? { ...row, ...fields } : row),
-      );
+      setPosts((rows) => rows.map((row) => (row.id === note.id ? { ...row, ...fields } : row)));
     }
     function remove() {
       setPosts((rows) => rows.filter((row) => row.id !== note.id));
@@ -393,7 +386,10 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     void perform(() => add(selection));
   }
 
-  function libraryAction({ entry, mine }: { entry: Entry; mine?: boolean }, inPreview = false): LibraryAction | null {
+  function libraryAction(
+    { entry, mine }: { entry: Entry; mine?: boolean },
+    inPreview = false,
+  ): LibraryAction | null {
     if (mine || !libraryEntry(entry)) return null;
     const save = saved[storeId(entry)];
     const done = save?.result === "added" || save?.result === "exists";
@@ -401,7 +397,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     const opensPreview = done && entry.source === "apple-books" && !inPreview;
     const reveal = opensPreview || (done && entry.source === "yes24" && visit.has("reveal"));
     const confirmation = done ? t(save.result === "added" ? "added" : "exists") : undefined;
-    const label = reveal ? t("reveal") : confirmation ?? t(save ? "retry" : "add");
+    const label = reveal ? t("reveal") : (confirmation ?? t(save ? "retry" : "add"));
     return {
       label,
       title: !save && month ? label + " · " + month : label,
@@ -414,11 +410,22 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   // A retained WebView already owns the list and scroll position. Never
   // persist reader data across visits or replace a page under the reader.
   async function refresh() {
-    const idle = () => !lock.current && !reactions.current.size &&
-      !document.hidden && !document.querySelector("main[inert], textarea, input:focus, details[open], dialog[open]");
-    if (status !== "ready" || editor || preview || rename !== undefined ||
-        mode === "off" || refreshing.current || !idle() ||
-        visit.feedIsFresh()) return;
+    const idle = () =>
+      !lock.current &&
+      !reactions.current.size &&
+      !document.hidden &&
+      !document.querySelector("main[inert], textarea, input:focus, details[open], dialog[open]");
+    if (
+      status !== "ready" ||
+      editor ||
+      preview ||
+      rename !== undefined ||
+      mode === "off" ||
+      refreshing.current ||
+      !idle() ||
+      visit.feedIsFresh()
+    )
+      return;
     if (window.scrollY > 0) {
       refreshAtTop.current = true;
       return;
@@ -439,8 +446,11 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       setProfile(result.nickname ?? "");
     } catch (error) {
       // A transient network failure should leave the retained feed usable.
-      if (revision.current === start && error instanceof Error &&
-          ["maintenance", "restricted", "expired"].includes(error.message)) {
+      if (
+        revision.current === start &&
+        error instanceof Error &&
+        ["maintenance", "restricted", "expired"].includes(error.message)
+      ) {
         if (error.message === "expired") {
           setPosts([]);
           setStatus("offline");
@@ -450,7 +460,9 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       refreshing.current = false;
     }
   }
-  const onVisible = useEffectEvent(() => { if (!document.hidden) void refresh(); });
+  const onVisible = useEffectEvent(() => {
+    if (!document.hidden) void refresh();
+  });
   const onScroll = useEffectEvent(() => {
     if (refreshAtTop.current && window.scrollY <= 0) {
       refreshAtTop.current = false;
@@ -471,20 +483,32 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
   // Auto-load on approach, keeping the manual control for short feeds,
   // keyboard users and retries. Never chain requests on initial layout.
   const appendNext = useEffectEvent(() => {
-    if (more && !fetching && !lock.current && !refreshing.current && !preview && !editor && !notice && !document.hidden)
+    if (
+      more &&
+      !fetching &&
+      !lock.current &&
+      !refreshing.current &&
+      !preview &&
+      !editor &&
+      !notice &&
+      !document.hidden
+    )
       void perform(() => list(scope, true));
   });
   useEffect(() => {
     const button = moreButton.current;
     if (!button || !("IntersectionObserver" in window)) return;
     let approached = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) approached = true;
-      else if (approached && window.scrollY > 0) {
-        approached = false;
-        appendNext();
-      }
-    }, { rootMargin: "0px 0px 180px" });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) approached = true;
+        else if (approached && window.scrollY > 0) {
+          approached = false;
+          appendNext();
+        }
+      },
+      { rootMargin: "0px 0px 180px" },
+    );
     observer.observe(button);
     return () => observer.disconnect();
   }, [more, fetching, scope, editor, status, mode]);
@@ -534,17 +558,10 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       (event, id, p) => nativeEvent(event, id, p),
     );
   }, [visit]);
-  const scene = app && mode !== "off" && !editor;
-  const rooms = useRooms({
-    available: scene, embedded: true, wide: false, locale, monitor: false,
-    onOpenLibrary: () => visit.post("close", { library: "browse" }),
-  });
-  const displayedPosts = fetching === "replace" ? [] : rooms.visible(posts, scope === "hidden");
   const validReason = !!editor && validText(clean(editor.reason));
   const valid = validReason && validText(clean(editor.nickname), true);
-  const canSubmit = member && !busy && (
-    editor?.pending || (valid && !locked && !nameLimited && (!!profile || consent))
-  );
+  const canSubmit =
+    member && !busy && (editor?.pending || (valid && !locked && !nameLimited && (!!profile || consent)));
   const name = rename === undefined ? "" : clean(rename);
   const naming = member && !locked && !nameLimited && !editor && (!profile || rename !== undefined);
   const nameValid = validText(name, true);
@@ -555,226 +572,276 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     if (nameRejected) setNotice(undefined);
     setRename(value);
   }
-  const reader = !editor && (surface === "app" || surface === "connecting");
-  const headingStyle = reader ? undefined : paper.marker;
-  const headerStyle = reader ? styles.readerHeader : paper.searchSlip;
-  const showIdentity = member && !!profile && mode !== "off";
+  const embedded = surface === "app" || surface === "connecting";
+  const waiting = status === "waiting";
+  const rooms = useRooms({
+    available: !editor && mode !== "off" && (status === "ready" || (waiting && (embedded || !!cafe))),
+    embedded,
+    wide: sky,
+    locale,
+    monitor: false,
+    cafe,
+    onOpenLibrary: () => visit.post("close", { library: "browse" }),
+  });
+  const square = rooms.room === "square" || (waiting && !embedded && !cafe);
+  const showPosts = rooms.room === "cafe";
+  const reviews = member
+    ? posts
+    : posts.filter((post) => !post.moderated && post.entry?.book?.title && post.reason?.trim());
+  const displayedPosts = fetching === "replace" || !showPosts ? [] : rooms.visible(reviews, scope !== "feed");
+  const canWrite = member && !!profile && !naming && !locked && !nameLimited;
   const languagePicker = status === "ready" && (
-    <VillageLanguage
+    <VillageLanguage inline={sky} locale={locale} label={t("language")} visit={visit} onChange={setLocale} />
+  );
+  const account = app && visit.has("social") && (
+    <div className="village-account flex flex-wrap items-center justify-center gap-2">
+      {member ? (
+        <PillButton disabled={busy} onClick={() => authenticate()}>
+          {t("logout")}
+        </PillButton>
+      ) : (
+        <>
+          <PillButton disabled={busy} aria-expanded={showLogin} onClick={() => setShowLogin(!showLogin)}>
+            {t("login")}
+          </PillButton>
+          {showLogin && (
+            <>
+              <PillButton data-provider="google" disabled={busy} onClick={() => authenticate("google")}>
+                {t("google")}
+              </PillButton>
+              <PillButton data-provider="apple" disabled={busy} onClick={() => authenticate("apple")}>
+                {t("apple")}
+              </PillButton>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+  const identity = member && profile && mode !== "off" && (
+    <div className="village-identity">
+      <span dir="auto">{profile}</span>
+      {!sky && !square && languagePicker}
+      {!locked && !nameLimited && (
+        <button
+          disabled={busy || naming}
+          onClick={() => {
+            revision.current++;
+            changeName(profile);
+            window.scrollTo(0, 0);
+          }}
+        >
+          {t("rename")}
+        </button>
+      )}
+      {account}
+    </div>
+  );
+  const scene = (
+    <VillageSky
       locale={locale}
-      label={t("language")}
-      visit={visit}
-      onChange={setLocale}
+      rooms={rooms}
+      square={square}
+      compact={!sky}
+      initial={!surface}
+      inert={waiting || !!preview}
+      languagePicker={sky || square ? languagePicker : undefined}
     />
   );
   const bookPreview = preview && (
-      <VillageBookPreview
-        key={storeId(preview.entry)}
-        entry={preview.entry}
-        app={app}
-        edition={editions?.get(preview.entry.book.itemId)}
-        locale={locale}
-        labels={previewLabels[locale]}
-        action={libraryAction(preview, true)}
-        onLibraryAction={() => handleLibraryAction(preview.entry)}
-        onClose={closePreview}
-      />
-    );
-  if (status === "waiting") {
-    return (
+    <VillageBookPreview
+      key={storeId(preview.entry)}
+      entry={preview.entry}
+      app={app}
+      edition={editions?.get(preview.entry.book.itemId)}
+      locale={locale}
+      labels={previewLabels[locale]}
+      action={libraryAction(preview, true)}
+      onLibraryAction={() => handleLibraryAction(preview.entry)}
+      onClose={closePreview}
+    />
+  );
+  return (
+    <>
+      {sky && scene}
       <main
-        className="library-root village-opening"
-        data-webview="village"
+        data-sky={sky || undefined}
+        data-square={square || undefined}
+        data-room={rooms.room}
+        data-compact={!sky && !square && !editor ? "village" : undefined}
+        id="village-main"
+        tabIndex={-1}
+        inert={!!preview}
+        className={["library-root", "village-page", editor ? "village-composing" : "village-reader"].join(
+          " ",
+        )}
+        aria-busy={waiting || !!fetching}
         data-locale={locale}
         data-surface={surface}
         aria-label="Village"
-        aria-busy="true"
       >
         {surface === "web" && (
-          <div className="flex flex-wrap items-center justify-center gap-2" role="navigation" aria-label="Daylight">
+          <div className="village-site-links" role="navigation" aria-label="Daylight">
             <DaylightLinks locale={locale} active="village" />
           </div>
         )}
-        <VillageSky embedded guest initial={!surface} inert locale={locale} />
-        <p className={surface === "app" || surface === "web" ? "room-loading" : "sr-only"} role="status">
-          {t("loading")}
-        </p>
-      </main>
-    );
-  }
-  if (surface === "web" && status === "ready" && mode !== "off") {
-    return (
-      <>
-        <PublicVillage locale={locale} busy={!!fetching} languagePicker={languagePicker}
-          posts={posts} inert={!!preview}
-          invitation={
-            <footer>
-              <p>{t("invite")}</p>
-              <a href={appStoreUrl(locale)}>{t("install")} ↗</a>
-              <div><AppStoreQr locale={locale} /></div>
-            </footer>
-          }>
-          {(reviews) => (
+        {!sky && square && scene}
+        {editor ? (
+          <div className="village-editor-bar">
+            {profile && <span dir="auto">{profile}</span>}
+            {!sky && languagePicker}
+            <button type="button" aria-label={t("close")} disabled={busy} onClick={cancel}>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 5 19 19M19 5 5 19"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          !square && (
             <>
-              {reviews.length > 0 && (
-                <div className="public-reviews review-feed">
-                  {reviews.map(note => (
-                    <Card review key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
-                      <small>♡ {note.likes}</small>
-                    </Card>
-                  ))}
+              {identity}
+              {!identity && (!sky || account) && (
+                <div className="village-account-bar">
+                  {!sky && languagePicker}
+                  {account}
                 </div>
               )}
-              {more && !fetching && <button type="button" className="mx-auto block min-h-11 px-5 text-inherit underline" ref={moreButton} disabled={busy}
-                onClick={() => perform(() => list("feed", true))}>{t("more")}</button>}
-              {fetching && <p role="status">{t("loading")}</p>}
-              {notice && <p role="alert">{t(notice)}</p>}
+              {!sky && scene}
             </>
-          )}
-        </PublicVillage>
-        {bookPreview}
-      </>
-    );
-  }
-  return (
-    <>
-    <main
-      inert={!!preview}
-      className={[paper.library, styles.page, scene && "library-root", reader && styles.reader, editor && styles.composing].filter(Boolean).join(" ")}
-      aria-busy={!!fetching}
-      data-locale={locale}
-      data-surface={surface}
-      data-webview={scene ? "village" : undefined}
-      data-room={rooms.room}
-      aria-label="Village"
-    >
-      {surface === "web" && (
-        <div className={styles.siteLinks} role="navigation" aria-label="Daylight">
-          <DaylightLinks locale={locale} active="village" />
-        </div>
-      )}
-      {editor ? (
-        <div className={styles.editorBar}>
-          {profile && <span dir="auto">{profile}</span>}
-          {languagePicker}
-          <button type="button" aria-label={t("close")} disabled={busy} onClick={cancel}>
-            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M5 5 19 19M19 5 5 19" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-      ) : showIdentity && (
-        <div className={styles.identity}>
-          <span className={headingStyle} dir="auto">{profile}</span>
-          {languagePicker}
-          {!locked && !nameLimited && (
-            <button disabled={busy} onClick={() => {
-              revision.current++;
-              setRename(profile);
-              window.scrollTo(0, 0);
-            }}>{t("rename")}</button>
-          )}
-        </div>
-      )}
-      {!scene && !editor && (surface === "app" || surface === "connecting") && (
-        <div className={styles.villageTitle} role="heading" aria-level={1}>
-          <span>DAYLIGHT</span>
-          <span>BOOK VILLAGE</span>
-        </div>
-      )}
-      {!editor && !scene && (
-        <div className={styles.masthead}>
-          <VillageStreet />
-          {!showIdentity && languagePicker}
-        </div>
-      )}
-      {mode === "off" ? (
-        <section className={paper.chartSheet}>
-          <h2>{t("maintenance")}</h2>
-          <div className={styles.actions}>
-            <button disabled={busy} onClick={() => perform(() => list("feed"))}>
-              {t("retry")}
-            </button>
-            {app && (
-              <button onClick={() => visit.post("close")}>
-                {t("library")}
+          )
+        )}
+        {mode === "off" ? (
+          <section className="library-chart-sheet">
+            <h2>{t("maintenance")}</h2>
+            <div className="village-actions">
+              <button disabled={busy} onClick={() => perform(() => list("feed"))}>
+                {t("retry")}
               </button>
-            )}
-          </div>
-          <Contact visit={visit} t={t} />
-        </section>
-      ) : status === "offline" ? (
-        <button onClick={() => location.reload()}>{t("retry")}</button>
-      ) : (
-        status === "ready" && (
+              {app && <button onClick={() => visit.post("close")}>{t("library")}</button>}
+            </div>
+            <Contact visit={visit} t={t} />
+          </section>
+        ) : status === "offline" ? (
+          <button onClick={() => location.reload()}>{t("retry")}</button>
+        ) : status === "waiting" ? (
+          <p className={surface ? "room-loading" : "sr-only"} role="status">
+            {t("loading")}
+          </p>
+        ) : (
           <>
-            {scene && !showIdentity && !visit.has("social") && <div className="webview-language">{languagePicker}</div>}
-            {app && visit.has("social") && !editor && (
-              <div className="webview-account flex flex-wrap items-center justify-center gap-2">
-                {!showIdentity && languagePicker}
-                {member ? (
-                  <PillButton disabled={busy} onClick={() => authenticate()}>{t("logout")}</PillButton>
-                ) : (
-                  <>
-                    <PillButton disabled={busy} aria-expanded={showLogin} onClick={() => setShowLogin(!showLogin)}>
-                      {t("login")}
-                    </PillButton>
-                    {showLogin && (
-                      <>
-                        <PillButton data-provider="google" disabled={busy} onClick={() => authenticate("google")}>
-                          {t("google")}
-                        </PillButton>
-                        <PillButton data-provider="apple" disabled={busy} onClick={() => authenticate("apple")}>
-                          {t("apple")}
-                        </PillButton>
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-            {scene && (
+            {square && (
               <>
-                <VillageSky embedded locale={locale} rooms={rooms} inert={!!preview} />
-                <ReadingDesk state={rooms} locale={locale} posts={fetching === "replace" ? [] : posts}
-                  scope={scope} disabled={busy}
-                  write={member && profile && rename === undefined && !locked && !nameLimited
-                    ? (entry) => perform(() => open(entry)) : undefined} />
+                <div className="guest-entry">
+                  <h1 id="village-room" className="sr-only">
+                    {shelf[locale].square}
+                  </h1>
+                  <PillLink href={cafeUrl(locale, false)} prefetch={false}>
+                    {shelf[locale].enter[1]} <span aria-hidden="true">→</span>
+                  </PillLink>
+                </div>
+                <GuestWindows key={locale} locale={locale} shop={rooms.shop} posts={reviews} />
               </>
             )}
+            {showPosts && (
+              <ReadingDesk
+                state={rooms}
+                locale={locale}
+                posts={fetching === "replace" ? [] : reviews}
+                scope={scope}
+                disabled={busy}
+                write={canWrite ? (entry) => perform(() => open(entry)) : undefined}
+                picker={
+                  canWrite
+                    ? {
+                        label: t("recommend"),
+                        toggle: () =>
+                          perform(async () => {
+                            const response = await visit.ask("pick", "picked", {});
+                            if (response.result === "selected" && response.selection)
+                              await open(response.selection);
+                          }),
+                      }
+                    : undefined
+                }
+                reviewAccess={!embedded && !locked ? "app" : undefined}
+              />
+            )}
             {naming && (
-              <section className={styles.naming}>
-                <form onSubmit={e => {
-                  e.preventDefault();
-                  if (!nameValid || nameRejected || (!profile && !agreed)) return;
-                  void perform(async () => {
-                    const result = await visit.run("rename", profile
-                      ? { nickname: name }
-                      : { nickname: name, create: true, consent: agreed, consentVersion: 1 });
-                    if (!result.nickname) throw Error("failed");
-                    const savedName = result.nickname;
-                    setProfile(savedName);
-                    setPosts(old => old.map(n => n.mine ? {...n,nickname:savedName} : n));
-                    setRename(undefined);
-                    setAgreed(false);
-                    const entry = queuedBook.current;
-                    queuedBook.current = undefined;
-                    if (entry) await open(entry,undefined,true);
-                  });
-                }}>
-                  <div className={paper.chartSheet + " " + styles.namePaper}>
-                    <h2><span className={paper.marker}>{t(profile ? "rename" : "welcomeName")}</span></h2>
-                    <label htmlFor="village-name" aria-live="polite" data-error={nameUnavailable || nameLength > 10}>
-                      {t(notice === "nicknameTaken" ? "nicknameTaken" : nameUnavailable ? "nameUnavailable" : "nameHint")}
+              <section className="village-naming">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!nameValid || nameRejected || (!profile && !agreed)) return;
+                    void perform(async () => {
+                      const result = await visit.run(
+                        "rename",
+                        profile
+                          ? { nickname: name }
+                          : { nickname: name, create: true, consent: agreed, consentVersion: 1 },
+                      );
+                      if (!result.nickname) throw Error("failed");
+                      const savedName = result.nickname;
+                      setProfile(savedName);
+                      setPosts((old) => old.map((n) => (n.mine ? { ...n, nickname: savedName } : n)));
+                      setRename(undefined);
+                      setAgreed(false);
+                      const entry = queuedBook.current;
+                      queuedBook.current = undefined;
+                      if (entry) await open(entry, undefined, true);
+                    });
+                  }}
+                >
+                  <div className="library-chart-sheet village-name-paper">
+                    <h2>
+                      <span className="library-marker">{t(profile ? "rename" : "welcomeName")}</span>
+                    </h2>
+                    <label
+                      htmlFor="village-name"
+                      aria-live="polite"
+                      data-error={nameUnavailable || nameLength > 10}
+                    >
+                      {t(
+                        notice === "nicknameTaken"
+                          ? "nicknameTaken"
+                          : nameUnavailable
+                            ? "nameUnavailable"
+                            : "nameHint",
+                      )}
                     </label>
-                    <div className={styles.nameRules}>
-                      <div className={styles.nameLine}>
-                        <input id="village-name" placeholder={t("namePlaceholder")} disabled={busy} autoComplete="off" maxLength={96} value={rename ?? ""}
+                    <div className="village-name-rules">
+                      <div className="village-name-line">
+                        <input
+                          id="village-name"
+                          placeholder={t("namePlaceholder")}
+                          disabled={busy}
+                          autoComplete="off"
+                          maxLength={96}
+                          value={rename ?? ""}
                           aria-invalid={nameRejected || (!!name && !nameValid)}
-                          onChange={e=>changeName(e.target.value)} />
+                          onChange={(e) => changeName(e.target.value)}
+                        />
                         {!profile && (
-                          <button type="button" disabled={busy} onClick={() => changeName(suggest(t("reader")))}>
-                            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => changeName(suggest(t("reader")))}
+                          >
+                            <svg
+                              aria-hidden="true"
+                              width="15"
+                              height="15"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
                               <path d="M19.8 9.3C16.6-.3 3 .8 3.1 12.2c0 10.7 14.5 12.3 17 3M20.1 3.8l.3 6.6-6.6-.6" />
                               <path d="M5 11.3Q5 7 9.5 5.1M16.5 19.7l2.2-2.2" strokeWidth=".85" />
                             </svg>
@@ -782,71 +849,86 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                           </button>
                         )}
                       </div>
-                      {profile ? <small>{t("names")}</small> : (
+                      {profile ? (
+                        <small>{t("names")}</small>
+                      ) : (
                         <>
                           <Rules visit={visit} t={t} naming />
-                          <label className={styles.agreement}><input type="checkbox" checked={agreed} disabled={busy}
-                            onChange={e=>setAgreed(e.target.checked)} /> {t("nameAgreement")}</label>
+                          <label className="village-agreement">
+                            <input
+                              type="checkbox"
+                              checked={agreed}
+                              disabled={busy}
+                              onChange={(e) => setAgreed(e.target.checked)}
+                            />{" "}
+                            {t("nameAgreement")}
+                          </label>
                         </>
                       )}
                     </div>
                   </div>
                   <button
                     type="submit"
-                    className={paper.strip + " " + (profile ? paper.save : paper.mint)}
+                    className={profile ? "library-strip library-save" : "library-strip library-mint"}
                     disabled={busy || !nameValid || nameRejected || (!profile && !agreed)}
                   >
-                    {profile ? <span className={paper.marker}>{t("save")}</span> : (
+                    {profile ? (
+                      <span className="library-marker">{t("save")}</span>
+                    ) : (
                       <>
-                        <span aria-hidden="true" className={styles.bookCrate} />
+                        <span aria-hidden="true" className="village-book-crate" />
                         {t("enterVillage")}
                       </>
                     )}
                   </button>
-                  {profile && <button className={paper.strip} type="button" disabled={busy} onClick={()=>changeName()}>{t("cancel")}</button>}
+                  {profile && (
+                    <button
+                      className="library-strip"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => changeName()}
+                    >
+                      {t("cancel")}
+                    </button>
+                  )}
                 </form>
               </section>
             )}
             {editor ? (
               <h1 className="sr-only">{t(editor.note ? "edit" : "recommend")}</h1>
             ) : (
-              <header className={headerStyle}>
-                {rooms.room !== "cafe" && <h1 className={headingStyle}>{t("feed")}</h1>}
-                {member && profile && rename === undefined && !locked && !nameLimited && (
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      perform(async () => {
-                        const response = await visit.ask("pick", "picked", {});
-                        if (response.result === "selected" && response.selection)
-                          await open(response.selection);
-                      })
-                    }
-                  >
-                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="m16 4 1.4-1.4a2.85 2.85 0 0 1 4 4L8 20l-6 2 2-6L16 4Zm-2 2 4 4" />
-                    </svg>
-                    {t("recommend")}
-                  </button>
-                )}
-              </header>
+              showPosts &&
+              member && (
+                <header className="village-picks">
+                  <nav className="village-actions" aria-label={t("feed")}>
+                    {(["feed", "mine", "bookmarks", "hidden"] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        disabled={busy}
+                        aria-current={scope === tab ? "page" : undefined}
+                        onClick={() => {
+                          if (tab !== scope || !refreshing.current) void perform(() => list(tab));
+                        }}
+                      >
+                        {t(tab === "feed" ? "all" : tab)}
+                      </button>
+                    ))}
+                  </nav>
+                </header>
+              )
             )}
             {(locked || nameLimited) && (
-              <p role="status">
-                {t(mode === "read_only" ? "readOnly" : "restricted")}
-              </p>
+              <p role="status">{t(mode === "read_only" ? "readOnly" : "restricted")}</p>
             )}
             {notice && !nameRejected && notice !== "readOnly" && notice !== "restricted" && (
               <p role="alert">
                 {t(notice)}
-                {notice === "limited" && visit.retryAfter > 0
-                  ? " (" + visit.retryAfter + "s)"
-                  : ""}
+                {notice === "limited" && visit.retryAfter > 0 ? " (" + visit.retryAfter + "s)" : ""}
               </p>
             )}
             {editor ? (
-              <section className={styles.composer}>
-                <div className={styles.selectedBook}>
+              <section className="village-composer">
+                <div className="village-selected-book">
                   <VillageCover entry={editor.entry} placement="editor" />
                   <h2 dir="auto">{editor.entry.book.title}</h2>
                   {editor.entry.book.author && <p dir="auto">{editor.entry.book.author}</p>}
@@ -878,9 +960,11 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                       </button>
                     </>
                   )}
-                  <div className={styles.reviewPaper}>
-                    <div className={styles.reviewLabel}>
-                      <label htmlFor="village-reason" className={paper.marker}>{t("reasonTitle")}</label>
+                  <div className="village-review-paper">
+                    <div className="village-review-label">
+                      <label htmlFor="village-reason" className="library-marker">
+                        {t("reasonTitle")}
+                      </label>
                       <small id="village-limit">{size(clean(editor.reason))} / 120</small>
                     </div>
                     <textarea
@@ -910,13 +994,13 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                       </label>
                     </>
                   )}
-                  <div className={styles.postActions}>
+                  <div className="village-post-actions">
                     <button type="button" disabled={busy} onClick={cancel}>
-                      <span className={paper.strip}>{t(editor.pending ? "done" : "cancel")}</span>
+                      <span className="library-strip">{t(editor.pending ? "done" : "cancel")}</span>
                     </button>
                     <button type="submit" disabled={!canSubmit}>
-                      <span className={paper.strip + " " + paper.save}>
-                        <span className={paper.marker}>
+                      <span className="library-strip library-save">
+                        <span className="library-marker">
                           {t(editor.pending ? "verify" : editor.note ? "save" : "publish")}
                         </span>
                       </span>
@@ -925,59 +1009,36 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                 </form>
               </section>
             ) : (
-              <>
-                {member && (
-                  <nav className={styles.actions}>
-                    {(["feed", "mine", "bookmarks", "hidden"] as const).map((tab) => (
-                      <button
-                        key={tab}
-                        disabled={busy}
-                        aria-current={scope === tab ? "page" : undefined}
-                        onClick={() => { if (tab !== scope || !refreshing.current) void perform(() => list(tab)); }}
-                      >
-                        {t(tab === "feed" ? "all" : tab)}
-                      </button>
-                    ))}
-                  </nav>
-                )}
-                <div className={app ? [styles.feed, rooms.room === "cafe" && "review-feed"].filter(Boolean).join(" ") : paper.chartSheet + " " + styles.sheet}>
-                  {fetching && (
-                    <span className="sr-only" role="status">
-                      {t("loading")}
-                    </span>
-                  )}
-                  {fetching === "replace" && (
-                    <>
-                      <LoadingCard />
-                      <LoadingCard />
-                    </>
-                  )}
-                  {rooms.room !== "cafe" && !fetching && !posts.length && !more && (
-                    <p className={styles.empty}>
-                      {app && (
-                        <span aria-hidden="true" className={styles.bookCrate} />
-                      )}
-                      {t(scope === "hidden" ? "noHidden" : scope === "bookmarks" ? "noBookmarks" : "empty")}
-                    </p>
-                  )}
-                  {displayedPosts.map((note) => {
-                    if (!member) {
-                      return (
-                        <Card review={rooms.room === "cafe"} key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
-                          {note.moderated && <small>{t("moderated")}</small>}
-                          <div className={styles.actions}><small>♡ {note.likes}</small></div>
-                        </Card>
-                      );
-                    }
-                    return (
+              showPosts && (
+                <>
+                  <div className="room-posts village-feed review-feed">
+                    {fetching && (
+                      <span className="sr-only" role="status">
+                        {t("loading")}
+                      </span>
+                    )}
+                    {fetching === "replace" && (
+                      <>
+                        <LoadingCard />
+                        <LoadingCard />
+                      </>
+                    )}
+                    {!fetching && !displayedPosts.length && !more && scope !== "feed" && (
+                      <p className="village-empty">
+                        {app && <span aria-hidden="true" className="village-book-crate" />}
+                        {t(scope === "hidden" ? "noHidden" : scope === "bookmarks" ? "noBookmarks" : "empty")}
+                      </p>
+                    )}
+                    {displayedPosts.map((note) => (
                       <FeedCard
+                        member={member}
                         details={details}
                         key={note.id}
                         note={note}
                         locale={locale}
                         busy={busy}
                         locked={locked}
-                        libraryAction={libraryAction(note)}
+                        libraryAction={member ? libraryAction(note) : null}
                         onLibraryAction={() => handleLibraryAction(note.entry)}
                         bookmarking={pendingReactions.has("bookmark:" + note.id)}
                         hidden={scope === "hidden"}
@@ -985,55 +1046,65 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                         onBookmark={() => reactTo(note, "bookmark")}
                         onHeart={() => reactTo(note, "heart")}
                       >
-                        {scope === "hidden" ? (
-                          <div className={styles.options}>
-                            <button type="button" className={styles.primary} disabled={busy}
-                              onClick={() => perform(async () => {
-                                await visit.run("unhide", { id: note.id });
-                                setPosts(rows => rows.filter(row => row.id !== note.id));
-                              })}>
+                        {!member ? null : scope === "hidden" ? (
+                          <div className="village-options">
+                            <button
+                              type="button"
+                              className="village-primary"
+                              disabled={busy}
+                              onClick={() =>
+                                perform(async () => {
+                                  await visit.run("unhide", { id: note.id });
+                                  setPosts((rows) => rows.filter((row) => row.id !== note.id));
+                                })
+                              }
+                            >
                               {t("unhide")}
                             </button>
                           </div>
-                        ) : <PostMenu
-                          t={t}
-                          visit={visit}
-                          busy={busy}
-                          locked={locked}
-                          perform={perform}
-                          note={note}
-                          onEdit={() => open(note.entry, note)}
-                          onHidden={(author) => {
-                            setPosts((rows) =>
-                              rows.filter(
-                                (row) =>
-                                  row.id !== note.id &&
-                                  (!author || row.authorKey !== author),
-                              ),
-                            );
-                          }}
-                        />}
+                        ) : (
+                          <PostMenu
+                            t={t}
+                            visit={visit}
+                            busy={busy}
+                            locked={locked}
+                            perform={perform}
+                            note={note}
+                            onEdit={() => open(note.entry, note)}
+                            onHidden={(author) => {
+                              setPosts((rows) =>
+                                rows.filter(
+                                  (row) => row.id !== note.id && (!author || row.authorKey !== author),
+                                ),
+                              );
+                            }}
+                          />
+                        )}
                       </FeedCard>
-                    );
-                  })}
-                  {fetching === "append" && <LoadingCard />}
-                </div>
-                {more && !fetching && (
-                  <button
-                    ref={moreButton}
-                    disabled={busy}
-                    onClick={() => perform(() => list(scope, true))}
-                  >
-                    {t("more")}
-                  </button>
-                )}
-              </>
+                    ))}
+                    {fetching === "append" && <LoadingCard />}
+                  </div>
+                  {more && !fetching && (
+                    <button ref={moreButton} disabled={busy} onClick={() => perform(() => list(scope, true))}>
+                      {t("more")}
+                    </button>
+                  )}
+                  {surface === "web" && (
+                    <footer>
+                      <p>{t("invite")}</p>
+                      <a href={appStoreUrl(locale)}>{t("install")} ↗</a>
+                      <div>
+                        <AppStoreQr locale={locale} />
+                      </div>
+                    </footer>
+                  )}
+                </>
+              )
             )}
           </>
-        )
-      )}
-    </main>
-    {bookPreview}
+        )}
+      </main>
+      {bookPreview}
     </>
   );
 }

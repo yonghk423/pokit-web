@@ -1,14 +1,12 @@
 import { useMemo } from "react";
 import { BookPreviewModal } from "@/app/[locale]/(site)/(pages)/app/library/book-preview-modal";
 import type { BookPreviewLabels } from "@/app/[locale]/(site)/(pages)/app/library/book-preview-labels";
-import paper from "@/app/[locale]/(site)/(pages)/app/library/library.module.css";
 import { yourdayFont } from "@/lib/yourday-font";
 import type { Locale } from "./copy";
 import type { Entry } from "./types";
 import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-cover";
 import { appleCountry, artwork, productUrl, type LocalEdition } from "./book-store";
 import { showStoreLinks } from "./book-settings";
-import styles from "./village.module.css";
 
 export type Preview = { entry: Entry; mine?: boolean; trigger: HTMLButtonElement };
 export type LibraryAction = {
@@ -29,7 +27,7 @@ export function VillageCover({ entry, placement }: {
   const cover = artwork(entry);
   const title = entry.book.title;
   const immediate = placement === "editor";
-  const frame = placement === "feed" ? styles.jacket : cover ? styles.paperCover : styles.cover;
+  const frame = placement === "feed" ? "village-jacket" : cover ? "village-paper-cover" : "village-cover";
   return (
     <span className={frame} aria-hidden="true">
       {cover ? (
@@ -57,15 +55,15 @@ export function BookButton({ entry, mine, details, placement }: {
   return (
     <button
       type="button"
-      className={styles.openBook}
+      className="village-open-book"
       aria-haspopup="dialog"
       onClick={event => details.open({ entry, mine, trigger: event.currentTarget })}
     >
       <VillageCover entry={entry} placement={placement} />
-      <span className={styles.details}>
+      <span className="village-details">
         <b dir="auto">{book.title}</b>
         <span dir="auto">{book.author}</span>
-        <span className={styles.detailHint}>{details.label} <span aria-hidden="true">›</span></span>
+        <span className="village-detail-hint">{details.label} <span aria-hidden="true">›</span></span>
       </span>
     </button>
   );
@@ -94,7 +92,7 @@ export function VillageBookPreview({ entry, app, edition, labels, locale, action
     ? `/api/library-books?operation=detail&country=${country}&query=${summary.itemId}`
     : undefined;
   return (
-    <div className={paper.library + " " + yourdayFont.variable} data-locale={locale}>
+    <div className={`library-root ${yourdayFont.variable}`} data-locale={locale}>
       <BookPreviewModal
         book={summary}
         detailUrl={detailUrl}

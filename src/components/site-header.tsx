@@ -20,6 +20,7 @@ export async function SiteHeader({ locale, messages }: Props) {
       homeAria={t("POKIT 홈")}
       app={t("App")}
       library="Daylight Library"
+      libraryAppLabel={t("라이브러리")}
       contact={t("Contact")}
       languageLabels={{
         label: t("Language"),

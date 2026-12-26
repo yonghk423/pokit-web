@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "VillageUI";
+  src: url("./village-ui.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "VillageBooks";
+  src: url("./village-books.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+AC00-D7A3;
+}
+.village-document {
+  --font-yourday: "VillageUI", "VillageBooks";
+}
+
+.village-document :is([data-locale="ko"], [lang="ko"]) {
+  --daylight-handwriting: var(--font-yourday);
+}

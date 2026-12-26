@@ -1,0 +1,70 @@
+/* Share one palette across Village and Library, including streamed fallbacks. */
+html:has(main.village-page, .library-canvas) {
+  --color-village-paper: var(--color-village-parchment);
+  --color-village-surface: var(--color-village-sheet);
+  --color-village-blue: var(--color-village-ink);
+  --village-ink: var(--color-village-ink);
+  --village-muted: var(--color-village-muted);
+  --village-cream: var(--color-village-paper);
+  --village-surface: var(--color-village-surface);
+  --village-night: var(--village-ink);
+  --village-grain: .065;
+  --village-paper-wash: color-mix(in srgb, var(--village-cream) 94%, transparent);
+  --village-shade: color-mix(in srgb, var(--village-ink) 12%, transparent);
+  --village-wash: color-mix(in srgb, var(--village-ink) 5%, transparent);
+  --village-rule: color-mix(in srgb, var(--village-ink) 20%, transparent);
+  --village-edge: color-mix(in srgb, var(--village-ink) 36%, transparent);
+  --village-tint: color-mix(in srgb, var(--village-ink) 14%, var(--village-cream));
+  --village-window: color-mix(in srgb, var(--village-surface) 20%, var(--village-night));
+  --village-glow: color-mix(in srgb, var(--village-surface) 62%, transparent);
+  --village-print: grayscale(1) contrast(1.32) contrast(.86) brightness(.89) sepia(.31);
+  background-color: var(--village-cream);
+  & body { background-color: var(--village-cream); }
+
+  & .village-sky [data-person] {
+    filter: url("#village-scene-print");
+  }
+  & .button-pill > .bg-brand {
+    background-color: currentColor;
+  }
+  & :is(body > header, main:not([data-sky])) .header-app-cta {
+    --color-brand: var(--village-muted);
+    color: var(--village-ink);
+    background: var(--village-surface);
+    border-color: var(--village-edge);
+    box-shadow: none;
+  }
+  & :is(body > header, main:not([data-sky])) .header-app-cta:is([aria-current="page"], :hover) {
+    color: var(--village-cream);
+    background: var(--village-ink);
+  }
+  & .library-root {
+    --mint: var(--village-tint);
+    --blue-slip: linear-gradient(var(--village-surface), var(--village-surface));
+  }
+  & :is(.app-promotion-gallery, .library-guide-guide) img {
+    filter: var(--village-print);
+  }
+}
+
+main.library-root:is(.village-page, .library-page:not([data-sky])) {
+  --color-ink: var(--village-ink);
+  --color-muted: var(--village-muted);
+  --color-green: var(--village-ink);
+  --blue-line: var(--village-rule);
+}
+main.library-root:is(.village-page, .library-page) {
+  --edge: var(--village-rule);
+  --margin: var(--village-edge);
+  accent-color: var(--village-ink);
+  caret-color: currentColor;
+
+  & :is(.library-marker, .library-search)::before,
+  & :is(.library-topic, .library-tab, .library-subject)[aria-pressed="true"]::after,
+  & .library-search::after {
+    filter: var(--village-print);
+  }
+  & .library-scrollbar {
+    --scroll-thumb: var(--village-edge);
+  }
+}

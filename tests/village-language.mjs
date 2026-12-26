@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const url =
-  (process.env.VILLAGE_TEST_ORIGIN ?? "http://localhost:3107") + "/app/village";
+  (process.env.VILLAGE_TEST_ORIGIN ?? "http://localhost:3107") + "/app/village?room=cafe";
 const book = JSON.parse(
   readFileSync(new URL("./village.contract.json", import.meta.url)),
 ).save.payload;
@@ -57,19 +57,17 @@ try {
         };
       }, book);
     await page.goto(url);
-    const menu = page.locator("main select");
-    const title = page.locator("main h1");
-    await title.waitFor();
+    const menu = page.locator(".village-language select");
+    const title = page.locator("#village-room");
+    await menu.waitFor();
     assert.equal(await menu.inputValue(), embedded ? "ko" : "en");
-    const street = page.locator('main svg[viewBox="0 0 1200 400"]');
-    await street.waitFor();
-    const motion = () =>
-      street.evaluate((el) => el.getAnimations({ subtree: true }).length);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    assert((await motion()) > 0);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(await motion(), 0);
-    assert(await street.isVisible());
+    const scene = page.locator(".compact-scene");
+    await scene.locator(".compact-interior").waitFor();
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      await page.emulateMedia({ reducedMotion });
+      assert.equal(await scene.getAttribute("data-paused"), "true");
+      assert.equal(await scene.locator(".room-print").count(), 2);
+    }
     assert.deepEqual(await menu.locator("option").allTextContents(), [
       "한국어",
       "English",
@@ -77,11 +75,11 @@ try {
       "繁體中文",
     ]);
     const initial = requests;
-    for (const [value, label, heading, width] of [
-      ["ja", "言語を変更", "好きな本を村のみんなに紹介しよう", 320],
-      ["zh-TW", "切換語言", "和村裡的鄰居分享你喜歡的書", 375],
-      ["en", "Change language", "Share books you love with neighbors", 402],
-      ["ko", "언어 변경", "좋아하는 책을 마을 이웃과 나눠요", 430],
+    for (const [value, label, heading, width, all] of [
+      ["ja", "言語を変更", "読書コミュニティ", 320, "すべて"],
+      ["zh-TW", "切換語言", "閱讀社群", 375, "全部"],
+      ["en", "Change language", "Reading community", 402, "All"],
+      ["ko", "언어 변경", "독서 커뮤니티", 430, "전체"],
     ]) {
       await page.setViewportSize({ width, height: 740 });
       await menu.selectOption(value);
@@ -98,24 +96,47 @@ try {
       );
       assert(
         await menu.evaluate((el) => {
-          const neighbor = el.parentElement.previousElementSibling;
-          const box = neighbor.getBoundingClientRect();
           const bounds = el.getBoundingClientRect();
-          // The globe sits beside a nickname or above the drifting right cloud.
-          const clear = neighbor instanceof SVGSVGElement
-            ? bounds.bottom <= box.top + box.width * 0.06 + 0.1
-            : box.right <= bounds.left + 0.1;
           return (
-            clear &&
             document.elementFromPoint(bounds.x + 22, bounds.y + 22) === el &&
             document.documentElement.scrollWidth <= window.innerWidth
           );
         }),
       );
-      if (process.env.VILLAGE_TEST_SHOTS && embedded)
-        await page.screenshot({
-          path: process.env.VILLAGE_TEST_SHOTS + "/" + value + ".png",
-        });
+      if (embedded) {
+        const header = page.locator("main header");
+        assert.equal(await header.locator("nav [aria-current]").innerText(), all);
+        for (const w of [320, 345, 360, 375, 386, 390, 402, 430]) {
+          await page.setViewportSize({ width: w, height: 740 });
+          await page.evaluate(() => document.fonts.ready);
+          const row = await header.evaluate((el) => {
+            const rects = Array.from(el.querySelectorAll("button"), (b) =>
+              b.getBoundingClientRect(),
+            );
+            return {
+              count: rects.length,
+              aligned: rects.every(
+                (r, i) =>
+                  r.y === rects[0].y &&
+                  r.width >= 44 &&
+                  r.height >= 44 &&
+                  (!i || rects[i - 1].right <= r.left),
+              ),
+              contained: rects.every(r => r.left >= 0 && r.right <= window.innerWidth),
+            };
+          });
+          assert.equal(row.count, 4);
+          assert(
+            row.aligned && row.contained,
+            value + " " + w + "px " + JSON.stringify(row),
+          );
+        }
+        await page.setViewportSize({ width, height: 740 });
+        if (process.env.VILLAGE_TEST_SHOTS)
+          await page.screenshot({
+            path: process.env.VILLAGE_TEST_SHOTS + "/" + value + ".png",
+          });
+      }
     }
     if (embedded) {
       assert.deepEqual(await page.evaluate(() => window.languages), [
@@ -124,23 +145,25 @@ try {
         "en",
         "ko",
       ]);
-      await page.locator("header button").click();
+      await page.getByRole("button", { name: "책 추천하기" }).click();
       const reason = page.locator("main textarea");
       await reason.fill("읽는 동안 마음에 남았어요.");
+      assert.equal(await page.locator("header nav").count(), 0);
       await menu.selectOption("ja");
       assert.equal(await reason.inputValue(), "읽는 동안 마음에 남았어요.");
-      assert.equal(await title.innerText(), "本をすすめる");
+      assert.equal(await page.locator("main h1").innerText(), "本をすすめる");
     } else {
       await page.reload();
-      await title.waitFor();
+      await menu.waitFor();
       assert.equal(await menu.inputValue(), "ko");
-      assert.equal(await page.locator("main button").count(), 0);
+      assert.equal(await page.locator("main .village-picks, main .room-write").count(), 0);
+      assert.equal(await title.innerText(), "독서 커뮤니티");
     }
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
       embedded
-        ? "WebView language and draft passed"
+        ? "WebView language and editor passed"
         : "Browser language and persistence passed",
     );
   }

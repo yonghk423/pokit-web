@@ -35,6 +35,13 @@ export function Plates({ id }: { id: string }) {
           d="M-1 2Q-4 -13 -16 -27Q-14 -9 -1 2M-1 1Q-2 -19 4 -40Q10 -16 -1 1M3 1Q7 -23 17 -26Q15 -6 3 1M-3 0Q-11 -23 -22 -17Q-15 -4 -3 0M6 0Q16 -14 20 -10L10 1M-6 -1Q-14 -31 -10 -36L-2 -7"
           strokeWidth="1.2"
         />
+        <g className="sky-wash" fill="var(--color-village-leaf)" transform="translate(-3 -4) rotate(-8)">
+          <path opacity=".34" d="M-5 1Q-26 -8 -23 -22Q-21 -29 -13 -24Q-10 -48 -5 -29Q1 -48 7 -39C12 -33 6 -22 9 -21Q19 -36 21 -22Q20 -17 16 -14Q27 -16 22 -9Q13 3 -5 1Z" />
+          <path opacity=".76" d="M-2 0C-5 -5 -25 -9 -18 -20Q-15 -21 -11 -15Q-20 -37 -12 -30L-4 -14Q-1 -40 6 -35T1 -7C12 -26 25 -27 12 -14L5 -6Q19 -18 20 -11Q17 -4 4 -3Z" />
+          <path opacity=".53" d="M12 -7Q25 -18 28 -11Q30 -7 24 -6L20 -4Q16 -1 9 -3Z" />
+          <circle cx="18" cy="-31" r="2.7" opacity=".68" />
+          <circle cx="23" cy="-34" r="1" opacity=".5" />
+        </g>
         <path d="M-14 2H14L11 24H-11Z" />
         <path d="M-16 -1H16V4H-16ZM-10 22H9M-9 8L-7 19M-6 8l1 5" />
       </g>
@@ -98,17 +105,30 @@ function Tree({ id, right = false }: { id: string; right?: boolean }) {
   );
 }
 
-export function Books({ x, y, cols, rows }: { x: number; y: number; cols: number; rows: number }) {
+export function Books({ x, y, cols, rows, highlight }: {
+  x: number;
+  y: number;
+  cols: number;
+  rows: number;
+  highlight?: [row: number, column: number];
+}) {
   return (
     <g transform={"translate(" + x + " " + y + ")"} strokeWidth="1.35">
       {count(rows).map((r) => (
         <g key={r} transform={"translate(0 " + r * 20 + ")"}>
           {count(cols).map((i) => {
             const h = 9 + (((i + 1) * 27 + r * 13) % 8);
-            const solid = (i * 19 + r) % 5 < 2;
+            const accent = highlight?.[0] === r && highlight[1] === i;
+            const solid = !accent && (i * 19 + r) % 5 < 2;
             return (
               <g key={i} transform={"translate(" + i * 6 + " 0)" + ((i + r) % 7 === 1 ? " rotate(-9)" : "")}>
                 <rect y={-h} width={4.1} height={h} fill={solid ? ink : paper} />
+                {accent && (
+                  <g className="sky-wash" fill="var(--color-village-apricot)" transform={`scale(1 ${h / 14})`}>
+                    <path opacity=".42" d="M-1 -14Q0 -18 4 -16T5 -8Q6 3 3 1T-1 -14Z" />
+                    <path opacity=".72" d="M.5 -11Q4 -16 4 -10L3 -4Q5 0 1 -1Z" />
+                  </g>
+                )}
                 <path stroke={solid ? paper : ink} strokeWidth=".72" d={"M.5 " + (3 - h) + "h3 M.5 -3h3"} />
               </g>
             );
@@ -181,7 +201,12 @@ export function Pendant({ x, y, plate }: { x: number; y: number; plate?: string 
         />
       )}
       <path d="M0 0V24" />
-      <circle cx="0" cy="30" r="6" fill={honey} />
+      <circle cx="0" cy="30" r="6" fill={paper} />
+      <g className="sky-wash" fill="var(--color-village-apricot)" transform={x % 3 === 0 ? "translate(-2 2) scale(-1 1)" : "translate(2 1)"}>
+        <path opacity=".32" d="M-8 31Q-5 25 4 26Q12 27 9 34C8 37 4 36 1 40Q-9 41 -8 31Z" />
+        <path opacity=".82" d="M-5 31Q-2 26 5 28Q11 33 4 35Q-4 39 -5 31Z" />
+        {x % 3 === 0 && <circle cx="6" cy="40" r="1.5" opacity=".6" />}
+      </g>
       <path d="M-11 29Q-6 18 0 19Q7 18 11 29Z" fill={ink} />
       <path d="M-8 34l-3 4M8 34l3 4M0 37v4" strokeWidth="1" />
     </g>
@@ -253,6 +278,10 @@ function Bookshop({ panorama }: { panorama: boolean }) {
         <path d="M0 51 13 -1H39L50 51 46 52 32 3 20 4 5 53Z" />
         <path d="M0 43 13 0H40L30 43Z" strokeWidth="2.7" />
         <path d="M12 33l4 -13 10 1 -3 12ZM16 11h16m-17 4h13M9 37h16" strokeWidth="1.2" />
+        <g className="sky-wash" fill="var(--color-village-apricot)">
+          <path opacity=".38" d="M13 32Q11 25 17 22T31 23L29 31Q28 37 20 35L14 34Z" />
+          <path opacity=".78" d="M17 27Q17 23 22 24Q32 20 27 28Q26 32 23 32Q15 35 17 27Z" />
+        </g>
       </g>
     </>
   );
@@ -352,7 +381,11 @@ function Foreground({ cafe, panorama }: { cafe: boolean; panorama: boolean }) {
         <g fill={paper} strokeWidth="1.25">
           <path d="M184 347v-16h6v16Zm7 0v-18h5v18Zm22 0v-16h5v16Zm6 0v-13h6v13Z" />
           <path d="M185 335h4m3 -2h3m19 9h3m3 -4h4" />
-          <path d="M199 347l3 -18 8 1 -3 17Z" fill={honey} />
+          <path d="M199 347l3 -18 8 1 -3 17Z" />
+          <g className="sky-wash" fill="var(--color-village-apricot)" transform="translate(2 -2)">
+            <path opacity=".38" d="M198 342Q199 325 205 324T211 337Q207 349 202 348T198 342Z" />
+            <path opacity=".78" d="M199 341L203 331Q211 326 208 336L205 345Q197 350 199 341Z" />
+          </g>
         </g>
         <Reader person="browsing" x={174} floor={453} height={111} />
         <Reader person="standing-reader" x={357} floor={463} height={116} />

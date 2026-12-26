@@ -4,7 +4,7 @@
    Follow the existing switch in either layout, including header and dialogs. */
 html:has(.village-sky[data-night="true"]) {
   --night-paper: var(--color-village-ink);
-  --night-ink: var(--color-village-parchment);
+  --night-ink: var(--color-village-paper);
   --night-panel: color-mix(in srgb, var(--night-ink) 8%, var(--night-paper));
   --night-raised: color-mix(in srgb, var(--night-ink) 16%, var(--night-paper));
   --night-muted: color-mix(in srgb, var(--night-ink) 78%, var(--night-paper));
@@ -13,7 +13,17 @@ html:has(.village-sky[data-night="true"]) {
   background-color: var(--night-paper);
 
   & body {
-    --color-village-paper: var(--night-paper);
+    --village-ink: var(--night-ink);
+    --village-muted: var(--night-muted);
+    --village-surface: var(--night-panel);
+    --village-cream: var(--night-paper);
+    --village-edge: var(--night-rule);
+    --village-rule: var(--night-rule);
+    --village-wash: var(--night-raised);
+    --village-tint: var(--night-raised);
+    --color-village-muted: var(--night-muted);
+    --color-village-ink: var(--night-ink);
+    --color-library-surface: var(--night-panel);
     --color-village-blue: var(--night-ink);
     --color-village-surface: var(--night-panel);
     --color-library-paper: var(--night-paper);
@@ -45,7 +55,7 @@ html:has(.village-sky[data-night="true"]) {
     color: var(--night-ink);
   }
 
-  & :is(body, body > header, body > footer, main[data-webview]) {
+  & :is(body, body > header, body > footer, main[data-compact]) {
     background: var(--night-paper);
   }
   & :is(body > header, main:not([data-sky]) > [role="navigation"]) {
@@ -64,10 +74,10 @@ html:has(.village-sky[data-night="true"]) {
     background: var(--night-panel);
   }
 
-  /* Reader sprites use a two-color SVG filter, independently of the page. */
-  & #village-reader-print {
-    --color-village-blue: var(--night-paper);
-    --color-village-paper: var(--night-ink);
+  /* Keep the filter's paper and ink values stable when the page palette flips. */
+  & #village-scene-print {
+    --village-ink: var(--night-paper);
+    --village-cream: var(--night-ink);
   }
   & [data-library-guide] {
     --color-ink: var(--night-ink);
@@ -89,6 +99,16 @@ html:has(.village-sky[data-night="true"]) {
     }
   }
 
+  & .village-sky[data-night="true"] {
+    --sky-ink: var(--night-ink);
+    --sky-paper: var(--night-paper);
+    --sky-honey: var(--night-ink);
+  }
+  & main.library-root:is([data-sky], [data-compact]) {
+    --room-ink: var(--night-ink);
+    --title-ink: var(--night-ink);
+    --room-text: var(--night-ink);
+  }
   & main.library-root {
     --title-ink: var(--night-ink);
     --room-blue: var(--night-ink);

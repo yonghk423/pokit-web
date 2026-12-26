@@ -16,8 +16,8 @@ function Cards({ count }: { count: number }) {
   ));
 }
 
-export function ChartSkeleton({ sheet = false, rail = false }: { sheet?: boolean; rail?: boolean }) {
-  const chart = rail ? (
+export function ChartSkeleton({ sheet = false }: { sheet?: boolean }) {
+  const chart = (
     <div className="library-chart-rail library-skeleton" aria-hidden="true">
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index}>
@@ -25,21 +25,6 @@ export function ChartSkeleton({ sheet = false, rail = false }: { sheet?: boolean
           <Lines />
         </div>
       ))}
-    </div>
-  ) : (
-    <div className={cn("library-chart", "library-skeleton")} aria-hidden="true">
-      <div className="library-lead">
-        <span className="library-blank-cover" />
-        <Lines />
-      </div>
-      <div className="library-ranking">
-        {Array.from({ length: 9 }, (_, index) => (
-          <div className="library-blank-rank" key={index}>
-            <span className="library-thumbnail"><span className="library-blank-cover" /></span>
-            <Lines />
-          </div>
-        ))}
-      </div>
     </div>
   );
   if (!sheet) return chart;

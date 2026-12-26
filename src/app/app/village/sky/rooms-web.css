@@ -2,7 +2,7 @@
 
 /* Keep the two illustrations beside the masthead. Everything below can use
    the full width of the paper, including the shelf and the conversation. */
-body:has(> .village-sky:is([data-place], [data-guest])) {
+body:has(> .village-sky:is([data-place], [data-square])) {
   --page-edge: clamp(24px, 3vw, 64px);
 }
 body:has(> .village-sky[data-place]) {
@@ -11,7 +11,7 @@ body:has(> .village-sky[data-place]) {
   @apply relative min-h-svh;
 }
 
-/* Keep the shop signs within the title and navigation band above reviews. */
+/* Keep the shop signs above the review feed. */
 body:has(> .village-sky[data-place="cafe"]) {
   --room-brand-height: clamp(80px, 11vh, 116px);
   --room-street-height: calc(var(--room-brand-height) + 102px);
@@ -33,7 +33,10 @@ body > .village-sky[data-place] {
     @apply top-14 bottom-auto z-[2] w-[var(--gap)] h-[calc(var(--room-street-height)-56px)];
   }
   &[data-place="cafe"] .sky-shop {
-    @apply top-9 h-[calc(var(--room-street-height)-36px)];
+    @apply top-16 h-[calc(var(--room-street-height)-64px)];
+  }
+  &[data-place="cafe"] .sky-shop .sky-print {
+    @apply top-[37%] w-[min(100%,calc(var(--room-street-height)-114px))];
   }
   & .sky-shop .sky-print {
     @apply top-[41%] left-1/2 right-auto -translate-x-1/2 w-[min(100%,calc(var(--room-street-height)-88px))];
@@ -43,30 +46,29 @@ body > .village-sky[data-place] {
   }
 }
 
-.village-sky[data-place] + main.library-root[data-surface="web"][data-sky][data-room] {
+.village-sky[data-place] + main.library-root[data-sky][data-room] {
   --brand-height: var(--room-brand-height);
   --book-count: 6;
   --room-center: min(56vw, 56rem);
   @apply flex flex-col w-full max-w-none mb-0 px-[var(--page-edge)] pb-14;
 
-  & > :is(.village-masthead, .village-browser-masthead):not(:empty) {
-    @apply right-[calc(var(--page-edge)+115px)];
+  /* The sky owns the top controls and both side illustrations. Keep
+     account actions in the center, and full-width content below the signs. */
+  &:not(:has(> .village-site-links)) {
+    padding-top: calc(var(--offset) + 50px);
   }
-  & > :is(.village-browser-operator-notice, .village-browser-identity),
+  & > :is(.village-identity, .village-account-bar),
   & .reading-desk > nav {
     @apply mx-auto w-[var(--room-center)];
-  }
-  & > aside[aria-label="빌리지 운영 현황"] {
-    @apply order-last top-auto relative left-0 w-full mt-10 text-[var(--room-blue)];
-  }
-  & .sky-title {
-    @apply mb-1 gap-1.5;
   }
   &[data-room="cafe"] .reading-desk .room-heading {
     @apply sr-only;
   }
   &[data-room="cafe"] .room-content {
-    @apply pt-4;
+    padding-top: max(1rem, calc(var(--room-street-height) - var(--offset) - 76px));
+  }
+  &[data-room="cafe"]:has(> :is(.village-identity, .village-account-bar)) .room-content {
+    padding-top: max(1rem, calc(var(--room-street-height) - var(--offset) - 120px));
   }
   &[data-room="cafe"] .room-heading + .room-reviews {
     @apply mt-1;
@@ -83,7 +85,7 @@ body > .village-sky[data-place] {
       @apply col-span-full min-w-0;
     }
   }
-  &[data-room="square"] .village-browser-identity ~ .reading-desk .room-content {
+  &[data-room="square"] .village-identity ~ .reading-desk .room-content {
     @apply pt-8;
   }
   & .room-rail-header,
@@ -100,7 +102,7 @@ body > .village-sky[data-place] {
     @apply flex gap-2;
   }
   & .reading-desk .room-rail-controls button {
-    @apply size-10 min-h-10 rounded-full border border-[var(--room-edge)] p-0 shadow-none text-lg enabled:hover:bg-brand/20 disabled:opacity-35;
+    @apply size-10 min-h-10 rounded-full border border-[var(--room-edge)] p-0 shadow-none text-lg enabled:hover:bg-current/10 disabled:opacity-35;
     & > span {
       @apply hidden;
     }
@@ -109,7 +111,7 @@ body > .village-sky[data-place] {
     @apply w-[clamp(12rem,21vw,24rem)] text-sm rounded-none bg-transparent text-inherit;
   }
   & .room-filter option {
-    @apply text-[var(--room-blue)] bg-[var(--room-surface)];
+    @apply text-[var(--room-ink)] bg-[var(--room-surface)];
   }
   & .book-rail {
     @apply grid grid-flow-col [grid-auto-columns:calc(100%/var(--book-count))] justify-start overflow-x-auto overscroll-x-contain snap-x snap-mandatory motion-safe:scroll-smooth gap-0 pt-5 pb-3 px-0 border-0;
@@ -146,7 +148,7 @@ body > .village-sky[data-place] {
   }
   & .book-rail .room-cover strong::before {
     content: counter(shelf, decimal-leading-zero);
-    @apply absolute left-1 [font:italic_1.25rem/1_Georgia,serif] tabular-nums;
+    @apply absolute left-1 [font:italic_1.25rem/1_var(--daylight-handwriting,Georgia),serif] tabular-nums;
   }
   & .book-rail .room-cover small {
     @apply mt-1 pr-2 pl-10 truncate opacity-80;
@@ -187,10 +189,10 @@ body > .village-sky[data-place] {
     @apply border-t border-[var(--room-edge)];
   }
 
-  & .village-browser-feed > .village-browser-empty {
+  & .village-feed > .village-empty {
     @apply col-span-full text-[var(--room-text)];
   }
-  & > .village-browser-actions {
+  & > .village-picks .village-actions {
     @apply flex justify-start gap-6 px-0 [background:none] border-[var(--room-edge)];
     & button {
       @apply text-[15px] text-[var(--room-text)] font-sans;
@@ -206,13 +208,7 @@ body > .village-sky[data-place] {
     --room-brand-height: 68px;
   }
 
-  .village-sky[data-place] + main.library-root[data-surface="web"][data-sky][data-room] {
-    & .sky-title {
-      @apply text-[clamp(36px,4vw,48px)];
-    }
-    & .sky-title svg {
-      @apply hidden;
-    }
+  .village-sky[data-place] + main.library-root[data-sky][data-room] {
     & .room-reviews, & .room-rail-header, & .room-reading {
       @apply mt-5;
     }

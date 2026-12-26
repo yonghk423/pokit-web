@@ -55,7 +55,12 @@ export function CafeReaders() {
       <g strokeWidth="1.5" fill="var(--sky-paper)">
         <path d="M0 -46V-4M-13 -3Q0 -9 13 -3ZM-26 -49H26V-45H-26Z" />
         <ellipse cy="-49" rx="26" ry="3.5" />
-        <path d="M-15 -60h13q0 11 -6.5 11T-15 -60ZM-15 -58q-8 -1 -3 5h4" fill="var(--sky-honey)" />
+        <path d="M-15 -60h13q0 11 -6.5 11T-15 -60ZM-15 -58q-8 -1 -3 5h4" />
+        <g className="sky-wash" fill="var(--color-village-apricot)" transform="translate(2 1)">
+          <path opacity=".38" d="M-16 -57Q-16 -63 -8 -61T0 -58Q3 -51 -4 -50Q-6 -45 -13 -48T-16 -57Z" />
+          <path opacity=".78" d="M-14 -55Q-12 -59 -7 -58C-1 -60 1 -55 -3 -52Q-9 -46 -13 -52Z" />
+          <circle cx="1" cy="-61" r="1.4" opacity=".65" />
+        </g>
         <g strokeWidth="1.25" fill="none">
           <path className="sky-steam" d="M-11 -65q-5 -5 0 -10t0 -9" />
           <path className="sky-steam" d="M-5 -66q4 -4 0 -8t0 -7" />

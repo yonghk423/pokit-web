@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { labels } from "./site";
 const meta = {
@@ -48,4 +48,16 @@ export const Menu: Story = {
 export const Chinese: Story = {
   name: "번체 중국어 선택",
   args: { locale: "zh-TW" },
+};
+
+export const InPlace: Story = {
+  name: "빌리지 · 화면 유지",
+  args: { onLocaleChange: fn() },
+  play: async ({ canvas, args, userEvent }) => {
+    await expect(
+      canvas.getByRole("button", { pressed: true }),
+    ).toHaveTextContent("한국어");
+    await userEvent.click(canvas.getByRole("button", { name: "日本語" }));
+    await expect(args.onLocaleChange).toHaveBeenCalledWith("ja");
+  },
 };

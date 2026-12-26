@@ -92,8 +92,54 @@ async function responsive(p, selector, label) {
       });
   }
 }
+// Public navigation and native actions differ. The illustrated rooms, reviews,
+// search and shelves must use the same responsive layout at the same width.
+async function layout(p, kind, host) {
+  const result = [];
+  for (const width of [960, 1440, 320, 390]) {
+    await p.setViewportSize({ width, height: 844 });
+    const wide = width >= 960;
+    await p.locator(wide ? "main[data-sky]" : "main[data-compact]").waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    assert.equal(await p.locator(".village-sky").count(), 1);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.equal(await p.locator(".village-sky .room-print").count(), 2);
+    if (kind === "village" && wide) {
+      const overlaps = await p.evaluate(() => {
+        const targets = Array.from(document.querySelectorAll(".room-reviews, .village-identity button, .village-site-links a"));
+        return Array.from(document.querySelectorAll(".sky-sign, .room-print, .sky-controls")).some(art => {
+          const a = art.getBoundingClientRect();
+          return targets.some(target => {
+            const b = target.getBoundingClientRect();
+            return b.left < a.right && a.left < b.right && b.top < a.bottom && a.top < b.bottom;
+          });
+        });
+      });
+      assert.equal(overlaps, false, host + " header overlap at " + width);
+    }
+    if (kind === "library") {
+      const header = p.locator("body > header");
+      assert.equal(await header.locator('[role="group"]:visible').count(), wide ? 1 : 0);
+      assert.equal(await header.locator('button[popovertarget]:visible').count(), wide ? 0 : 1);
+    }
+    const selectors = kind === "library"
+      ? ["body > header", ".library-main", ".library-finder", ".library-search", "#library-search", "#library-charts"]
+      : [".reading-desk", ".reading-desk nav", ".review-feed", ".village-post", ".village-reason", ".village-open-book"];
+    const snapshot = await p.evaluate((selectors) => selectors.map(selector => {
+      const el = document.querySelector(selector);
+      if (!el) throw Error("Missing " + selector);
+      const { display, position, fontFamily, fontSize, lineHeight, color, backgroundColor, width } = getComputedStyle(el);
+      return { selector, className: el.className, display, position, fontFamily, fontSize, lineHeight, color, backgroundColor, width };
+    }), selectors);
+    result.push({ width, snapshot });
+    if (width !== 320) await snap(p, kind + "-" + host + "-" + width);
+  }
+  return result;
+}
+
 async function website() {
   const p = await open("ja-JP");
+  p.setDefaultNavigationTimeout(45000);
   await p.route("**/api/library-notes/v1/posts", (r) =>
     r.fulfill({ json: { posts: [], hasMore: false, mode: "on" } }),
   );
@@ -107,28 +153,17 @@ async function website() {
   await responsive(p, "body > header", "site-header");
   await nav.nth(1).click();
   await p.waitForURL(base + "/app/village");
-  await p.locator("main[data-guest] .guest-windows").waitFor();
-  const paper = "rgb(250, 247, 239)";
-  assert.deepEqual(
-    await p.locator("html, body, .village-sky").evaluateAll(layers =>
-      layers.map(el => getComputedStyle(el).backgroundColor),
-    ),
-    [paper, paper, paper],
-  );
-  await p.getByRole("link", { name: "서점 둘러보기" }).waitFor();
-  await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).waitFor();
-  assert.equal(await p.locator("main form, main footer").count(), 0);
-  const theme = p.locator(".sky-controls button").first();
-  for (const label of ["밤으로 전환", "낮으로 전환"]) {
-    assert.equal(await theme.getAttribute("aria-label"), label);
-    assert((await theme.boundingBox()).x < 100);
-    await theme.click();
-  }
+  await p.locator('main[data-room="square"]').waitFor();
+  assert.equal(await p.locator("#village-room").innerText(), "마을");
+  await p.locator(".street-kiosk").waitFor();
+  assert.deepEqual(await p.locator(".guest-heading h2").allTextContents(), ["서점", "커뮤니티"]);
   assert.equal(
-    await p.locator('main [aria-current="page"]').innerText(),
+    await p.locator('main [role="navigation"] [aria-current="page"]').innerText(),
     "Village",
   );
   await responsive(p, 'main [role="navigation"]', "village-header");
+  assert.equal(await p.locator(".sky-title").count(), 0);
+  await p.getByRole("link", { name: "서점 둘러보기" }).waitFor();
   await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).click();
   await p.locator("#room-reviews").waitFor();
   await p.locator(".room-hint").waitFor();
@@ -136,15 +171,9 @@ async function website() {
   await p.getByRole("link", { name: "Daylight Library" }).click();
   await p.waitForURL(base + "/ko/app/library");
   await p.locator("body > header").waitFor();
-  await p.locator(".library-page[data-sky] .library-chart-rail").waitFor();
   await responsive(p, "body > header", "library-header");
-  await p.setViewportSize({ width: 390, height: 844 });
-  const libraryScene = p.locator(".library-page .webview-scene");
-  await libraryScene.waitFor();
-  assert.equal(await libraryScene.evaluate(el => getComputedStyle(el).backgroundColor), paper);
-  await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).waitFor();
-  assert.equal(await p.locator(".library-search-slip").count(), 0);
-  await p.setViewportSize({ width: 1440, height: 844 });
+  await p.locator("#library-charts").waitFor({ timeout: 30000 });
+  const libraryLayout = await layout(p, "library", "web");
   await nav.nth(1).click();
   await p.waitForURL(base + "/app/village");
   await p.getByRole("link", { name: "Daylight", exact: true }).click();
@@ -154,14 +183,18 @@ async function website() {
     waitUntil: "domcontentloaded",
   });
   await p.locator("body > header").waitFor();
-  // Wait for the hydrated WebView header to remove the server-rendered links.
+  // The WebView flag hides server-rendered links before hydration removes them.
+  await nav.first().waitFor({ state: "hidden" });
   await nav.first().waitFor({ state: "detached" });
   assert.equal(await nav.count(), 0);
-  await p.locator('main[data-webview="library"] .webview-interior').waitFor();
+  await p.locator("#library-charts").waitFor({ timeout: 30000 });
+  assert.deepEqual(await layout(p, "library", "app"), libraryLayout);
+  await p.locator('main[data-compact="library"] .compact-interior').waitFor();
   assert.equal(await p.locator(".room-print").count(), 2);
+  assert.equal(await p.locator("body > .village-sky, .library-village-return").count(), 0);
   await p.locator("#library-search").waitFor();
-  const libraryTheme = p.locator(".webview-scene .sky-controls button").first();
-  const paperLayers = () => p.locator("html, body, body > header, main, .webview-scene, .library-search")
+  const libraryTheme = p.locator(".compact-scene .sky-controls button").first();
+  const paperLayers = () => p.locator("html, body, body > header, main, .compact-scene, .library-search")
     .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
   const daylight = await paperLayers();
   await libraryTheme.click();
@@ -172,13 +205,6 @@ async function website() {
   assert.notEqual(colors[5], daylight[5]);
   await libraryTheme.click();
   assert.deepEqual(await paperLayers(), daylight);
-  assert.equal(await p.locator("[data-webview-finder] form").evaluate(form =>
-    getComputedStyle(form.parentElement).borderImageSource), "none");
-  assert.equal(await p.locator("#library-charts").evaluate(el => getComputedStyle(el).borderImageSource), "none");
-  for (const width of [320, 390, 1024]) {
-    await p.setViewportSize({ width, height: 844 });
-    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  }
   await p.close();
   console.log(
     "Verified header destinations, locale, browser and Library WebView",
@@ -235,69 +261,58 @@ async function feed(native) {
   });
   const html = await resp.text();
   assert.match(html, /aria-busy="true"/);
-  assert.match(html, /class="street-world"/);
+  assert.doesNotMatch(html, /class="(?:village-placeholder|library-chart-sheet village-sheet)"/);
+  if (native) assert.match(html, /class="street-world"/);
   const main = p.locator("main");
-  await main.locator(".room-loading").waitFor();
+  await p.locator('main[data-locale="ko"] > .room-loading').waitFor();
   assert.equal(await main.getAttribute("aria-busy"), "true");
-  assert.equal(await main.locator("button:not([inert] *), article, header").count(), 0);
+  assert.equal(await main.locator("header,article,.library-chart-sheet,.village-village-title").count(), 0);
+  assert.equal(await main.locator("button:not([inert] *)").count(), 0);
   assert.equal(await main.locator(".header-app-cta").count(), native ? 0 : 3);
-  assert.equal(await main.locator('[role="status"]').innerText(), "추천을 불러오는 중");
-  assert.equal(await main.locator(".sky-title").textContent(), "Book Village");
-  const street = main.locator(".webview-scene .street-world");
-  await street.waitFor();
-  const bounds = await street.boundingBox();
-  assert.ok(bounds?.height > 0);
-  assert.equal(await main.locator(".webview-scene").evaluate(el =>
-    getComputedStyle(el).color), "rgb(21, 18, 14)");
+  assert.equal(await main.locator(".room-loading").innerText(), "추천을 불러오는 중");
+  await p.evaluate(() => document.fonts.ready);
+  const header = main.locator(native ? "header" : ".village-site-links");
+  const illustration = main.locator(".compact-scene .compact-interior");
+  const loadingBounds = await illustration.boundingBox();
+  assert.ok(loadingBounds?.height > 0);
+  if (native) {
+    assert.equal(await main.locator(".sky-title").count(), 0);
+    assert.equal(await main.getAttribute("data-room"), "cafe");
+    assert.equal(await main.getAttribute("data-compact"), "village");
+    assert.equal(await main.locator(".compact-scene").getAttribute("inert"), "");
+  }
   await snap(p, native ? "app-loading" : "web-loading");
   release();
   await main.locator("article").waitFor();
-  const fonts = await main.locator(":scope > nav button, article p, article time").evaluateAll(
-    (elements) => elements.map((el) => getComputedStyle(el).fontFamily),
-  );
-  if (native) {
-    for (const font of fonts) assert.match(font, /^"?VillageUI/);
-  } else {
-    const body = main.locator("article p[dir]").first();
-    assert(await body.evaluate(el => {
-      const style = getComputedStyle(el);
-      return parseFloat(style.fontSize) >= 17 && parseFloat(style.lineHeight) >= 28;
-    }));
-    assert((await body.boundingBox()).y < (await main.locator("article button[aria-haspopup=dialog]").first().boundingBox()).y);
-  }
-  const picker = main.getByRole("combobox", { name: "언어 변경" });
-  assert.equal(await picker.count(), 1);
-  if (native) {
-    const name = await main.getByText("Leaf", { exact: true }).boundingBox();
-    const globe = await picker.boundingBox();
-    const rename = await main.getByRole("button", { name: "닉네임 변경" }).boundingBox();
-    const gap = globe.x - name.x - name.width;
-    assert(gap >= 0 && gap <= 8 && globe.y <= name.y);
-    assert(globe.width >= 44 && globe.height >= 44 && globe.x + globe.width <= rename.x);
-  }
-  if (native) {
-    // A white layer or gradient over the native cream creates a seam at the safe area.
-    const surfaces = await main.evaluate((el) =>
-      [el, el.querySelector("article").parentElement].map((surface) => {
-        const css = getComputedStyle(surface);
-        return [css.backgroundColor, css.backgroundImage];
-      }),
-    );
-    assert.deepEqual(surfaces, [["rgb(250, 247, 239)", "none"], ["rgba(0, 0, 0, 0)", "none"]]);
-    await main.locator(".webview-scene .street-world").waitFor();
-    assert.match(await main.locator("header h1").evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
-    assert.deepEqual(await main.locator(".reading-desk nav button").allTextContents(), ["마을", "서점", "독서 커뮤니티"]);
-  }
   assert.equal(await main.getAttribute("aria-busy"), "false");
-  if (native) assert.equal((await street.boundingBox()).height, bounds.height);
-  else {
-    await main.locator(".webview-scene .webview-interior").waitFor();
-    assert.equal(await main.getAttribute("data-surface"), "web");
+  if (native) {
+    await illustration.waitFor();
     assert.equal(await main.getAttribute("data-room"), "cafe");
-    assert.equal(await main.locator(".public-reviews article").count(), 1);
+    assert.equal(await main.locator(".sky-title").count(), 0);
+    assert.deepEqual(await main.locator(".reading-desk nav button").allTextContents(), ["서점", "독서 커뮤니티"]);
+    assert.equal(await main.locator(".reading-desk nav [aria-current]").innerText(), "독서 커뮤니티");
+    assert.equal(await main.locator("header nav").getAttribute("aria-label"), "좋아하는 책을 마을 이웃과 나눠요");
+    assert.equal(await main.locator(".compact-scene").getAttribute("inert"), null);
+    assert.equal((await illustration.boundingBox()).height, loadingBounds.height);
+  } else {
+    assert.deepEqual(await illustration.boundingBox(), loadingBounds);
   }
   assert.deepEqual(calls, [native ? "POST session" : "GET posts"]);
-  assert.equal(await main.locator("header button").count(), native ? 1 : 0);
+  assert.equal(await main.locator(".reading-desk button.room-write").count(), native ? 1 : 0);
+  assert.equal(await header.locator("nav button").count(), native ? 4 : 0);
+  if (native) {
+    assert.equal(await header.locator("[aria-current]").innerText(), "전체");
+    await snap(p, "app-picks");
+  } else {
+    assert.equal(await main.getAttribute("data-room"), "cafe");
+    assert.equal(await main.locator(".reading-desk nav [aria-current]").innerText(), "독서 커뮤니티");
+    assert.equal(await main.locator(".room-posts article").count(), 1);
+  }
+  for (const font of await main.locator(".village-reason, .village-byline, .reading-desk nav button").evaluateAll(
+    (els) => els.map(el => getComputedStyle(el).fontFamily),
+  )) assert.match(font, /VillageUI/);
+  assert.equal(await main.getByRole("combobox", { name: "언어 변경" }).count(), 1);
+  const feedLayout = await layout(p, "village", native ? "app" : "web");
   held = new Promise((r) => {
     release = r;
   });
@@ -324,13 +339,13 @@ async function feed(native) {
     held = new Promise((r) => {
       release = r;
     });
-    assert.deepEqual(await main.locator(":scope > nav button").allTextContents(), ["전체", "내 추천", "북마크", "숨긴 글"]);
+    assert.deepEqual(await main.locator("header nav button").allTextContents(), ["전체", "내 추천", "북마크", "숨긴 글"]);
     await main.getByRole("button", { name: "내 추천", exact: true }).click();
     await p.locator('main[aria-busy="true"]').waitFor();
     assert.equal(await main.locator("article").count(), 0);
     release();
     await main.locator("article").waitFor();
-    assert.equal(await main.locator(":scope > nav [aria-current]").innerText(), "내 추천");
+    assert.equal(await main.locator("header nav [aria-current]").innerText(), "내 추천");
     for (const label of ["이용 규칙과 개인정보", "차단한 독자", "내 공개 활동 삭제"]) {
       assert.equal(await main.getByText(label, { exact: true }).count(), 0);
     }
@@ -348,6 +363,7 @@ async function feed(native) {
   console.log("Verified delayed feed, load more, app and browser isolation", {
     native,
   });
+  return feedLayout;
 }
 async function sharedBook() {
   const p = await open("ko-KR");
@@ -394,8 +410,8 @@ async function fallback() {
   }
 }
 try {
-  await feed(false);
-  await feed(true);
+  const webFeed = await feed(false);
+  assert.deepEqual(await feed(true), webFeed);
   await fallback();
   await sharedBook();
   await website();

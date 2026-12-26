@@ -42,8 +42,8 @@ function Bookcase({ id }: { id: string }) {
       />
       <path d="M0 94H383V104H0M386 97l18 24v330h-18" stroke="none" fill={`url(#${id}-shade)`} />
       <g transform="translate(2 148) scale(2.32 2.82)" strokeWidth="1">
-        <Books x={0} y={0} cols={12} rows={6} />
-        <Books x={81} y={0} cols={12} rows={6} />
+        <Books x={0} y={0} cols={12} rows={6} highlight={[1, 4]} />
+        <Books x={81} y={0} cols={12} rows={6} highlight={[3, 8]} />
       </g>
       <g transform="translate(247 75) skewX(-14)" fill={paper}>
         <path d="M-8 0H0V395H-8ZM69 0H77V395H69Z" strokeWidth="3" />
@@ -101,11 +101,22 @@ function BookCounter({ id }: { id: string }) {
       <g fill={paper}>
         <path d="M252 319h82v-16h-82zM246 302h84v-14h-84zM255 287h69v-15h-69Z" />
         <path d="M259 277h56m-62 16h73m-61 14h57m-65 4h54" strokeWidth="1.1" />
+        <g className="sky-wash" fill="var(--color-village-apricot)" transform="translate(5 4) rotate(-5 288 294)">
+          <path opacity=".36" d="M241 300Q236 292 251 289C268 277 291 291 311 284Q342 280 333 299Q324 310 296 304L265 308Q243 308 241 300Z" />
+          <path opacity=".76" d="M249 297Q253 287 271 291C278 287 294 294 309 288Q332 285 328 295Q325 301 304 299L311 301L270 300Q245 307 249 297Z" />
+          <circle cx="341" cy="300" r="4" opacity=".7" />
+        </g>
         <path d="M372 318q-8 -39 10 -53v-19h13v21q19 27 7 51Z" />
-        <path
-          className="room-stems"
-          d="M391 294Q384 243 356 217Q340 218 338 202Q348 199 356 217M388 280Q374 233 401 198Q400 179 415 174Q422 189 401 198M390 280Q397 236 422 226Q430 212 447 216Q442 234 422 226M381 243Q374 223 380 202Q398 220 381 243M404 242Q408 215 421 205Q423 222 404 242"
-        />
+        <g className="room-stems">
+          <path fill="none" d="M391 294Q384 243 356 217M388 280Q374 233 401 198M390 280Q397 236 422 226" />
+          <path d="M356 217Q340 218 338 202Q348 199 356 217M401 198Q400 179 415 174Q422 189 401 198M422 226Q430 212 447 216Q442 234 422 226M381 243Q374 223 380 202Q398 220 381 243M404 242Q408 215 421 205Q423 222 404 242" />
+          <g className="sky-wash" fill="var(--color-village-leaf)" transform="translate(5 -4)">
+            <path opacity=".36" d="M366 211Q386 195 391 220Q394 235 380 251Q365 244 366 211M414 231C419 213 457 200 452 222Q437 241 414 231M394 195Q400 158 419 176T394 195" />
+            <path opacity=".8" d="M378 240Q363 197 383 214Q393 229 378 240M422 224Q446 204 444 222Q433 236 422 224M398 195Q402 174 416 180Q415 194 398 195" />
+            <circle cx="397" cy="205" r="4" opacity=".55" />
+            <circle cx="459" cy="213" r="3" opacity=".68" />
+          </g>
+        </g>
       </g>
       <Reader person="standing-reader" x={114} floor={475} height={259} />
     </>

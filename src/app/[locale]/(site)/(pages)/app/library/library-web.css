@@ -1,10 +1,13 @@
 @reference "../../../../../globals.css";
 
+.library-canvas > :is(.library-page[data-locale="ko"], .village-sky[lang="ko"]) {
+  --daylight-handwriting: var(--font-yourday);
+}
+
 /* The illustrated header scrolls away with the search field. */
 .library-canvas:has(.library-page[data-sky]) {
   --page-edge: clamp(24px, 3vw, 64px);
-  --brand-height: clamp(102px, 16vh, 160px);
-  --street-height: calc(var(--brand-height) + 194px);
+  --street-height: clamp(296px, calc(16vh + 194px), 354px);
   @apply relative;
 
   & .village-sky {
@@ -44,10 +47,9 @@
 }
 
 main.library-root.library-page[data-sky] {
-  --brand-height: inherit;
   --book-count: 6;
-  --book-serif: Georgia, var(--font-noto-serif-kr), var(--font-noto-serif-jp), serif;
-  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --book-serif: var(--daylight-handwriting, Georgia), var(--font-noto-serif-kr), var(--font-noto-serif-jp), serif;
+  --font-sans: var(--daylight-handwriting, var(--font-hanken)), system-ui, sans-serif;
   --title: clamp(1.25rem, 1.55vw, 1.55rem);
   --label: 0.95rem;
   --small: 0.875rem;
@@ -64,14 +66,13 @@ main.library-root.library-page[data-sky] {
   &:has(.library-overlay) {
     @apply z-[80];
   }
-  & .sky-title {
-    @apply mb-1 gap-2 text-[clamp(40px,4.1vw,62px)];
-  }
-  & .sky-title svg {
-    @apply w-[.7em];
-  }
   & .library-main {
     @apply w-full max-w-none;
+  }
+  & .library-intro {
+    /* Keep the chart below the illustrated shops and their click targets. */
+    display: flow-root;
+    min-height: calc(var(--street-height) - var(--offset));
   }
   & :is(.library-finder, [aria-labelledby="library-shelves-heading"], #library-categories) > div:first-child {
     @apply px-0;
@@ -101,7 +102,7 @@ main.library-root.library-page[data-sky] {
   & .library-hero p {
     @apply mx-auto mt-2 max-w-[42rem] text-[14px] leading-relaxed text-balance break-keep;
   }
-  & .library-main > :is(.library-hero, .library-finder, .library-chart-sheet, #library-categories) .library-marker::before,
+  & .library-main :is(.library-hero, .library-finder, .library-chart-sheet, #library-categories) .library-marker::before,
   & .library-shelf-label::before,
   & .library-results-header::before,
   & .library-topic::after,
@@ -121,9 +122,9 @@ main.library-root.library-page[data-sky] {
     @apply max-w-none p-0 [border-image-source:none];
   }
   & .library-search {
-    @apply p-0 pl-4 [background:var(--color-village-surface)] text-library-navy [border:1.5px_solid_var(--color-village-blue)] [box-shadow:0_3px_0_color-mix(in_srgb,_var(--color-library-navy)_14.9%,_transparent)];
+    @apply p-0 pl-4 [background:var(--village-surface)] text-[var(--village-ink)] [border:1.5px_solid_var(--village-ink)] [box-shadow:0_3px_0_var(--village-rule)];
   }
-  & .library-search:focus-within {
+  & .library-search:has(input:focus) {
     @apply [outline:2px_solid_var(--title-ink)] outline-offset-2;
   }
   & .library-search::before,
@@ -136,18 +137,25 @@ main.library-root.library-page[data-sky] {
   & .library-search input {
     @apply h-[50px] px-3 text-current outline-none;
   }
+  /* Keep the village focus shadow from covering adjacent search controls. */
+  & .library-search :is(input, button):focus-visible {
+    box-shadow: none;
+  }
+  & .library-search input:focus-visible {
+    @apply outline-none;
+  }
   & .library-search input::placeholder,
   & .library-clear {
-    @apply text-library-hint;
+    @apply text-[var(--village-muted)];
   }
   & .library-search-submit {
-    @apply self-stretch px-7 bg-village-blue text-village-surface font-semibold;
+    @apply self-stretch px-7 bg-[var(--village-ink)] text-[var(--village-cream)] font-semibold;
   }
   & .library-search-submit:enabled:hover {
-    @apply bg-library-hover;
+    @apply bg-[var(--village-muted)];
   }
   & .library-search-submit:disabled {
-    @apply text-library-disabled cursor-default;
+    @apply text-[var(--village-cream)] cursor-default;
   }
   & .library-topics {
     @apply mt-1 flex-wrap justify-center gap-x-5 gap-y-0;
@@ -182,13 +190,13 @@ main.library-root.library-page[data-sky] {
     @apply gap-2 text-[14px] font-medium;
   }
   & .library-sort option {
-    @apply bg-village-surface text-library-navy;
+    @apply bg-[var(--village-surface)] text-[var(--village-ink)];
   }
   & .library-menu {
-    @apply [background:var(--color-village-surface)] text-library-navy rounded-none [border:1px_solid_currentColor];
+    @apply [background:var(--village-surface)] text-[var(--village-ink)] rounded-none [border:1px_solid_currentColor];
   }
   & .library-menu button[aria-pressed="true"] {
-    @apply bg-village-blue text-village-surface;
+    @apply bg-[var(--village-ink)] text-[var(--village-cream)];
   }
   & .library-chart-controls {
     @apply flex gap-1;
@@ -197,7 +205,7 @@ main.library-root.library-page[data-sky] {
     @apply size-9 text-[22px] flex items-center justify-center rounded-full border [border-color:var(--blue-line)] leading-none;
   }
   & :is(.library-chart-controls button, .library-shelf .library-arrow):enabled:hover {
-    @apply bg-village-blue text-village-surface;
+    @apply bg-[var(--village-ink)] text-[var(--village-cream)];
   }
   & .library-chart-controls button:disabled {
     @apply opacity-40;
@@ -234,7 +242,7 @@ main.library-root.library-page[data-sky] {
     @apply [font-family:var(--book-serif)] text-xl font-semibold;
   }
   & .library-shelf-caption {
-    @apply border-0 pt-1 text-muted;
+    @apply border-0 pt-1 text-[var(--color-muted)];
   }
   & .library-shelf {
     @apply grid-cols-[clamp(210px,20vw,340px)_minmax(0,1fr)] gap-x-6 [border-bottom:1px_solid_var(--blue-line)] pb-5;
@@ -252,10 +260,10 @@ main.library-root.library-page[data-sky] {
     @apply mx-0 mt-7 px-0 pt-0 [border-image-source:none];
   }
   & .library-cover-slot .library-rank {
-    @apply [background:var(--color-village-blue)] text-village-surface rounded-none shadow-none transform-none;
+    @apply [background:var(--village-ink)] text-[var(--village-cream)] rounded-none shadow-none transform-none;
   }
   & .library-missing-cover {
-    @apply text-library-navy;
+    @apply text-[var(--village-ink)];
   }
   & .library-extras {
     @apply grid grid-cols-[1fr_2fr] items-center max-w-none px-0 gap-8 [border-top:1px_solid_var(--blue-line)];
@@ -264,15 +272,15 @@ main.library-root.library-page[data-sky] {
     @apply px-0 m-0;
   }
   & aside[data-hide-in-pokit-app] {
-    --color-ink: var(--color-library-navy);
-    --color-muted: var(--color-library-caption);
-    @apply [background:var(--color-village-surface)] [border:1px_solid_var(--blue-line)] shadow-none rounded-none;
+    --color-ink: var(--village-ink);
+    --color-muted: var(--village-muted);
+    @apply [background:var(--village-cream)] [border:1px_solid_var(--blue-line)] shadow-none rounded-none;
   }
   & .library-note {
-    --color-ink: var(--color-library-ink);
-    --color-green: var(--color-library-green);
-    --color-muted: var(--color-library-muted);
-    --blue-line: color-mix(in srgb, var(--color-library-rule) 30%, transparent);
+    --color-ink: var(--village-ink);
+    --color-green: var(--village-ink);
+    --color-muted: var(--village-muted);
+    --blue-line: var(--village-rule);
   }
 }
 
@@ -293,7 +301,7 @@ main.library-root.library-page[data-sky] {
   @apply content-[""] absolute inset-x-0 -bottom-[6px] border-b;
 }
 .library-rail-cover .library-cover {
-  @apply mt-auto mb-0 rounded-[1px] [box-shadow:2px_3px_0_color-mix(in_srgb,_var(--color-village-night)_21.18%,_transparent),4px_6px_10px_color-mix(in_srgb,_var(--color-village-night)_14.12%,_transparent)] motion-safe:transition-transform;
+  @apply mt-auto mb-0 rounded-[1px] [box-shadow:2px_3px_0_var(--village-rule),4px_6px_10px_var(--village-rule)] motion-safe:transition-transform;
 }
 .library-chart-rail button:is(:hover,:focus-visible) .library-cover {
   @apply motion-safe:-translate-y-1.5;
@@ -302,12 +310,11 @@ main.library-root.library-page[data-sky] {
   @apply mt-0;
 }
 .library-rail-number {
-  @apply shrink-0 whitespace-nowrap [font:italic_1.3rem/1_Georgia,serif] tabular-nums;
+  @apply shrink-0 whitespace-nowrap [font:italic_1.3rem/1_var(--daylight-handwriting,Georgia),serif] tabular-nums;
 }
 
 @media (max-height: 780px) {
   .library-canvas:has(.library-page[data-sky]) {
-    --brand-height: 102px;
     --street-height: 238px;
   }
   main.library-root.library-page[data-sky] {
@@ -323,15 +330,11 @@ main.library-root.library-page[data-sky] {
 
 @media (max-height: 650px) {
   .library-canvas:has(.library-page[data-sky]) {
-    --brand-height: 76px;
     --street-height: 188px;
   }
   main.library-root.library-page[data-sky] {
     & .library-guide-launcher {
       @apply size-12;
-    }
-    & .sky-title {
-      @apply text-[36px] gap-1;
     }
     & :is(.library-finder, .library-chart-sheet) {
       @apply mt-2;
@@ -364,7 +367,7 @@ main.library-root.library-page[data-sky] {
   flex-wrap: wrap;
   gap: 4px 16px;
   border-block: 1px solid var(--blue-line);
-  font: 500 15px/1.5 system-ui, sans-serif;
+  font: 500 15px/1.5 var(--daylight-handwriting, system-ui), sans-serif;
   padding-block: 5px;
   margin: 8px 0 18px;
 }
@@ -382,12 +385,12 @@ main.library-root.library-page[data-sky] {
   @apply sr-only;
 }
 main.library-root.library-page[data-sky] .library-note {
-  --color-ink: var(--color-library-navy);
-  --color-muted: var(--color-library-caption);
-  --margin: color-mix(in srgb, var(--color-village-blue) 25.1%, transparent);
-  @apply h-[min(92%,50rem)] w-[min(92%,42rem)] text-village-blue border rounded-[2px] [box-shadow:0_8px_45px_color-mix(in_srgb,_var(--color-village-night)_21.96%,_transparent)];
+  --color-ink: var(--village-ink);
+  --color-muted: var(--village-muted);
+  --margin: var(--village-edge);
+  @apply h-[min(92%,50rem)] w-[min(92%,42rem)] text-[var(--village-ink)] border rounded-[2px] [box-shadow:0_8px_45px_var(--village-rule)];
   & .library-note-body:focus-visible {
-    @apply [outline:2px_solid_var(--color-village-blue)] outline-offset-[-3px];
+    @apply [outline:2px_solid_var(--village-ink)] outline-offset-[-3px];
   }
   & .library-note-body {
     @apply px-8 pt-4;
@@ -408,7 +411,7 @@ main.library-root.library-page[data-sky] .library-note {
     @apply text-base;
   }
   & .library-ruled {
-    @apply [background:none] text-village-night text-base leading-[1.9] px-0;
+    @apply [background:none] text-[var(--village-ink)] text-base leading-[1.9] px-0;
   }
   & .library-ruled::before, & .library-marker::before, & .library-strip::before {
     @apply content-none;
@@ -417,14 +420,14 @@ main.library-root.library-page[data-sky] .library-note {
     @apply border-t [border-color:var(--margin)] mx-8 px-0 pt-4;
   }
   & .library-strip {
-    @apply min-h-11 text-[14px] text-village-blue [border-color:var(--margin)] rounded-sm;
+    @apply min-h-11 text-[14px] text-[var(--village-ink)] [border-color:var(--margin)] rounded-sm;
   }
   & .library-strip:focus-visible {
-    @apply [outline:2px_solid_var(--color-village-blue)] outline-offset-2;
+    @apply [outline:2px_solid_var(--village-ink)] outline-offset-2;
   }
 }
 main.library-root.library-page[data-bookshop] .library-note .library-actions .library-save {
-  @apply [background:var(--color-village-blue)] text-village-surface shadow-none rounded-sm [font:600_15px/1.4_system-ui,sans-serif];
+  @apply [background:var(--village-ink)] text-[var(--village-cream)] shadow-none rounded-sm [font:600_15px/1.4_var(--daylight-handwriting,system-ui),sans-serif];
 }
 @media (prefers-reduced-motion:no-preference) {
   .village-sky[data-paused=false] + main[data-bookshop] .library-village-return,
