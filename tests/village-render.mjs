@@ -133,6 +133,9 @@ async function website() {
   await p.locator('main[data-webview="library"] .webview-interior').waitFor();
   assert.equal(await p.locator(".room-print").count(), 2);
   await p.locator("#library-search").waitFor();
+  assert.equal(await p.locator("[data-webview-finder] form").evaluate(form =>
+    getComputedStyle(form.parentElement).borderImageSource), "none");
+  assert.equal(await p.locator("#library-charts").evaluate(el => getComputedStyle(el).borderImageSource), "none");
   for (const width of [320, 390, 1024]) {
     await p.setViewportSize({ width, height: 844 });
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

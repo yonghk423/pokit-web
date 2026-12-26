@@ -171,7 +171,7 @@ function LibraryShelfRow({
       className={cn(styles.shelf, styles.scrollTarget, "grid grid-cols-1 gap-2 nav:grid-cols-[minmax(12rem,0.65fr)_minmax(0,1.62fr)] nav:gap-8")}
     >
       <div className="flex min-h-0 flex-col gap-4">
-        <div className={styles.shelfLabel}>
+        <div data-shelf-label className={styles.shelfLabel}>
           <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
             <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1Zm0 0v14" />
@@ -360,7 +360,7 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
     return () => controller.abort();
   }, [feed, attempt, locale, categoryId, defaultFeed, initialChart, nearViewport]);
   const heading = category ? t("{{label}} 주목할 신간", { label: category.label }) : t("YES24 국내도서 순위");
-  return <section ref={sectionRef} id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : styles.chartSheet, styles.scrollTarget)}>
+  return <section ref={sectionRef} id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : !rail && styles.chartSheet, styles.scrollTarget)}>
     <div className={category ? undefined : styles.chartHeader}>
       <h2 className={category ? "text-lg" : styles.marker}>{heading}</h2>
       {!category && (locale === "ko" ? (
@@ -823,7 +823,7 @@ function LibraryContent({
         aria-label={t("제목·저자 검색")}
       >
         <div className={monoContainer}>
-          <div className={styles.searchSlip}>
+          <div className={embedded ? undefined : styles.searchSlip}>
             <form onSubmit={submitSearch} className={styles.search}>
               <label className="sr-only" htmlFor="library-search">
                 {t("제목·저자 검색")}
