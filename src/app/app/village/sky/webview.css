@@ -1,5 +1,12 @@
 @reference "../../../globals.css";
 
+/* The app already layers paper grain over both the safe area and the WebView. */
+html.village-document body:has(main[data-webview="village"]:not([data-surface="web"])) {
+  &::before, & .webview-scene::before {
+    @apply hidden;
+  }
+}
+
 /* A native tab owns the viewport. Keep the illustration in the document flow. */
 main[data-webview] {
   --room-blue: var(--color-village-blue);

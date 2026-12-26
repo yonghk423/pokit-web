@@ -12,7 +12,8 @@
   --color-fine-line: #c0c8c8;
   --color-wash: #a8dadc;
   --color-village-paper: #f5f2e6;
-  --color-village-parchment: #e9dfd1;
+  /* Mirrors VILLAGE_PAPER_COLOR in the native Village tab. */
+  --color-village-parchment: #faf7ef;
   --color-village-ink: #15120e;
   --color-village-sheet: #f1e9dd;
   --color-library-paper: #f8f7f4;

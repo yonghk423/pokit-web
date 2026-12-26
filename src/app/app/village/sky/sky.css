@@ -16,6 +16,7 @@ html.village-document, html:has(.library-canvas) {
   --color-village-lamp: var(--color-village-sheet);
   --village-print: grayscale(1) contrast(1.32) contrast(.86) brightness(.89) sepia(.31);
   background: var(--color-village-paper);
+  & body { background-color: var(--color-village-paper); }
 }
 .village-sky [data-person] { filter: url("#village-reader-print"); }
 .village-sky::before { opacity: .065; }

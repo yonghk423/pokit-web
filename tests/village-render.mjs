@@ -108,6 +108,13 @@ async function website() {
   await nav.nth(1).click();
   await p.waitForURL(base + "/app/village");
   await p.locator("main[data-guest] .guest-windows").waitFor();
+  const paper = "rgb(250, 247, 239)";
+  assert.deepEqual(
+    await p.locator("html, body, .village-sky").evaluateAll(layers =>
+      layers.map(el => getComputedStyle(el).backgroundColor),
+    ),
+    [paper, paper, paper],
+  );
   await p.getByRole("link", { name: "서점 둘러보기" }).waitFor();
   await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).waitFor();
   assert.equal(await p.locator("main form, main footer").count(), 0);
@@ -132,7 +139,9 @@ async function website() {
   await p.locator(".library-page[data-sky] .library-chart-rail").waitFor();
   await responsive(p, "body > header", "library-header");
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.locator(".library-page .webview-scene").waitFor();
+  const libraryScene = p.locator(".library-page .webview-scene");
+  await libraryScene.waitFor();
+  assert.equal(await libraryScene.evaluate(el => getComputedStyle(el).backgroundColor), paper);
   await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).waitFor();
   assert.equal(await p.locator(".library-search-slip").count(), 0);
   await p.setViewportSize({ width: 1440, height: 844 });
@@ -262,7 +271,7 @@ async function feed(native) {
         return [css.backgroundColor, css.backgroundImage];
       }),
     );
-    assert.deepEqual(surfaces, [["rgb(233, 223, 209)", "none"], ["rgba(0, 0, 0, 0)", "none"]]);
+    assert.deepEqual(surfaces, [["rgb(250, 247, 239)", "none"], ["rgba(0, 0, 0, 0)", "none"]]);
     await main.locator(".webview-scene .street-world").waitFor();
     assert.match(await main.locator("header h1").evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
     assert.deepEqual(await main.locator(".reading-desk nav button").allTextContents(), ["마을", "서점", "독서 커뮤니티"]);

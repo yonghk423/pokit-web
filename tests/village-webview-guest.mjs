@@ -96,6 +96,20 @@ try {
       },
     };
   });
+  // Compare the entire WebView with the native safe area, including the first paint.
+  const checkPaper = async () => {
+    const paper = "rgb(250, 247, 239)";
+    const layers = await page.evaluate(() => {
+      const scene = document.querySelector(".webview-scene");
+      return {
+        backgrounds: [document.documentElement, document.body, document.querySelector("main"), scene]
+          .map(el => getComputedStyle(el).backgroundColor),
+        grain: [document.body, scene].map(el => getComputedStyle(el, "::before").display),
+      };
+    });
+    assert.deepEqual(layers.backgrounds, [paper, paper, paper, paper]);
+    assert.deepEqual(layers.grain, ["none", "none"]);
+  };
   for (const suffix of ["", "?legacy=1"]) {
     calls.length = 0;
     const response = await page.goto(base.origin + "/app/village" + suffix, {
@@ -108,6 +122,7 @@ try {
     assert.equal(await page.evaluate(() => window.revealSquare), true);
     assert.equal(await page.locator("main .sky-title").textContent(), "Book Village");
     assert.equal(await page.locator("main header, main article").count(), 0);
+    await checkPaper();
     const openingBounds = await opening.boundingBox();
     await page.evaluate(() => window.connectGuest());
     await page.waitForFunction(() =>
@@ -128,6 +143,7 @@ try {
       0,
     );
     assert.equal(await page.locator("main footer, main form").count(), 0);
+    await checkPaper();
     const scene = page.locator(".webview-scene");
     await scene.locator(".street-world").waitFor();
     assert.deepEqual(await scene.locator(".street-world").boundingBox(), openingBounds);
