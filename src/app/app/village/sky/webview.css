@@ -108,8 +108,7 @@ main[data-webview] .reading-desk .book-rail {
   scrollbar-width: none;
 }
 main[data-webview] .reading-desk .book-rail::after { @apply hidden; }
-main[data-webview] .reading-desk .book-rail .room-cover,
-main[data-webview] .reading-desk .webview-results .room-cover {
+main[data-webview] .reading-desk .book-rail .room-cover {
   @apply flex w-full min-w-0 snap-start flex-col items-start justify-start gap-1 p-0 text-left tracking-normal;
 }
 main[data-webview] .room-cover .room-artwork {
@@ -123,9 +122,6 @@ main[data-webview] .room-artwork picture img, main[data-webview] .library-rail-c
 }
 main[data-webview] .room-cover small { @apply line-clamp-1; }
 main[data-webview] .book-rail:has(.room-pending) { @apply grid-cols-1; }
-main[data-webview] .webview-results {
-  @apply grid grid-cols-[repeat(auto-fill,minmax(min(28%,128px),1fr))] gap-x-3 gap-y-6;
-}
 main[data-webview] .reading-desk .room-page { @apply mx-auto max-w-2xl; }
 main[data-webview] .reading-desk .room-links { @apply flex flex-wrap items-center justify-center; }
 main[data-webview] .reading-desk .room-reviews { @apply flex-wrap; }
@@ -141,22 +137,18 @@ main[data-webview="library"] #library-charts {
   @apply m-0 w-full max-w-none border-0 bg-none p-0 shadow-none;
   border-image-source: none;
 }
-main[data-webview] [data-webview-finder] form,
-main[data-webview] .reading-desk form.webview-search {
+main[data-webview] [data-webview-finder] form {
   @apply m-0 flex w-full items-center gap-1 border-2 border-[var(--room-blue)] bg-[var(--room-surface)] p-0 text-[var(--room-blue)] shadow-[0_3px_0_color-mix(in_srgb,var(--room-blue)_15%,transparent)];
 }
-main[data-webview] .reading-desk form.webview-search { @apply mb-4; }
 main[data-webview] [data-webview-finder] form svg { @apply mx-0 ml-3 size-5 text-inherit; }
 main[data-webview] [data-webview-finder] form::before,
 main[data-webview] [data-webview-finder] form::after,
 main[data-webview] [data-webview-finder] button[type="submit"] span::before,
 main[data-webview] #library-charts h2::before { @apply hidden; }
-main[data-webview] [data-webview-finder] input,
-main[data-webview] .reading-desk form.webview-search input[type="search"] {
+main[data-webview] [data-webview-finder] input {
   @apply h-11 min-w-0 flex-1 border-none bg-transparent px-2 py-0 font-sans text-base text-inherit shadow-none placeholder:text-inherit placeholder:opacity-70;
 }
-main[data-webview] [data-webview-finder] form button[type="submit"],
-main[data-webview] .reading-desk form.webview-search button[type="submit"] {
+main[data-webview] [data-webview-finder] form button[type="submit"] {
   @apply min-h-11 rounded-none border-none bg-[var(--room-blue)] px-4 font-sans text-sm font-medium text-white opacity-100;
 }
 main[data-webview] [data-webview-finder] form + div {

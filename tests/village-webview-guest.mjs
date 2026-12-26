@@ -87,6 +87,7 @@ try {
         }
         if (msg.viewId !== viewId) throw Error("Mismatched native view");
         window.events.push(action);
+        if (action === "close") window.destination = msg.payload;
         if (action === "login") {
           window.provider = msg.payload.provider;
           reply("authPending", msg.requestId, {});
@@ -144,9 +145,11 @@ try {
     await page.locator("#room-reviews").waitFor();
     assert.equal(await page.locator(".reading-desk .book-rail, .room-rail-header").count(), 0);
     await room("서점").click();
-    await page.getByRole("searchbox").fill(entry.book.title);
-    await room("검색").click();
-    await page.locator(".webview-results .room-cover").click();
+    assert.deepEqual(await page.evaluate(() => window.destination), { library: "browse" });
+    assert.equal(await page.getByRole("searchbox").count(), 0);
+    assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
+    await room("마을").click();
+    await page.locator(".book-rail .room-cover").first().click();
     await page.locator(".room-reading").waitFor();
     assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
     await room("리뷰 듣기").waitFor();

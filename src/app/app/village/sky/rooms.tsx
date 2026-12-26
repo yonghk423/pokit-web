@@ -18,10 +18,11 @@ import "./rooms-web.css";
 import "./cafe.css";
 
 const edition = (entry: Entry) => entry.source + ":" + entry.book.itemId;
-type Place = "square" | "cafe" | "shop";
+type Place = "square" | "cafe";
 type Options = {
   available: boolean;
   embedded?: boolean;
+  onOpenLibrary?: () => void;
   wide: boolean;
   locale: Locale;
   monitor: boolean;
@@ -36,6 +37,7 @@ export function useRooms({
   monitor,
   cafe,
   onBrowse,
+  onOpenLibrary,
   embedded = false,
 }: Options) {
   const shop = shopUrl(locale, monitor);
@@ -48,9 +50,12 @@ export function useRooms({
     ? (place ?? (wide || embedded ? "square" : "cafe"))
     : undefined;
 
-  function go(next: Place, selection?: Entry) {
+  function go(next: Place | "shop", selection?: Entry) {
     // A full navigation applies the destination’s document policy.
-    if (!embedded && next === "shop") return window.location.assign(shop);
+    if (next === "shop") {
+      if (embedded) return onOpenLibrary?.();
+      return window.location.assign(shop);
+    }
     if (next === "square") onBrowse?.();
     if (next === "cafe" && selection) {
       if (!book || edition(selection) !== edition(book)) {
@@ -94,7 +99,7 @@ export function useRooms({
 }
 export type Rooms = ReturnType<typeof useRooms>;
 
-function useCatalogue(url: string, itemId?: number, allowEmpty = false) {
+function useCatalogue(url: string, itemId?: number) {
   const [data, setData] = useState<LibraryBook[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -120,14 +125,14 @@ function useCatalogue(url: string, itemId?: number, allowEmpty = false) {
           b.title.trim() &&
           typeof b.link === "string",
       );
-      if (!allowEmpty && !books.length) throw Error();
+      if (!books.length) throw Error();
       if (!controller.signal.aborted) setData(books);
     }
     void load().catch(() => {
       if (!controller.signal.aborted) setFailed(true);
     });
     return () => controller.abort();
-  }, [url, itemId, attempt, allowEmpty]);
+  }, [url, itemId, attempt]);
   return {
     data,
     failed,
@@ -260,84 +265,6 @@ function BookWindow({ state, locale }: { state: Rooms; locale: Locale }) {
         )}
       </div>
       {!state.wide && browse}
-    </>
-  );
-}
-
-// The app keeps the bridge on a single URL. A book choice opens the café in place.
-const findCopy = {
-  ko: ["제목·저자 검색", "검색", "검색 결과가 없어요."],
-  en: ["Title or author", "Search", "No books found."],
-  ja: ["書名・著者で検索", "検索", "本が見つかりませんでした。"],
-  "zh-TW": ["搜尋書名或作者", "搜尋", "找不到書籍。"],
-};
-
-type ShopProps = { state: Rooms; locale: Locale };
-
-function ShopResults({ state, locale, query }: ShopProps & { query: string }) {
-  const korean = locale === "ko";
-  const endpoint = korean ? "/api/pokitstory-books" : "/api/library-books";
-  const params = new URLSearchParams({
-    operation: "search",
-    locale,
-    query,
-    page: "1",
-  });
-  const request = useCatalogue(endpoint + "?" + params, undefined, true);
-  if (!request.data) return <Pending locale={locale} request={request} />;
-  if (!request.data.length) return <p role="status">{findCopy[locale][2]}</p>;
-  return (
-    <div className="webview-results">
-      {request.data.map((book) => {
-        const entry: Entry = { source: korean ? "yes24" : "apple-books", book };
-        return (
-          <PillButton
-            key={book.itemId}
-            className="room-cover"
-            onClick={() => state.go("cafe", entry)}
-          >
-            <Cover entry={entry} />
-            <strong dir="auto">{sanitizeBookText(book.title)}</strong>
-            <small dir="auto">{book.author}</small>
-          </PillButton>
-        );
-      })}
-    </div>
-  );
-}
-
-function AppBookshop({ state, locale }: ShopProps) {
-  const [query, setQuery] = useState("");
-  const [placeholder, search] = findCopy[locale];
-  return (
-    <>
-      <form
-        className="webview-search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setQuery(
-            String(new FormData(event.currentTarget).get("query") || "").trim(),
-          );
-        }}
-      >
-        <input
-          type="search"
-          name="query"
-          placeholder={placeholder}
-          aria-label={placeholder}
-          maxLength={100}
-          onChange={(event) => {
-            if (!event.target.value) setQuery("");
-          }}
-        />
-        <PillButton type="submit">{search}</PillButton>
-      </form>
-      <p className="mb-4 text-balance text-sm">{shelf[locale].guide}</p>
-      {query ? (
-        <ShopResults key={query} query={query} state={state} locale={locale} />
-      ) : (
-        <BookWindow state={state} locale={locale} />
-      )}
     </>
   );
 }
@@ -567,12 +494,7 @@ export function ReadingDesk({
           {t.square}
         </button>
         {state.embedded ? (
-          <PillButton
-            aria-current={room === "shop" ? "page" : undefined}
-            onClick={() => go("shop")}
-          >
-            {t.bookshop}
-          </PillButton>
+          <PillButton onClick={() => go("shop")}>{t.bookshop}</PillButton>
         ) : (
           <a href={state.shop}>{t.bookshop}</a>
         )}
@@ -586,15 +508,10 @@ export function ReadingDesk({
       </nav>
       <div key={room} className="room-content">
         <h1 id="village-room" tabIndex={-1} className="room-heading">
-          {room === "shop"
-            ? t.bookshop
-            : room === "square"
-              ? (locale === "ko" ? "YES24" : "Apple Books") + " · " + t.charts
-              : t.cafe}
+          {room === "square"
+            ? (locale === "ko" ? "YES24" : "Apple Books") + " · " + t.charts
+            : t.cafe}
         </h1>
-        {room === "shop" && (
-          <AppBookshop key={locale} locale={locale} state={state} />
-        )}
         {room === "square" && (
           <>
             <BookWindow state={state} key={locale} locale={locale} />

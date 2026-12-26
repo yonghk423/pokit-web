@@ -1,5 +1,10 @@
-/* The standalone Library also uses VillageSky. Limit the ink palette to Village. */
-html.village-document {
+/* Both routes use the same ink and paper, including streamed Library fallbacks. */
+html.village-document, html:has(.library-canvas) {
+  --color-library-navy: var(--color-village-ink);
+  --color-library-caption: var(--color-library-muted);
+  --color-library-hint: var(--color-library-muted);
+  --color-library-hover: var(--color-village-ink);
+  --color-library-disabled: var(--color-village-sheet);
   --color-village-paper: var(--color-village-parchment);
   --color-village-blue: var(--color-village-ink);
   --color-village-surface: var(--color-village-sheet);
@@ -12,8 +17,8 @@ html.village-document {
   --village-print: grayscale(1) contrast(1.32) contrast(.86) brightness(.89) sepia(.31);
   background: var(--color-village-paper);
 }
-.village-document .village-sky [data-person] { filter: url("#village-reader-print"); }
-.village-document .village-sky::before { opacity: .065; }
+.village-sky [data-person] { filter: url("#village-reader-print"); }
+.village-sky::before { opacity: .065; }
 .village-document main.library-root[data-locale="ko"]:is([data-webview], [data-sky]) {
   --room-font: "VillageUI", "VillageBooks", Georgia, serif;
   --font-sans: "VillageUI", "VillageBooks", system-ui, sans-serif;

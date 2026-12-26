@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import brandIcon from "@/assets/library-ui/icon-96.webp";
-import daylightIcon from "@/assets/library-ui/daylight-reading-puppy-112.webp";
+import daylightIcon from "@/assets/library-ui/daylight-reading-cat-112.webp";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";

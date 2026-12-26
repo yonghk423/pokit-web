@@ -226,8 +226,8 @@ export function VillageSky({
       data-guest={guest || undefined}
       data-place={room}
       data-bookshop={bookshop || undefined}
-      data-paused={paused || inert}
-      inert={inert}
+      data-paused={initial || paused || inert}
+      inert={initial || inert}
     >
       {/* WebKit skips CSS colour functions on nested SVG images. Map the
           readers' luminance to the same two inks as the street instead. */}
@@ -249,7 +249,7 @@ export function VillageSky({
       {embedded ? (
         <>
           <SkyTitle library={library} />
-          {library || room === "shop" || room === "cafe" ? (
+          {library || room === "cafe" ? (
             <div className="webview-interior" key={room} aria-hidden="true">
               <Interior right={false} cafe={room === "cafe"} />
               <Interior right cafe={room === "cafe"} />

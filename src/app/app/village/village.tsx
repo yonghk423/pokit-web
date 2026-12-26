@@ -535,7 +535,10 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     );
   }, [visit]);
   const scene = app && mode !== "off" && !editor;
-  const rooms = useRooms({ available: scene, embedded: true, wide: false, locale, monitor: false });
+  const rooms = useRooms({
+    available: scene, embedded: true, wide: false, locale, monitor: false,
+    onOpenLibrary: () => visit.post("close", { library: "browse" }),
+  });
   const displayedPosts = fetching === "replace" ? [] : rooms.visible(posts, scope === "hidden");
   const validReason = !!editor && validText(clean(editor.reason));
   const valid = validReason && validText(clean(editor.nickname), true);

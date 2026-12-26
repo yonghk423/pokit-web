@@ -788,11 +788,7 @@ function LibraryContent({
       {compact ? (
         <>
           <div className="sr-only">{hero}</div>
-          {embedded === undefined ? (
-            <div aria-hidden="true" className="webview-scene text-village-blue"><SkyTitle library /></div>
-          ) : (
-            <VillageSky embedded library locale={locale} inert={!!selected} />
-          )}
+          <VillageSky embedded library locale={locale} initial={embedded === undefined} inert={!!selected} />
           {canVisitCafe && (
             <a className="mx-auto flex min-h-11 w-fit items-center font-sans text-sm text-village-blue underline underline-offset-4"
               href={cafeUrl(locale, monitor)}>{shelf[locale].enter[1]} →</a>
