@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { memo, useRef, useState } from "react";
 import { useNearViewport } from "./use-near-viewport";
-import styles from "./library.module.css";
+import "./library.css";
 
 type CoverSize = "lead" | "thumbnail" | "shelf" | "result" | "detail";
 
@@ -39,15 +39,15 @@ export const BookCoverImage = memo(function BookCoverImage({
   const visible = useNearViewport(placeholder, immediate);
   const [attempt, setAttempt] = useState<"variant" | "original" | "fallback" | "failed">("variant");
 
-  if (!visible) return <span ref={placeholder} aria-hidden="true" className={styles.blankCover} />;
+  if (!visible) return <span ref={placeholder} aria-hidden="true" className="library-blank-cover" />;
 
   const sources = attempt === "variant" ? coverSources(src, size) : undefined;
   const fallback = src.includes(".mzstatic.com/") ? src.replace("/600x600bb.jpg", "/100x100bb.jpg") : src;
   const url = attempt === "fallback" ? fallback : src;
-  if (!url || attempt === "failed") return <span className={styles.missingCover}>{alt}</span>;
+  if (!url || attempt === "failed") return <span className="library-missing-cover">{alt}</span>;
   const high = size === "lead" || size === "detail";
   return (
-    <picture className={styles.coverPicture} key={attempt}>
+    <picture className="library-cover-picture" key={attempt}>
       {sources && size === "lead" && (
         <source media="(min-width: 640px)" srcSet={coverSources(src, "wideLead")} />
       )}
@@ -66,7 +66,7 @@ export const BookCoverImage = memo(function BookCoverImage({
           else if (fallback !== url) setAttempt("fallback");
           else setAttempt("failed");
         }}
-        className={styles.cover}
+        className="library-cover"
       />
     </picture>
   );

@@ -60,9 +60,21 @@
   position: absolute;
   z-index: 1;
   top: 18px;
+  left: clamp(16px, 2vw, 36px);
   right: clamp(16px, 2vw, 36px);
+  justify-content: space-between;
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+}
+.sky-controls > :is(.village-language, .village-browser-language) {
+  position: relative;
+  inset: auto;
+  color: inherit;
+  pointer-events: auto;
+}
+.sky-controls > :is(.village-language, .village-browser-language):has(select:focus-visible) {
+  outline: 2px solid currentColor;
 }
 .sky-controls button {
   border: 1px solid currentColor;
@@ -72,7 +84,7 @@
   display: grid;
   place-items: center;
 }
-.sky-controls svg {
+.sky-controls > button > svg {
   width: 21px;
   height: 21px;
   stroke: currentColor;
@@ -124,26 +136,91 @@
   height: 100%;
   overflow: hidden;
 }
-.sky-hinge {
+.sky-hinge,
+.village-sky .street-knock {
   position: absolute;
-  top: 61.92%;
-  height: 22.7%;
+  left: calc(250 / 520 * 100%);
+  width: calc(64 / 520 * 100%);
+  top: calc(322 / 520 * 100%);
+  height: calc(118 / 520 * 100%);
+}
+.sky-hinge.cafe-entrance,
+.village-sky .street-knock.cafe-entrance {
+  left: calc(175 / 520 * 100%);
+  width: calc(58 / 520 * 100%);
+}
+.village-sky .street-knock,
+.village-sky .street-knock:hover {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  min-height: 0;
+  color: inherit;
+  transform: none;
+}
+.street-knock > span {
+  display: none;
+}
+.street-knock::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+}
+.sky-hinge {
+  --swing: 76deg;
+  --light: 0;
   perspective: 250px;
 }
 .sky-door {
   transform-origin: left center;
 }
-.sky-shop[data-side="1"] .sky-door {
+.sky-print > .street-near {
+  position: absolute;
+  inset: 0;
+}
+.cafe-entrance.sky-hinge {
+  --swing: -76deg;
+}
+.cafe-entrance .sky-door {
   transform-origin: right center;
+}
+.sky-hinge::before {
+  content: "";
+  position: absolute;
+  inset: 98% -50% -44%;
+  background: linear-gradient(var(--sky-honey), transparent);
+  clip-path: polygon(25% 0, 75% 0, 100% 100%, 0 100%);
+  opacity: var(--light);
+  transform: scaleX(var(--light));
+}
+.street-knock[aria-pressed="true"] + .sky-print .sky-hinge,
+.sky-shop button:is([aria-expanded="true"], [data-opening]) .sky-hinge {
+  --light: 0.8;
+}
+.street-knock[aria-pressed="true"] + .sky-print .sky-door,
+.sky-shop button:is([aria-expanded="true"], [data-opening]) .sky-door {
+  transform: rotateY(var(--swing));
+}
+.street-knock:focus-visible + .sky-print .sky-hinge {
+  outline: 3px solid var(--sky-ink);
+  outline-offset: 5px;
+}
+.street-knock:is(:hover, :focus-visible) + .sky-print .sky-door .sky-glass {
+  fill: var(--sky-honey);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .village-sky[data-paused="false"] .sky-door {
+    transition: transform 620ms cubic-bezier(.22,.72,.25,1);
+  }
+  .village-sky[data-paused="false"] .sky-hinge::before {
+    transition: opacity 440ms, transform 600ms ease-out;
+  }
 }
 .sky-glass {
   fill: var(--sky-paper);
-}
-.sky-shop button[aria-expanded="true"] .sky-door {
-  transform: rotateY(67deg);
-}
-.sky-shop[data-side="1"] button[aria-expanded="true"] .sky-door {
-  transform: rotateY(-67deg);
 }
 .sky-shop button[aria-expanded="true"] .sky-glass,
 .sky-shop :is(button, a):hover .sky-glass,
@@ -195,64 +272,18 @@
   outline: 3px solid var(--sky-ink);
   outline-offset: 4px;
 }
-.sky-leaf {
-  position: absolute;
-  opacity: 0;
-  left: 21%;
-  top: 30%;
-  width: 2.8%;
-  height: 1.8%;
-  background: var(--sky-honey);
-  border: 1px solid var(--sky-ink);
-  border-radius: 100% 0;
-}
-.sky-shop[data-side="1"] .sky-leaf {
-  left: 76%;
-}
-.sky-leaf:nth-last-child(2) {
-  top: 24%;
-  margin-left: 9%;
-}
-.sky-leaf:nth-last-child(3) {
-  top: 33%;
-  margin-left: -12%;
-}
-.sky-leaf:nth-last-child(4) {
-  top: 37%;
-  margin-left: -4%;
-}
-@keyframes ink-fall {
-  0% {
-    transform: translate(0, 0) rotate(30deg) rotateX(40deg);
-    opacity: 0;
-  }
-  8%,
-  73% {
-    opacity: 1;
-  }
-  30% {
-    transform: translate(430%, 780%) rotate(155deg) rotateX(-40deg);
-  }
-  58% {
-    transform: translate(-240%, 1710%) rotate(10deg) rotateX(165deg);
-  }
-  84%,
-  100% {
-    transform: translate(110%, 2840%) rotate(-50deg) rotateX(250deg);
-    opacity: 0;
-  }
-}
 @keyframes ink-steam {
   from {
     opacity: 0;
     transform: translate(0, 5px);
   }
   40% {
-    opacity: 1;
+    opacity: 0.95;
+    transform: translate(-2px, -2px);
   }
   to {
     opacity: 0;
-    transform: translate(3px, -8px);
+    transform: translate(6px, -17px);
   }
 }
 @keyframes ink-glint {
@@ -265,77 +296,68 @@
   }
 }
 @keyframes ink-breeze {
-  from {
-    transform: rotate(-1.2deg);
-  }
-  to {
-    transform: rotate(1.2deg);
-  }
+  0%, 100% { transform: rotate(-1deg); }
+  23% { transform: rotate(2.7deg); }
+  39% { transform: rotate(.4deg); }
+  51% { transform: rotate(1.8deg); }
+  78% { transform: rotate(-1.6deg); }
 }
-@keyframes ink-flight {
-  0% {
-    transform: translate(-42px, 16px);
-    opacity: 0;
-  }
-  13%,
-  78% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(85px, -18px);
-    opacity: 0;
-  }
+@keyframes falling-leaf {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  9% { opacity: 1; }
+  19% { transform: translate(50px, 44px) rotate(115deg); }
+  37% { transform: translate(22px, 89px) rotate(245deg); }
+  61% { transform: translate(61px, 161px) rotate(345deg); }
+  78% { transform: translate(31px, 210px) rotate(510deg); opacity: 1; }
+  90%, 100% { transform: translate(45px, 245px) rotate(655deg); opacity: 0; }
+}
+.street-leaf {
+  animation: falling-leaf 9.6s ease-in-out infinite;
+}
+.shop-halo {
+  --glow: .57;
+  animation: window-light 5.4s ease-in-out infinite alternate;
+}
+.village-sky[data-night="true"] .shop-halo {
+  --glow: 1;
+}
+@keyframes window-light {
+  0%, 25% { opacity: calc(var(--glow) * .42); }
+  76%, 100% { opacity: var(--glow); }
 }
 /* Keep scene transitions off when motion is paused. */
 .village-sky[data-paused="false"] .sky-glass {
   transition: fill 0.5s;
 }
-.village-sky[data-paused="false"] .sky-door {
-  transition: transform 0.9s cubic-bezier(0.17, 0.68, 0.25, 1);
-}
 .sky-steam {
-  animation: ink-steam 3.6s ease-in-out infinite;
+  animation: ink-steam 2.9s ease-in-out infinite;
+}
+.sky-steam + .sky-steam {
+  animation-delay: -1.45s;
 }
 .sky-crown {
   transform-origin: 0 -136px;
-  animation: ink-breeze 6s ease-in-out infinite alternate;
+  animation: ink-breeze 8s ease-in-out infinite;
+}
+[data-side="1"] .sky-crown {
+  animation-delay: -7.25s;
+  animation-direction: reverse;
 }
 .sky-glint {
   animation: ink-glint 3s ease-in-out infinite alternate;
 }
-.sky-birds path {
-  animation: ink-flight 19s linear -7s infinite;
-}
-.sky-shop[data-side="1"] .sky-birds path {
-  animation-delay: -14s;
-}
-.sky-leaf {
-  animation: ink-fall 10s ease-in-out -5s infinite;
-}
-.sky-leaf:nth-last-child(2) {
-  animation-duration: 14s;
-  animation-delay: -12s;
-}
-.sky-leaf:nth-last-child(3) {
-  animation-duration: 16s;
-  animation-delay: -2s;
-}
-.sky-leaf:nth-last-child(4) {
-  animation-duration: 13s;
-  animation-delay: -7s;
-}
-.sky-shop[data-side="1"] .sky-leaf {
-  animation-duration: 12s;
-}
 .village-sky[data-paused="true"] *,
-.village-sky[data-paused="true"] *::before {
+.village-sky[data-paused="true"] *::before,
+.village-sky[data-paused="true"] *::after {
   /* Individual steam trails use animation shorthands with higher specificity. */
   animation-play-state: paused !important;
+  /* Cancel in-flight transitions too if the OS setting changes mid-click. */
+  transition: none !important;
 }
 
 body:has(.village-sky) > nav[aria-label="빌리지 개발 환경"] {
   position: absolute;
-  left: clamp(16px, 2vw, 36px);
+  left: calc(clamp(16px, 2vw, 36px) + 52px);
   top: 18px;
   z-index: 2;
   padding: 0;
@@ -377,11 +399,11 @@ main.library-root[data-sky]::before {
   inset: calc(var(--offset) + 50px + var(--brand-height)) 0 0;
   z-index: -1;
   background: var(--grain, var(--color-village-surface));
-  border: 1px solid color-mix(in srgb, var(--color-village-blue) 27%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-village-blue) 26.67%, transparent);
   box-shadow:
     0 4px 0 -1px var(--color-village-paper),
-    0 4px color-mix(in srgb, var(--color-village-blue) 27%, transparent),
-    0 9px 22px color-mix(in srgb, var(--color-village-blue) 4%, transparent);
+    0 4px color-mix(in srgb, var(--color-village-blue) 26.67%, transparent),
+    0 9px 22px color-mix(in srgb, var(--color-village-blue) 3.53%, transparent);
 }
 main.library-root[data-sky] > [role="navigation"] {
   display: flex;
@@ -553,8 +575,8 @@ main.library-root[data-surface="web"] > [role="navigation"] a {
   position: absolute;
   inset: 83% 0 0;
   background:
-    linear-gradient(color-mix(in srgb, var(--color-village-gold) 8%, transparent), transparent),
-    repeating-linear-gradient(177deg, transparent 0 32px, color-mix(in srgb, var(--color-village-window) 12%, transparent) 33px, transparent 34px 76px);
+    linear-gradient(color-mix(in srgb, var(--color-village-gold) 8.24%, transparent), transparent),
+    repeating-linear-gradient(177deg, transparent 0 32px, color-mix(in srgb, var(--color-village-window) 12.16%, transparent) 33px, transparent 34px 76px);
   border-top: 1px solid currentColor;
   box-shadow:
     0 -5px var(--sky-paper),
@@ -588,7 +610,7 @@ main.library-root[data-surface="web"] > [role="navigation"] a {
   animation-delay: -3s;
 }
 .sky-lamp ellipse {
-  filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--color-village-gold) 63%, transparent));
+  filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--color-village-gold) 63.14%, transparent));
 }
 .sky-vapour {
   animation: mist 4s ease-in-out infinite;
@@ -617,10 +639,10 @@ main.library-root[data-surface="web"] > [role="navigation"] a {
 }
 @keyframes lamp-swing {
   from {
-    transform: rotate(-3deg);
+    transform: rotate(-5deg);
   }
   to {
-    transform: rotate(3deg);
+    transform: rotate(5deg);
   }
 }
 @keyframes mist {
@@ -682,30 +704,6 @@ main.library-root[data-surface="web"] > [role="navigation"] a {
 }
 .village-sky .sky-shop[data-side="1"] {
   --entry: 15%;
-}
-/* One held pose per gesture, with separate rhythms for each reader. */
-.reader-pose {
-  animation: reader-gesture 7s step-end -2s infinite;
-}
-[data-person="2"] .reader-pose {
-  animation-duration: 9s;
-  animation-delay: -5s;
-}
-[data-person="3"] .reader-pose {
-  animation-duration: 8s;
-  animation-delay: -1s;
-}
-[data-person="5"] .reader-pose {
-  animation-duration: 11s;
-  animation-delay: -4s;
-}
-@keyframes reader-gesture {
-  72% {
-    transform: translateY(-512px);
-  }
-  90% {
-    transform: none;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .village-sky:is([data-place], [data-bookshop])[data-paused="false"] .room-scene {

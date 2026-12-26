@@ -12,6 +12,7 @@ import { Visit, key, storeId } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
 import { ReadingDesk, useRooms } from "./sky/rooms";
+import { PublicVillage } from "./sky/public-village";
 import { VillageSky } from "./sky/village-sky";
 import { VillageStreet } from "./village-street";
 import { size, clean, validText } from "./validation";
@@ -559,6 +560,68 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       onChange={setLocale}
     />
   );
+  const bookPreview = preview && (
+      <VillageBookPreview
+        key={storeId(preview.entry)}
+        entry={preview.entry}
+        app={app}
+        edition={editions?.get(preview.entry.book.itemId)}
+        locale={locale}
+        labels={previewLabels[locale]}
+        action={libraryAction(preview, true)}
+        onLibraryAction={() => handleLibraryAction(preview.entry)}
+        onClose={closePreview}
+      />
+    );
+  if (status === "waiting" && (!surface || surface === "web")) {
+    return (
+      <main className="min-h-dvh bg-village-paper px-3 py-5 text-center text-village-blue" aria-label="Village" aria-busy="true" data-locale={locale} data-surface={surface}>
+        {surface === "web" && (
+          <>
+            <div className="flex flex-wrap items-center justify-center gap-2" role="navigation" aria-label="Daylight">
+              <DaylightLinks locale={locale} active="village" />
+            </div>
+            <h1 className="mt-[16vh] font-serif text-4xl">Book <i>Village</i></h1>
+            <p role="status" className="mt-3">{t("loading")}</p>
+          </>
+        )}
+      </main>
+    );
+  }
+  if (surface === "web" && status === "ready" && mode !== "off") {
+    return (
+      <>
+        <PublicVillage locale={locale} busy={!!fetching} languagePicker={languagePicker}
+          posts={posts} inert={!!preview}
+          invitation={
+            <footer>
+              <p>{t("invite")}</p>
+              <a href={appStoreUrl(locale)}>{t("install")} ↗</a>
+              <div><AppStoreQr locale={locale} /></div>
+            </footer>
+          }>
+          {(reviews) => (
+            <>
+              {reviews.length > 0 && (
+                <div className="public-reviews">
+                  {reviews.map(note => (
+                    <Card key={note.id} details={details} note={note.nickname ? note : { ...note, nickname: t("anonymous") }}>
+                      <small>♡ {note.likes}</small>
+                    </Card>
+                  ))}
+                </div>
+              )}
+              {more && !fetching && <button type="button" className="mx-auto block min-h-11 px-5 text-inherit underline" ref={moreButton} disabled={busy}
+                onClick={() => perform(() => list("feed", true))}>{t("more")}</button>}
+              {fetching && <p role="status">{t("loading")}</p>}
+              {notice && <p role="alert">{t(notice)}</p>}
+            </>
+          )}
+        </PublicVillage>
+        {bookPreview}
+      </>
+    );
+  }
   return (
     <>
     <main
@@ -990,36 +1053,13 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                     {t("more")}
                   </button>
                 )}
-                {!app && (
-                  <footer className={styles.invitation}>
-                    <p>{t("invite")}</p>
-                    <a className={styles.install} href={appStoreUrl(locale)}>
-                      {t("install")} ↗
-                    </a>
-                    <div className={styles.qr}>
-                      <AppStoreQr locale={locale} />
-                    </div>
-                  </footer>
-                )}
               </>
             )}
           </>
         )
       )}
     </main>
-    {preview && (
-      <VillageBookPreview
-        key={storeId(preview.entry)}
-        entry={preview.entry}
-        app={app}
-        edition={editions?.get(preview.entry.book.itemId)}
-        locale={locale}
-        labels={previewLabels[locale]}
-        action={libraryAction(preview, true)}
-        onLibraryAction={() => handleLibraryAction(preview.entry)}
-        onClose={closePreview}
-      />
-    )}
+    {bookPreview}
     </>
   );
 }

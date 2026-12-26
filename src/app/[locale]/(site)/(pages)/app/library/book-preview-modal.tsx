@@ -4,7 +4,7 @@ import { sanitizeBookText } from "@/lib/library-book-text";
 import type { LibraryBook, LibraryProvider } from "@/lib/library-shelves";
 import { BookCoverImage } from "./book-cover";
 import type { BookPreviewLabels } from "./book-preview-labels";
-import styles from "./library.module.css";
+import "./library.css";
 
 function formatPubDate(raw: string | undefined): string | null {
   if (!raw) return null;
@@ -22,6 +22,7 @@ export function BookPreviewModal({
   onClose,
   promotion,
   storeHref,
+  openStoreInNewTab,
   action,
   detailUrl = provider === "yes24" ? `/api/pokitstory-books?operation=detail&query=${summary.itemId}` : undefined,
 }: {
@@ -31,6 +32,7 @@ export function BookPreviewModal({
   onClose: () => void;
   promotion?: ReactNode;
   storeHref?: string;
+  openStoreInNewTab?: boolean;
   action?: { label: string; disabled?: boolean; onClick: (book: LibraryBook) => void } | null;
   detailUrl?: string;
 }) {
@@ -86,21 +88,37 @@ export function BookPreviewModal({
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
+    const trigger = document.activeElement;
+    const panel = panelRef.current;
     document.body.style.overflow = "hidden";
-    panelRef.current?.focus({ preventScroll: true });
+    panel?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
+      if (event.key !== "Tab" || !panel) return;
+      const controls = Array.from(panel.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], [tabindex="0"]',
+      )).filter(node => node.getClientRects().length > 0);
+      const first = controls[0], last = controls.at(-1);
+      if (!first || !last) return;
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
   }, []);
 
   return (
-    <div className={styles.overlay} role="presentation">
+    <div className="library-overlay" role="presentation">
       <button
         type="button"
         tabIndex={-1}
@@ -115,11 +133,11 @@ export function BookPreviewModal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={styles.note}
+        className="library-note"
       >
-        <div className={cn(styles.noteBody, "library-scrollbar")}>
-          <div className={styles.summary}>
-            <div className={styles.coverSlot}>
+        <div className={cn("library-note-body", "library-scrollbar")} tabIndex={0} role="region" aria-label={labels.detail}>
+          <div className="library-summary">
+            <div className="library-cover-slot">
               <BookCoverImage size="detail" immediate src={book.coverUrl} alt={book.title} />
             </div>
             <div>
@@ -131,23 +149,23 @@ export function BookPreviewModal({
             </div>
           </div>
           {promotion}
-          <div className={styles.description}>
-            <div className={styles.noteHeader}>
-              <span className={styles.marker}>{labels.detail}</span>
+          <div className="library-description">
+            <div className="library-note-header">
+              <span className="library-marker">{labels.detail}</span>
             </div>
             {detailPending ? (
-              <div role="status" className={styles.ruled}>
+              <div role="status" className="library-ruled">
                 <span className="sr-only">{labels.loading}</span>
-                <span aria-hidden="true" className={cn(styles.lines, styles.skeleton)} />
+                <span aria-hidden="true" className={cn("library-lines", "library-skeleton")} />
               </div>
-            ) : <p className={styles.ruled}>{book.description || (detailFailed ? infoError : noInfo)}</p>}
+            ) : <p className="library-ruled">{book.description || (detailFailed ? infoError : noInfo)}</p>}
           </div>
           {provider === "yes24" && (
-            <div className={styles.extra}>
+            <div className="library-extra">
               <div className="flex gap-3">
                 {(["content", "author"] as const).map(key => (
                   <button key={key} type="button" aria-expanded={section === key}
-                    className={cn(styles.strip, styles.mint)}
+                    className={cn("library-strip", "library-mint")}
                     onClick={() => { setExtra(null); setSection(section === key ? null : key); }}>
                     {key === "content" ? labels.contents : labels.author}
                     <span aria-hidden="true">{section === key ? "−" : "+"}</span>
@@ -155,33 +173,33 @@ export function BookPreviewModal({
                 ))}
               </div>
               {section && (
-                <div aria-live="polite" className={styles.ruled}>
-                  {extra ?? <><span className="sr-only">{labels.loading}</span><span aria-hidden="true" className={cn(styles.lines, styles.skeleton)} /></>}
+                <div aria-live="polite" className="library-ruled">
+                  {extra ?? <><span className="sr-only">{labels.loading}</span><span aria-hidden="true" className={cn("library-lines", "library-skeleton")} /></>}
                 </div>
               )}
             </div>
           )}
-          <p className={styles.credit}>{attribution}</p>
+          <p className="library-credit">{attribution}</p>
         </div>
 
-        <div className={cn(styles.actions, storeHref && styles.withStore)}>
-          <button type="button" onClick={onClose} className={styles.strip}>
+        <div className={cn("library-actions", storeHref && "library-with-store")}>
+          <button type="button" onClick={onClose} className="library-strip">
             {labels.close}
           </button>
           {storeHref && (
             // Village WebView handles direct taps in the top frame only.
-            <a href={storeHref} rel="noreferrer" className={cn(styles.strip, styles.mint)}>
+            <a href={storeHref} target={openStoreInNewTab ? "_blank" : undefined} rel="noreferrer" className={cn("library-strip", "library-mint")}>
               <span>{buy}&nbsp;<span aria-hidden="true">↗</span></span>
             </a>
           )}
           {action ? (
-            <button type="button" className={cn(styles.strip, styles.save)}
+            <button type="button" className={cn("library-strip", "library-save")}
               disabled={action.disabled} onClick={() => action.onClick(book)}>
-              <span className={styles.marker}>{action.label}</span>
+              <span className="library-marker">{action.label}</span>
             </button>
           ) : !storeHref && action === undefined && book.link ? (
-            <a href={book.link} target="_blank" rel="noreferrer" className={cn(styles.strip, styles.save)}>
-              <span className={styles.marker}>{buy} ↗</span>
+            <a href={book.link} target="_blank" rel="noreferrer" className={cn("library-strip", "library-save")}>
+              <span className="library-marker">{buy} ↗</span>
             </a>
           ) : null}
         </div>

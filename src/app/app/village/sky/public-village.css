@@ -1,0 +1,32 @@
+@reference "../../../globals.css";
+
+main.public-village .guest-entry {
+  @apply relative z-[2] col-start-2 row-start-3 mx-auto mt-6 flex justify-center;
+}
+main.public-village:not([data-sky]) .guest-entry {
+  @apply my-4 text-village-blue;
+}
+main.public-village .guest-entry .button-pill {
+  @apply min-h-11 rounded-full border border-current bg-[var(--sky-paper,var(--color-village-paper))] px-5 text-[var(--title-ink,var(--room-blue))] shadow-none hover:underline hover:underline-offset-4;
+}
+main.public-village .guest-entry .button-pill > span:first-child { @apply hidden; }
+main.public-village:not([data-sky]) > [role="navigation"] {
+  @apply flex flex-wrap items-center justify-center gap-2 py-2;
+}
+main.public-village .public-reviews {
+  --font-sans: "VillageUI", "VillageBooks", -apple-system, system-ui, sans-serif;
+  @apply font-sans;
+  @apply mb-6 grid w-full gap-4 text-left text-[var(--room-blue)] md:grid-cols-2 xl:grid-cols-3;
+}
+main.public-village .public-reviews article {
+  @apply min-w-0 break-words rounded-sm border border-[var(--room-edge)] bg-[var(--color-village-surface)] p-5;
+}
+main.public-village .public-reviews article p {
+  @apply mt-2 whitespace-pre-wrap text-base leading-7;
+}
+main.public-village > footer {
+  @apply mx-auto mt-10 max-w-xl text-center text-[var(--room-text)];
+}
+main.public-village > footer a { @apply inline-flex min-h-11 items-center underline underline-offset-4; }
+main.public-village > footer > div { @apply mx-auto mt-3 hidden w-fit md:block; }
+main.public-village [role="navigation"] a { @apply text-[var(--title-ink,var(--room-blue))]; }

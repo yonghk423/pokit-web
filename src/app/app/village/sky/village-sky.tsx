@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
 import type { Locale } from "@/i18n/config";
 import { Street } from "./street";
@@ -39,6 +45,7 @@ const messages = {
     night: "밤으로 전환",
     day: "낮으로 전환",
     shops: ["오늘의 문장", "오늘의 커피"],
+    doors: ["서점 문 열기", "카페 문 열기"],
     entries: [
       [
         "한 페이지를 접어 두면, 돌아갈 곳이 하나 생긴다.",
@@ -60,6 +67,7 @@ const messages = {
     night: "Switch to night",
     day: "Switch to day",
     shops: ["Today’s line", "Today’s coffee"],
+    doors: ["Open bookshop door", "Open café door"],
     entries: [
       [
         "Fold the corner of a page and you have somewhere to return to.",
@@ -81,6 +89,7 @@ const messages = {
     night: "夜に切り替え",
     day: "昼に切り替え",
     shops: ["今日の一文", "今日のコーヒー"],
+    doors: ["書店の扉を開く", "カフェの扉を開く"],
     entries: [
       [
         "ページの角を折ると、帰る場所がひとつできる。",
@@ -102,6 +111,7 @@ const messages = {
     night: "切換到夜晚",
     day: "切換到白天",
     shops: ["今日一句", "今日咖啡"],
+    doors: ["打開書店的門", "打開咖啡館的門"],
     entries: [
       [
         "摺起一角書頁，就多了一個可以回去的地方。",
@@ -141,6 +151,7 @@ type SkyProps = {
   embedded?: boolean;
   bookshop?: boolean;
   cafeHref?: string;
+  languagePicker?: ReactNode;
 };
 
 export function VillageSky({
@@ -152,6 +163,7 @@ export function VillageSky({
   bookshop = false,
   rooms,
   cafeHref,
+  languagePicker,
 }: SkyProps) {
   const t = messages[locale];
   const scene = useRef<HTMLDivElement>(null);
@@ -177,7 +189,7 @@ export function VillageSky({
     return () => query.removeEventListener("change", change);
   }, []);
   useEffect(() => {
-    if (paused || inert || embedded) return;
+    if (paused || inert || embedded || guest || room === "square") return;
     const root = scene.current!;
     let frame = 0;
     let x = 0,
@@ -200,7 +212,7 @@ export function VillageSky({
       root.style.removeProperty("--look-x");
       root.style.removeProperty("--look-y");
     };
-  }, [paused, inert, embedded]);
+  }, [paused, inert, embedded, guest, room]);
   return (
     <div
       ref={scene}
@@ -224,7 +236,7 @@ export function VillageSky({
               <Interior right cafe={room === "cafe"} />
             </div>
           ) : (
-            <Panorama paused={paused || inert} />
+            <Panorama doors={t.doors} />
           )}
         </>
       ) : (
@@ -236,23 +248,13 @@ export function VillageSky({
             {library ? t.librarySkip : t.skip}
           </a>
           {guest ? (
-            <Panorama paused={paused || inert} />
+            <Panorama doors={t.doors} />
           ) : (
             <div className="sky-table" aria-hidden="true" />
           )}
         </>
       )}
-      <div className="sky-controls [&_button>span]:hidden">
-        {embedded && (
-          <PillButton
-            aria-label={paused ? t.play : t.pause}
-            onClick={() => setPaused(!paused)}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d={paused ? "M8 4 20 12 8 20Z" : "M8 5v14M16 5v14"} />
-            </svg>
-          </PillButton>
-        )}
+      <div className="sky-controls [&>button>span]:hidden">
         <PillButton
           title={night ? t.day : t.night}
           aria-label={night ? t.day : t.night}
@@ -275,6 +277,17 @@ export function VillageSky({
             )}
           </svg>
         </PillButton>
+        {languagePicker}
+        {embedded && (
+          <PillButton
+            aria-label={paused ? t.play : t.pause}
+            onClick={() => setPaused(!paused)}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d={paused ? "M8 4 20 12 8 20Z" : "M8 5v14M16 5v14"} />
+            </svg>
+          </PillButton>
+        )}
       </div>
       {!embedded &&
         ([0, 1] as const).map((side) => {
@@ -365,13 +378,25 @@ export function VillageSky({
                         : "village-room"
                       : "sky-entry-" + side
                   }
-                  onClick={() => {
+                  onClick={async (event) => {
                     if (!rooms?.room)
                       return setTeasers((prev) =>
                         prev.map((show, i) => (i === side ? !show : show)),
                       );
-                    if (!open[side])
+                    if (!open[side]) {
+                      const button = event.currentTarget;
+                      if (button.dataset.opening) return;
+                      if (room === "square" && !paused) {
+                        button.dataset.opening = "true";
+                        const door = button.querySelector(".sky-door");
+                        const swing = door?.getAnimations?.()[0];
+                        if (swing) await swing.finished.catch(() => {});
+                        delete button.dataset.opening;
+                        if (!button.isConnected || (door && !door.isConnected))
+                          return;
+                      }
                       return rooms.go(side === 0 ? "shop" : "cafe");
+                    }
                     const target = document.getElementById("room-reviews");
                     target?.focus({ preventScroll: true });
                     target?.scrollIntoView({ block: "center" });

@@ -1,0 +1,145 @@
+@reference "../../../globals.css";
+
+/* The print is fixed to the viewport. Only the controls and the two
+   translucent sheets participate in document flow. */
+body:has(> .village-sky[data-guest]) {
+  @apply relative min-h-svh;
+}
+body > .village-sky[data-guest] {
+  @apply absolute z-auto;
+  & .sky-controls, & .sky-skip { @apply z-[4]; }
+  & .sky-shop { @apply w-[35%]; }
+  & .sky-lamp { @apply w-[min(14%,8.5vh)]; }
+}
+main.library-root.village-browser-page[data-surface="web"][data-guest][data-sky] {
+  --brand-height: clamp(98px, 16svh, 200px);
+  --guest-center: min(30vw, 520px);
+  --guest-gutter: clamp(19px, 2vw, 44px);
+  --guest-top: clamp(38px, 15svh - 40px, 175px);
+  --guest-veil: color-mix(in srgb, var(--sky-paper) 81%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--guest-center) minmax(0, 1fr);
+  grid-template-rows: 50px auto auto min-content;
+  column-gap: var(--guest-gutter);
+  @apply content-start mb-0 w-full min-h-svh max-w-none px-[var(--page-edge)] pb-5;
+  /* The empty part of the grid above the street lets clicks reach both doors. */
+  pointer-events: none;
+  & > :not(.guest-windows, .sky-title) { pointer-events: auto; }
+  & > [role="navigation"] { @apply col-span-full row-start-1; }
+  & .sky-title { @apply col-start-2 row-start-2 mt-[var(--guest-top)] mb-0 gap-1 text-[clamp(42px,4.15vw,70px)]; }
+  & .village-browser-account:has(.village-browser-providers) {
+    @apply col-start-2 row-start-3 my-0 w-[min(24vw,310px)] flex flex-col;
+  }
+  & .village-browser-providers { @apply w-full p-0 m-0 gap-2.5; }
+  & #village-sign-in { @apply text-lg; }
+  & .village-browser-provider-row { @apply gap-2; }
+  & .village-browser-provider-row button { @apply min-h-11; }
+  & .village-browser-account [role="alert"] { @apply bg-[var(--sky-paper)] text-center text-[var(--title-ink)] text-sm; }
+  & .guest-windows {
+    column-gap: calc(var(--guest-center) + 2 * var(--guest-gutter));
+    @apply col-span-full row-[2/5] self-start mt-[var(--guest-top)] mb-0 pointer-events-none;
+  }
+  & .guest-windows section, & > aside[aria-label="빌리지 운영 현황"] {
+    background: var(--guest-veil);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    box-shadow: 0 5px 20px color-mix(in srgb, var(--title-ink) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--title-ink) 27%, transparent);
+    border-radius: 4px;
+  }
+  & .guest-windows section {
+    @apply pointer-events-auto px-[clamp(12px,1.4vw,26px)] py-4 w-full max-w-[480px] justify-self-center;
+  }
+  & .guest-question { @apply min-h-36; }
+  & .guest-question p { @apply text-[clamp(1.06rem,1.44vw,1.44rem)]; }
+  & .guest-shelf .room-artwork { @apply h-[clamp(88px,14svh,150px)]; }
+  & .guest-heading { @apply border-t-0; }
+  & > aside[aria-label="빌리지 운영 현황"] {
+    @apply relative col-start-2 row-start-4 self-start top-auto left-auto mx-auto mt-5 mb-0 w-[min(26vw,310px)] py-2 px-3 text-xs text-[var(--title-ink)];
+  }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  main.library-root.village-browser-page[data-surface="web"][data-guest][data-sky] {
+    --guest-veil: var(--sky-paper);
+  }
+}
+@media (max-height: 700px) {
+  main.library-root.village-browser-page[data-surface="web"][data-guest][data-sky] {
+    --brand-height: 82px;
+    --guest-top: clamp(12px, 30svh - 155px, 65px);
+    & .village-browser-account:has(.village-browser-providers) { @apply pt-0; }
+    & > aside[aria-label="빌리지 운영 현황"] { @apply mt-2 w-[min(30vw,310px)]; }
+    & .guest-windows section { @apply py-2; }
+  }
+}
+main[data-guest] .guest-windows {
+  --guest-edge: color-mix(in srgb, currentColor 36%, transparent);
+  --font-sans: system-ui, sans-serif;
+  @apply mx-auto mb-6 grid w-full min-w-0 grid-cols-1 gap-y-6 text-[var(--title-ink,var(--room-blue))] font-sans;
+  & section { @apply m-0 min-w-0 p-0; }
+  & .guest-heading {
+    @apply flex flex-wrap items-center justify-between gap-x-2 border-y border-[var(--guest-edge)] border-t-current py-0.5;
+  }
+  & .guest-heading h2 {
+    @apply m-0 p-0 text-[clamp(1.18rem,1.55vw,1.55rem)] text-inherit font-semibold leading-snug tracking-[-.03em] [font-family:var(--room-font)];
+  }
+  & :is(a, button).button-pill {
+    @apply min-h-11 gap-1.5 p-0 rounded-none shadow-none bg-transparent text-inherit font-sans text-sm font-medium tracking-normal;
+    & > span:first-child[aria-hidden] { @apply hidden; }
+    &:focus-visible { @apply outline-2 outline-offset-2 outline-current; }
+  }
+  & .guest-heading a.button-pill {
+    @apply rounded-full border border-[var(--guest-edge)] px-3 min-h-9 text-[13px] font-medium;
+    &:hover { @apply border-current bg-brand/15; }
+  }
+  & .guest-notes a:hover strong, & .guest-notes a:hover bdi {
+    @apply underline underline-offset-4;
+  }
+  & .guest-shelf {
+    @apply grid grid-cols-3 items-start pt-4;
+  }
+  & .guest-shelf .guest-choice {
+    @apply flex w-full min-w-0 flex-col gap-0 text-center;
+  }
+  & .room-artwork {
+    @apply flex h-[clamp(108px,18vh,172px)] items-end justify-center border-b-2 pb-2.5 px-2;
+    &::after { @apply content-[""] absolute inset-x-0 -bottom-[5px] border-b; }
+  }
+  & .library-cover-picture { @apply flex h-full w-full items-end justify-center; }
+  & .library-cover { @apply h-auto max-h-full w-auto max-w-full object-contain motion-safe:transition-transform; }
+  & .guest-choice:is(:hover,:focus-visible,[aria-pressed="true"]) .library-cover { @apply motion-safe:-translate-y-1; }
+  & .guest-choice[aria-pressed="true"] strong { @apply underline decoration-2 underline-offset-4; }
+  & .guest-choice[aria-pressed="true"] .room-artwork::before {
+    @apply content-[""] absolute left-1/2 bottom-[-.35rem] h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-current;
+  }
+  & .guest-choice strong { @apply mt-3 px-1 w-full line-clamp-2 text-[15px] break-keep wrap-anywhere font-semibold; }
+  & small { @apply font-sans text-[13px] text-inherit opacity-85 font-normal leading-relaxed; }
+  & .guest-choice small { @apply w-full truncate px-1 mt-0.5; }
+  & .guest-notes { @apply min-w-0 text-[15px] text-left; }
+  & .guest-notes > :is(p,div[role="alert"]), & .room-pending { @apply py-6 text-inherit; }
+  & .guest-filter { @apply flex gap-4 items-center justify-between border-b border-[var(--guest-edge)]; }
+  & .guest-filter button { @apply shrink-0; }
+  & .guest-notes bdi { @apply truncate font-semibold; }
+  & .guest-notes .guest-review {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 w-full text-left py-3.5;
+    & + .guest-review { @apply border-t border-[var(--guest-edge)]; }
+    & strong { @apply truncate text-base; }
+    & small { @apply max-w-[9em] truncate; }
+    & span:last-child { @apply col-span-full line-clamp-2 wrap-anywhere break-keep text-base [font-family:var(--room-font)] leading-relaxed; }
+  }
+  & .guest-question {
+    @apply flex flex-col items-start justify-center min-h-44 py-5 break-keep;
+    & a { @apply max-w-full justify-start text-base; }
+    & p { @apply mb-3 text-balance [font-family:var(--room-font)] text-[clamp(1.15rem,1.65vw,1.5rem)] tracking-[-.025em] leading-relaxed; }
+  }
+}
+@media (min-width: 760px) {
+  main[data-guest] .guest-windows { @apply grid-cols-2 gap-x-[clamp(38px,6vw,116px)]; }
+}
+@media (max-width: 759px) {
+  main[data-guest] .guest-windows {
+    & .room-artwork { @apply h-[clamp(96px,34vw,146px)]; }
+    & .guest-choice strong { @apply text-sm; }
+    & .guest-question { @apply py-4 min-h-0; }
+  }
+}

@@ -1,0 +1,276 @@
+@reference "../../../globals.css";
+
+/* Keep the two illustrations beside the masthead. Everything below can use
+   the full width of the paper, including the shelf and the conversation. */
+body:has(> .village-sky:is([data-place], [data-guest])) {
+  --page-edge: clamp(24px, 3vw, 64px);
+}
+body:has(> .village-sky[data-place]) {
+  --room-brand-height: clamp(90px, 13vh, 144px);
+  --room-street-height: calc(var(--room-brand-height) + 174px);
+  @apply relative min-h-svh;
+}
+
+body > .village-sky[data-place] {
+  --gap: min(20vw, 400px);
+  @apply absolute inset-0 z-auto;
+  & :is(.sky-table, .sky-table-object, .sky-lamp) {
+    @apply hidden;
+  }
+  & .sky-controls {
+    @apply z-[4];
+  }
+  & .sky-skip {
+    @apply z-[5];
+  }
+  & .sky-shop {
+    @apply top-14 bottom-auto z-[2] w-[var(--gap)] h-[calc(var(--room-street-height)-56px)];
+  }
+  & .sky-shop .sky-print {
+    @apply top-[41%] left-1/2 right-auto -translate-x-1/2 w-[min(100%,calc(var(--room-street-height)-88px))];
+  }
+  & .sky-shop .sky-sign {
+    @apply top-auto bottom-0;
+  }
+}
+
+.village-sky[data-place] + main.library-root[data-surface="web"][data-sky][data-room] {
+  --brand-height: var(--room-brand-height);
+  --book-count: 6;
+  --room-center: min(56vw, 56rem);
+  @apply flex flex-col w-full max-w-none mb-0 px-[var(--page-edge)] pb-14;
+
+  & > :is(.village-masthead, .village-browser-masthead):not(:empty) {
+    @apply right-[calc(var(--page-edge)+115px)];
+  }
+  & > :is(.village-browser-operator-notice, .village-browser-identity),
+  & .reading-desk > nav {
+    @apply mx-auto w-[var(--room-center)];
+  }
+  & > aside[aria-label="빌리지 운영 현황"] {
+    @apply order-last top-auto relative left-0 w-full mt-10 text-[var(--room-blue)];
+  }
+  & .sky-title {
+    @apply mb-1 gap-1.5;
+  }
+  &[data-room="cafe"] .reading-desk .room-heading {
+    @apply sr-only;
+  }
+  &[data-room="cafe"] .room-content {
+    @apply pt-4;
+  }
+  & .room-welcome {
+    @apply mx-auto w-[var(--room-center)] mb-4 text-base;
+  }
+  &[data-room="square"] .room-content {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] pt-20;
+    & .room-heading {
+      @apply m-0 flex items-center text-start text-[clamp(1.25rem,1.55vw,1.55rem)] pb-2 border-b border-[var(--room-edge)];
+    }
+    & .room-rail-header {
+      @apply mt-0;
+    }
+    & .book-rail, & .room-neighbors {
+      @apply col-span-full min-w-0;
+    }
+  }
+  &[data-room="square"] .village-browser-identity ~ .reading-desk .room-content {
+    @apply pt-8;
+  }
+  & .reading-desk .cafe-audio {
+    @apply w-[var(--room-center)] mb-0;
+  }
+  & .cafe-audio[data-reviews] {
+    @apply grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-5;
+  }
+  & .cafe-audio > div + div {
+    @apply border-t-0 border-l pl-4 pt-0;
+  }
+  & .cafe-audio [role="alert"] {
+    @apply col-span-full row-start-2;
+  }
+
+  & .room-rail-header,
+  & .room-reviews {
+    @apply flex flex-wrap items-center justify-end gap-x-5 gap-y-1 border-b border-[var(--room-edge)] pt-0 pb-2 mt-8 text-start;
+  }
+  & .reading-desk :is(.room-rail-header, .room-reviews, .room-neighbors) h2 {
+    @apply m-0 mr-auto font-semibold text-[clamp(1.25rem,1.55vw,1.55rem)] leading-snug text-inherit [font-family:var(--room-font)];
+  }
+  & .reading-desk .room-find {
+    @apply bg-transparent text-inherit p-0 m-0 text-[15px] font-semibold;
+  }
+  & .room-rail-controls {
+    @apply flex gap-2;
+  }
+  & .reading-desk .room-rail-controls button {
+    @apply size-10 min-h-10 rounded-full border border-[var(--room-edge)] p-0 shadow-none text-lg enabled:hover:bg-brand/20 disabled:opacity-35;
+    & > span {
+      @apply hidden;
+    }
+  }
+  & .room-filter select {
+    @apply w-[clamp(12rem,21vw,24rem)] text-sm rounded-none bg-transparent text-inherit;
+  }
+  & .room-filter option {
+    @apply text-[var(--room-blue)] bg-[var(--room-surface)];
+  }
+  & .book-rail {
+    @apply grid grid-flow-col [grid-auto-columns:calc(100%/var(--book-count))] justify-start overflow-x-auto overscroll-x-contain snap-x snap-mandatory motion-safe:scroll-smooth gap-0 pt-5 pb-3 px-0 border-0;
+    counter-reset: shelf;
+  }
+  & .book-rail::after {
+    @apply content-none;
+  }
+  & .book-rail:has(.room-pending) {
+    @apply [grid-auto-columns:100%];
+  }
+  & .book-rail .room-cover {
+    @apply w-full min-w-0 items-start gap-0 snap-start text-start transition-none transform-none;
+    counter-increment: shelf;
+  }
+  & .book-rail .room-cover:focus-visible {
+    @apply outline-offset-[-3px];
+  }
+  & .book-rail .room-artwork {
+    --cover-inset: 0 9% 10px;
+    @apply aspect-[1/1.22] max-h-[clamp(144px,25vh,240px)] border-b-2 flex items-end justify-center;
+  }
+  & .book-rail .room-artwork::after {
+    @apply content-[""] absolute inset-x-0 -bottom-[6px] border-b;
+  }
+  & .book-rail .library-cover {
+    @apply mt-auto mb-0 motion-safe:transition-transform;
+  }
+  & .book-rail .room-cover:is(:hover, :focus-visible) .library-cover {
+    @apply motion-safe:-translate-y-1.5;
+  }
+  & .book-rail .room-cover strong {
+    @apply mt-4 pr-2 pl-10 text-[15px] leading-snug;
+  }
+  & .book-rail .room-cover strong::before {
+    content: counter(shelf, decimal-leading-zero);
+    @apply absolute left-1 [font:italic_1.25rem/1_Georgia,serif] tabular-nums;
+  }
+  & .book-rail .room-cover small {
+    @apply mt-1 pr-2 pl-10 truncate opacity-80;
+  }
+
+  & .reading-desk .room-neighbors {
+    @apply grid grid-cols-3 gap-x-6 mt-8 p-0;
+  }
+  & .room-neighbors h2 {
+    @apply col-span-full pb-3;
+  }
+  & .reading-desk .room-neighbors button {
+    @apply min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 text-start;
+  }
+  & .room-neighbors button small {
+    @apply hidden;
+  }
+
+  & .room-reading {
+    @apply grid grid-cols-[minmax(0,1fr)_minmax(220px,24%)] gap-[clamp(32px,4vw,72px)] items-center mt-8;
+  }
+  & .room-reading .room-page {
+    @apply grid-cols-[minmax(0,32%)_minmax(0,1fr)];
+  }
+  & .room-reading .room-copy {
+    @apply px-[clamp(28px,3vw,62px)];
+  }
+  & .room-reading .room-front .room-artwork {
+    @apply w-[min(80%,148px)];
+  }
+  & .room-reading .room-links {
+    @apply m-0 flex-col justify-center items-stretch gap-0 border-y border-[var(--room-edge)] text-center;
+  }
+  & .room-reading .room-links :is(button, a) {
+    @apply text-[15px] min-h-12;
+  }
+  & .room-reading .room-links > * + * {
+    @apply border-t border-[var(--room-edge)];
+  }
+  & .room-links [role="timer"] {
+    @apply pt-4 text-3xl font-medium;
+  }
+
+  & > :is(.room-posts, .village-browser-feed) {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-x-6 gap-y-5 p-0 mt-5 [background:none];
+  }
+  & > :is(.room-posts, .village-browser-feed) > article {
+    @apply min-w-0 border-0 border-t border-[var(--room-edge)] px-5 pt-4 pb-3 [background:var(--grain)] break-words;
+  }
+  & > :is(.room-posts, .village-browser-feed) > article:only-child {
+    @apply grid grid-cols-[minmax(240px,30%)_minmax(0,1fr)] gap-x-8 items-center;
+    & > :is(.village-open-book, .village-browser-edition) {
+      @apply col-start-1 row-start-1 row-span-4 mt-0;
+    }
+    & > :not(.village-open-book, .village-browser-edition) {
+      @apply col-start-2;
+    }
+  }
+  & .room-posts .village-open-book {
+    @apply rounded-sm bg-radio/5;
+  }
+  & .room-posts article > small,
+  & .room-posts .village-actions small {
+    @apply font-sans text-sm;
+  }
+  & .room-posts article > small span {
+    @apply font-sans font-semibold text-[15px] text-[var(--room-blue)];
+  }
+  & .room-posts article > p,
+  & .village-browser-post .village-browser-reason {
+    @apply my-3 text-[16px] leading-[1.75] [overflow-wrap:anywhere];
+  }
+  & .village-browser-feed > .village-browser-empty {
+    @apply col-span-full text-[var(--room-text)];
+  }
+  & > .village-browser-actions {
+    @apply flex justify-start gap-6 px-0 [background:none] border-[var(--room-edge)];
+    & button {
+      @apply text-[15px] text-[var(--room-text)] font-sans;
+    }
+  }
+  & > button {
+    @apply self-center [background:none] text-[var(--room-text)];
+  }
+}
+
+@media (max-width: 1220px) {
+  .village-sky[data-place] + main.library-root[data-surface="web"][data-sky][data-room] {
+    & .cafe-audio[data-reviews] {
+      @apply grid-cols-1;
+    }
+    & .cafe-audio > div + div {
+      @apply border-l-0 border-t pl-0 pt-1;
+    }
+    & .cafe-audio [role="alert"] {
+      @apply row-auto;
+    }
+  }
+}
+
+@media (max-height: 760px) {
+  body:has(> .village-sky[data-place]) {
+    --room-brand-height: 68px;
+  }
+
+  .village-sky[data-place] + main.library-root[data-surface="web"][data-sky][data-room] {
+    & .sky-title {
+      @apply text-[clamp(36px,4vw,48px)];
+    }
+    & .sky-title svg, & .room-welcome {
+      @apply hidden;
+    }
+    & .room-reviews, & .room-rail-header, & .room-reading {
+      @apply mt-5;
+    }
+    & .village-browser-identity ~ .reading-desk .cafe-audio[data-reviews] {
+      @apply w-full max-w-4xl grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)];
+      & > div + div {
+        @apply border-t-0 border-l pl-4 pt-0;
+      }
+    }
+  }
+}

@@ -13,6 +13,9 @@ import {
   type FormEvent,
 } from "react";
 
+import { SkyTitle, VillageSky, useVillageSky } from "@/app/app/village/sky/village-sky";
+import { cafeUrl, shelf, villageUrl } from "@/app/app/village/sky/shelf";
+import { isPokitAppContext } from "@/lib/pokit-bridge";
 import { preload } from "react-dom";
 import reviewPaper from "@/assets/daylight/library-review-paper.webp";
 import { createTranslator } from "@/i18n/create-translator";
@@ -20,12 +23,11 @@ import type { LibraryMessages } from "@/i18n/get-library-messages";
 import { BookCoverImage } from "./book-cover";
 import { bookPreviewLabels } from "./book-preview-labels";
 import { BookPreviewModal } from "./book-preview-modal";
+import { useBookRail } from "./use-book-rail";
 import { useNearViewport } from "./use-near-viewport";
 import { ChartSkeleton, ResultsSkeleton, RowSkeleton, ShelvesSkeleton, resultGrid } from "./library-skeleton";
-import { isPokitAppContext } from "@/lib/pokit-bridge";
-import { VillageSky } from "@/app/app/village/sky/village-sky";
-import { useBookRail } from "./use-book-rail";
-import styles from "./library.module.css";
+import "./library.css";
+import "./library-web.css";
 import { AppPromotion } from "@/components/app-promotion";
 import type { Locale } from "@/i18n/config";
 import { cn, monoContainer } from "@/lib/cn";
@@ -69,44 +71,10 @@ function LibraryShelfRow({
   onSearchShelf: (query: string) => void;
   autoplayOffsetMs: number;
 }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const { scrollRef, canPrev, canNext, scrollByCard } = useBookRail<HTMLDivElement>(section.books);
   const [activeId, setActiveId] = useState<number | null>(null);
-  const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(false);
-
-  const active =
-    section.books.find((book) => book.itemId === activeId) ?? null;
-  const showControls = section.books.length > 3;
-
-  const updateControls = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanPrev(el.scrollLeft > 4);
-    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    updateControls();
-    el.addEventListener("scroll", updateControls, { passive: true });
-    window.addEventListener("resize", updateControls);
-    return () => {
-      el.removeEventListener("scroll", updateControls);
-      window.removeEventListener("resize", updateControls);
-    };
-  }, [section.books, updateControls]);
-
-  const scrollByCard = useCallback((direction: "prev" | "next") => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const card = el.querySelector<HTMLElement>("[data-book-card]");
-    const step = card ? card.offsetWidth + 12 : el.clientWidth / 3;
-    el.scrollBy({
-      left: direction === "next" ? step : -step,
-      behavior: "smooth",
-    });
-  }, []);
+  const active = section.books.find((book) => book.itemId === activeId) ?? null;
+  const showControls = canPrev || canNext;
 
   useEffect(() => {
     if (!showControls || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -136,9 +104,7 @@ function LibraryShelfRow({
         track.scrollTo({ left: 0, behavior: "smooth" });
         return;
       }
-      const card = track.querySelector<HTMLElement>("[data-book-card]");
-      const step = card ? card.offsetWidth + 12 : track.clientWidth / 3;
-      track.scrollBy({ left: step, behavior: "smooth" });
+      scrollByCard("next");
     };
 
     el.addEventListener("mouseenter", pause);
@@ -161,17 +127,17 @@ function LibraryShelfRow({
       el.removeEventListener("focusin", pause);
       el.removeEventListener("focusout", resume);
     };
-  }, [showControls, section.books.length, autoplayOffsetMs]);
+  }, [showControls, section.books.length, autoplayOffsetMs, scrollByCard, scrollRef]);
 
   if (section.books.length === 0) return null;
 
   return (
     <div
       id={`shelf-${section.id}`}
-      className={cn(styles.shelf, styles.scrollTarget, "grid grid-cols-1 gap-2 nav:grid-cols-[minmax(12rem,0.65fr)_minmax(0,1.62fr)] nav:gap-8")}
+      className={cn("library-shelf", "library-scroll-target", "grid grid-cols-1 gap-2 nav:grid-cols-[minmax(12rem,0.65fr)_minmax(0,1.62fr)] nav:gap-8")}
     >
       <div className="flex min-h-0 flex-col gap-4">
-        <div data-shelf-label className={styles.shelfLabel}>
+        <div data-shelf-label className="library-shelf-label">
           <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
             <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1Zm0 0v14" />
@@ -181,12 +147,12 @@ function LibraryShelfRow({
             <button
               type="button"
               onClick={() => onSearchShelf(section.query)}
-              className={styles.link}
+              className="library-link"
             >
               {moreLabel} →
             </button>
           </div>
-          <p className={styles.shelfCaption}>
+          <p className="library-shelf-caption">
             {section.title}
           </p>
         </div>
@@ -216,7 +182,7 @@ function LibraryShelfRow({
       <div className="min-w-0 nav:col-start-2 nav:row-span-2 nav:row-start-1">
         <div
           ref={scrollRef}
-          className="scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden scroll-smooth px-1 py-2"
+          className="library-shelf-track scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden motion-safe:scroll-smooth px-1 py-2"
           aria-label={section.name}
         >
           {section.books.map((book) => {
@@ -237,13 +203,13 @@ function LibraryShelfRow({
                   activeId !== null && !isActive && "nav:opacity-65",
                 )}
               >
-                <span className={styles.coverSlot}>
+                <span className="library-cover-slot">
                   <BookCoverImage size="shelf" src={book.coverUrl} alt={book.title} />
                 </span>
-                <span className={styles.bookTitle}>
+                <span className="library-book-title">
                   {book.title}
                 </span>
-                <span className={styles.author}>
+                <span className="library-author">
                   {book.author}
                 </span>
               </button>
@@ -255,7 +221,7 @@ function LibraryShelfRow({
         <div className="flex items-center justify-end gap-2 nav:col-start-1 nav:row-start-2 nav:justify-start">
           <button
             type="button"
-            className={styles.arrow}
+            className="library-arrow"
             aria-label={prevLabel}
             disabled={!canPrev}
             onClick={() => scrollByCard("prev")}
@@ -264,7 +230,7 @@ function LibraryShelfRow({
           </button>
           <button
             type="button"
-            className={styles.arrow}
+            className="library-arrow"
             aria-label={nextLabel}
             disabled={!canNext}
             onClick={() => scrollByCard("next")}
@@ -289,8 +255,9 @@ type LibraryStreams = {
   groups: Promise<LibraryCategoryGroup[]>;
 };
 
-const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, chart, rail = false }: {
+const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, chart, rail = false, compact = false }: {
   rail?: boolean;
+  compact?: boolean;
   chart?: LibraryStreams["chart"];
   category?: { id: string; label: string };
   locale: Locale;
@@ -360,9 +327,9 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
     return () => controller.abort();
   }, [feed, attempt, locale, categoryId, defaultFeed, initialChart, nearViewport]);
   const heading = category ? t("{{label}} 주목할 신간", { label: category.label }) : t("YES24 국내도서 순위");
-  return <section ref={sectionRef} id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : !rail && styles.chartSheet, styles.scrollTarget)}>
-    <div className={category ? undefined : styles.chartHeader}>
-      <h2 className={category ? "text-lg" : styles.marker}>{heading}</h2>
+  return <section ref={sectionRef} id={category ? "category-new-books" : "library-charts"} className={cn(category ? "my-5" : !compact && "library-chart-sheet", "library-scroll-target")}>
+    <div className={category ? undefined : "library-chart-header"}>
+      <h2 className={category ? "text-lg" : "library-marker"}>{heading}</h2>
       {!category && (locale === "ko" ? (
         <details
           ref={chartMenu}
@@ -375,13 +342,13 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
             chartTrigger.current?.focus();
           }}
         >
-          <summary ref={chartTrigger} aria-label={`${heading}: ${labels[feed]}`} className={styles.sort}>
+          <summary ref={chartTrigger} aria-label={`${heading}: ${labels[feed]}`} className="library-sort">
             {labels[feed]}
             <svg aria-hidden="true" width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M1 1q3 4 6 6l6-6" />
             </svg>
           </summary>
-          <div className={cn(styles.menu, "library-scrollbar")}>
+          <div className={cn("library-menu", "library-scrollbar")}>
             {Object.entries(labels).map(([key, label]) => (
               <button key={key} type="button" aria-pressed={feed === key} className="min-h-11 px-3 text-left hover:bg-ink/5 aria-pressed:bg-[#a8c99d]/55" onClick={() => {
                 setFeed(key);
@@ -393,7 +360,7 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
             ))}
           </div>
         </details>
-      ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className={styles.sort}>
+      ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className="library-sort">
         {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>)}
       {rail && books && books.length > 1 && (canPrev || canNext) && (
@@ -422,7 +389,7 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
       : books === null ? (
         <div role="status">
           <span className="sr-only">{t("책을 불러오고 있어요…")}</span>
-          {category ? <RowSkeleton /> : <ChartSkeleton />}
+          {category ? <RowSkeleton /> : <ChartSkeleton rail={rail} />}
         </div>
       )
       : books.length === 0 ? <p>{t("집계된 도서가 없습니다.")}</p>
@@ -451,24 +418,24 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
           ))}
         </ol>
       ) : !category ? (
-        <div className={styles.chart}>
-          <button type="button" onClick={() => onSelect(books[0])} className={styles.lead}>
-            <span className={styles.leadCover}>
-              <strong className={styles.rank}>{books[0].rank || 1}</strong>
+        <div className="library-chart">
+          <button type="button" onClick={() => onSelect(books[0])} className="library-lead">
+            <span className="library-lead-cover">
+              <strong className="library-rank">{books[0].rank || 1}</strong>
               <BookCoverImage key={books[0].coverUrl} size="lead" immediate src={books[0].coverUrl} alt={books[0].title} />
             </span>
-            <span className={styles.bookTitle}>{sanitizeBookText(books[0].title)}</span>
-            <span className={styles.author}>{books[0].author}</span>
+            <span className="library-book-title">{sanitizeBookText(books[0].title)}</span>
+            <span className="library-author">{books[0].author}</span>
           </button>
-          <ol key={feed} start={2} className={cn(styles.ranking, "library-scrollbar")}>
+          <ol key={feed} start={2} className={cn("library-ranking", "library-scrollbar")}>
             {books.slice(1).map((book, index) => (
               <li key={book.itemId}>
                 <button type="button" onClick={() => onSelect(book)}>
-                  <span className={styles.thumbnail}><BookCoverImage size="thumbnail" immediate={index < 3} src={book.coverUrl} alt="" /></span>
+                  <span className="library-thumbnail"><BookCoverImage size="thumbnail" immediate={index < 3} src={book.coverUrl} alt="" /></span>
                   <span className="min-w-0">
-                    <strong className={styles.rank}>{book.rank || index + 2}</strong>
-                    <span className={styles.bookTitle}>{sanitizeBookText(book.title)}</span>
-                    <span className={styles.author}>{book.author}</span>
+                    <strong className="library-rank">{book.rank || index + 2}</strong>
+                    <span className="library-book-title">{sanitizeBookText(book.title)}</span>
+                    <span className="library-author">{book.author}</span>
                   </span>
                 </button>
               </li>
@@ -480,12 +447,12 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
           {books.map((book, index) => (
             <li key={book.itemId} className="w-28 shrink-0 snap-start">
               <button type="button" onClick={() => onSelect(book)} className="relative w-full text-left">
-                <span className={styles.coverSlot}>
+                <span className="library-cover-slot">
                   <BookCoverImage size="shelf" src={book.coverUrl} alt={book.title} />
-                  <strong className={styles.rank}>{book.rank || index + 1}</strong>
+                  <strong className="library-rank">{book.rank || index + 1}</strong>
                 </span>
-                <span className={styles.bookTitle}>{sanitizeBookText(book.title)}</span>
-                <span className={styles.author}>{book.author}</span>
+                <span className="library-book-title">{sanitizeBookText(book.title)}</span>
+                <span className="library-author">{book.author}</span>
               </button>
             </li>
           ))}
@@ -506,7 +473,7 @@ const CuratedShelves = memo(function CuratedShelves({ locale, data, onSelect, ru
       aria-labelledby="library-shelves-heading"
     >
       <div className={monoContainer}>
-        <h2 id="library-shelves-heading" className={styles.shelvesHeading}>
+        <h2 id="library-shelves-heading" className="library-shelves-heading">
           {locale === "ko" ? "주제별 책장" : <>{t("하루의 결에 맞는")} {t("책장을")} {t("열어 봅니다.")}</>}
         </h2>
 
@@ -555,7 +522,7 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
     <div className={monoContainer}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="library-categories-heading" className={styles.heading}>
+          <h2 id="library-categories-heading" className="library-heading">
             {t("YES24 국내도서")} {t("분야별로")} {t("둘러보기.")}
           </h2>
           <p className="mt-2 text-muted">
@@ -572,13 +539,13 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
           }
           target="_blank"
           rel="noreferrer"
-          className={cn(styles.strip, styles.mint)}
+          className={cn("library-strip", "library-mint")}
         >
           {t("국내도서 전체 ↗")}
         </a>
       </div>
 
-      <div className={styles.directory}>
+      <div className="library-directory">
         <div className="flex flex-wrap items-center gap-1.5">
           {visibleGroups.map((group) => {
             const isSelected = activeGroup?.id === group.id;
@@ -588,7 +555,7 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
                 type="button"
                 onClick={() => { setSubCategory(null); setSelectedGroupId(group.id); }}
                 aria-pressed={isSelected}
-                className={styles.tab}
+                className="library-tab"
               >
                 {group.label}
               </button>
@@ -599,7 +566,7 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
             <button
               type="button"
               onClick={() => setShowAllGroups((prev) => !prev)}
-              className={styles.link}
+              className="library-link"
             >
               {showAllGroups
                 ? t("주요 분야만 보기")
@@ -609,7 +576,7 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
         </div>
 
         {activeGroup ? (
-          <div className={styles.categoryPage}>
+          <div className="library-category-page">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg">
                 {activeGroup.label}
@@ -618,7 +585,7 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
                 <button
                   type="button"
                   onClick={() => runSearch(activeGroup.query!, 1, activeGroup.genreId)}
-                  className={styles.link}
+                  className="library-link"
                 >
                   {t("{{label}} 전체 보기", { label: activeGroup.label })} →
                 </button>
@@ -627,7 +594,7 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
                   href={yes24CategoryHref(activeGroup.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className={styles.link}
+                  className="library-link"
                 >
                   {t("{{label}} 전체 보기", { label: activeGroup.label })} ↗
                 </a>
@@ -643,7 +610,7 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
                       <button
                         type="button"
                         onClick={() => runSearch(sub.query!, 1, sub.genreId)}
-                        className={styles.subject}
+                        className="library-subject"
                       >
                         <span>{sub.label}</span>
                         <span
@@ -655,7 +622,7 @@ const Categories = memo(function Categories({ locale, data, onSelect, runSearch 
                       </button>
                     ) : (
                       <button type="button" onClick={() => { setSubCategory(sub); requestAnimationFrame(() => document.getElementById("category-new-books")?.scrollIntoView({ block: "start" })); }} aria-pressed={subCategory?.id === sub.id}
-                        className={styles.subject}>{sub.label}</button>
+                        className="library-subject">{sub.label}</button>
                     )}
                   </li>
                 ))}
@@ -672,7 +639,7 @@ function WhenCategoriesExist({ data, children }: { data: LibraryStreams["groups"
   return use(data).length ? children : null;
 }
 
-type LibraryProps = LibraryStreams & { hero: React.ReactNode; locale: Locale; topics: LibraryTopic[] };
+type LibraryProps = LibraryStreams & { cafeEnabled: boolean; children: React.ReactNode; hero: React.ReactNode; locale: Locale; topics: LibraryTopic[] };
 
 export function LibraryExperience({ messages, ...props }: LibraryProps & { messages: LibraryMessages }) {
   // The first promotion and chart share this CSS background. Discover it before layout.
@@ -685,16 +652,26 @@ export function LibraryExperience({ messages, ...props }: LibraryProps & { messa
 }
 
 function LibraryContent({
-  locale, topics, chart, shelves, groups, hero,
+  locale, topics, chart, shelves, groups, hero, children, cafeEnabled,
 }: LibraryProps) {
   const messages = useLibraryMessages();
   const t = createTranslator<LibraryMessages>(messages);
-  const [embedded, setEmbedded] = useState(false);
+  const sky = useVillageSky(!isPokitAppContext());
+  const [embedded, setEmbedded] = useState<boolean>();
   const [picker, setPicker] = useState(false);
+  const [village, setVillage] = useState<"monitor" | "member">();
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
     setEmbedded(isPokitAppContext());
-    setPicker(new URLSearchParams(window.location.search).get("picker") === "1" && !!window.ReactNativeWebView?.postMessage);
+    setPicker(params.get("picker") === "1" && !!window.ReactNativeWebView?.postMessage);
+    const origin = params.get("village");
+    if (!isPokitAppContext() && (origin === "monitor" || origin === "member")) setVillage(origin);
   }, []);
+  const shop = cafeEnabled && !picker && !!village;
+  const monitor = village === "monitor";
+  // Narrow browser windows share the WebView layout, but keep web navigation.
+  const compact = !sky;
+  const canVisitCafe = cafeEnabled && embedded === false && !picker;
   const searchSectionRef = useRef<HTMLElement>(null);
   const categoriesSectionRef = useRef<HTMLElement>(null);
 
@@ -802,29 +779,37 @@ function LibraryContent({
     setHasMore(false);
   }
 
-  return (
-    <main className={styles.main} data-webview={embedded ? "library" : undefined}>
-      {embedded ? (
+  const content = (
+    <div className="library-main" id="library-main" tabIndex={-1}>
+      {shop && <div className="library-village-return">
+        <a href={villageUrl(monitor)}>← {shelf[locale].home}</a>
+        <span>{shelf[locale].guide}</span>
+      </div>}
+      {compact ? (
         <>
-          <h1 className="sr-only">Daylight Library</h1>
-          <VillageSky embedded library locale={locale} inert={!!selected} />
+          <div className="sr-only">{hero}</div>
+          {embedded === undefined ? (
+            <div aria-hidden="true" className="h-[clamp(198px,58vw,370px)]" />
+          ) : (
+            <VillageSky embedded library locale={locale} inert={!!selected} />
+          )}
+          {canVisitCafe && (
+            <a className="mx-auto flex min-h-11 w-fit items-center font-sans text-sm text-village-blue underline underline-offset-4"
+              href={cafeUrl(locale, monitor)}>{shelf[locale].enter[1]} →</a>
+          )}
         </>
       ) : hero}
 
-      <div className={monoContainer} data-hide-in-pokit-app>
-        <AppPromotion locale={locale} placement="library-top" />
-      </div>
-
       {/* Search */}
       <section
-        data-webview-finder={embedded || undefined}
+        data-webview-finder={compact || undefined}
         ref={searchSectionRef}
-        className={styles.scrollTarget}
+        className="library-scroll-target library-finder"
         aria-label={t("제목·저자 검색")}
       >
         <div className={monoContainer}>
-          <div className={embedded ? undefined : styles.searchSlip}>
-            <form onSubmit={submitSearch} className={styles.search}>
+          <div className={compact ? undefined : "library-search-slip"}>
+            <form onSubmit={submitSearch} className="library-search">
               <label className="sr-only" htmlFor="library-search">
                 {t("제목·저자 검색")}
               </label>
@@ -845,7 +830,7 @@ function LibraryContent({
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className={styles.clear}
+                  className="library-clear"
                   aria-label={t("책장으로")}
                 >
                   ×
@@ -854,14 +839,14 @@ function LibraryContent({
               <button
                 type="submit"
                 disabled={!query.trim() || loading}
-                className={styles.searchSubmit}
+                className="library-search-submit"
               >
-                <span className={styles.marker}>{t("검색")}</span>
+                <span className="library-marker">{t("검색")}</span>
               </button>
             </form>
 
-            <div className={styles.topics}>
-              <div className={cn(styles.tabs, "scrollbar-hide")} role="group" aria-label={t("주제")}>
+            <div className="library-topics">
+              <div className={cn("library-tabs", "scrollbar-hide")} role="group" aria-label={t("주제")}>
                 {topics.map((shelf) => {
                   const active = listing.query === shelf.query;
                   return (
@@ -870,7 +855,7 @@ function LibraryContent({
                       type="button"
                       onClick={() => runSearch(shelf.query, 1)}
                       aria-pressed={active}
-                      className={styles.topic}
+                      className="library-topic"
                     >
                       {shelf.name}
                     </button>
@@ -888,7 +873,7 @@ function LibraryContent({
                         block: "start",
                       })
                     }
-                    className={styles.link}
+                    className="library-link"
                   >
                     {t("분야별 탐색")} ↓
                   </button>
@@ -899,8 +884,8 @@ function LibraryContent({
 
           {/* ── Active Search Results (20 books / page) ── */}
           {listing.query ? (
-            <div ref={resultsRef} style={loading && pendingHeight ? { height: pendingHeight, overflow: "clip" } : undefined} className="mt-8">
-              <div className={styles.resultsHeader}>
+            <div ref={resultsRef} className={loading && pendingHeight ? "mt-8 h-(--pending-height) overflow-clip" : "mt-8"} style={loading && pendingHeight ? { "--pending-height": pendingHeight + "px" } as React.CSSProperties : undefined}>
+              <div className="library-results-header">
                 <div>
                   <p className="m-0 text-green">
                     {t("국내도서 검색 결과")}
@@ -908,14 +893,14 @@ function LibraryContent({
                       ? ` · ${t("{{page}}페이지 · {{count}}권", { page: shownPage, count: books.length })}`
                       : null}
                   </p>
-                  <h2 className={styles.heading}>
+                  <h2 className="library-heading">
                     {listing.query}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className={styles.link}
+                  className="library-link"
                 >
                   ← {t("책장으로")}
                 </button>
@@ -929,12 +914,12 @@ function LibraryContent({
               ) : failed && !books.length ? (
                 <p
                   role="alert"
-                  className={styles.notice}
+                  className="library-notice"
                 >
                   {t("책 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}
                 </p>
               ) : books.length === 0 ? (
-                <p className={styles.notice}>
+                <p className="library-notice">
                   {t("검색 결과가 없어요. 다른 제목이나 저자로 찾아보세요.")}
                 </p>
               ) : (
@@ -946,13 +931,13 @@ function LibraryContent({
                         onClick={() => setSelected(book)}
                         className="flex w-full flex-col text-left"
                       >
-                        <span className={styles.coverSlot}>
+                        <span className="library-cover-slot">
                           <BookCoverImage size="result" src={book.coverUrl} alt={book.title} />
                         </span>
-                        <span className={cn(styles.bookTitle, styles.resultTitle)}>
+                        <span className={cn("library-book-title", "library-result-title")}>
                           {book.title}
                         </span>
-                        <span className={styles.author}>
+                        <span className="library-author">
                           {[book.author, book.publisher]
                             .filter(Boolean)
                             .join(" · ")}
@@ -968,7 +953,7 @@ function LibraryContent({
                 <div aria-busy={loading} className="relative mt-7 flex items-center justify-center gap-1 font-sans text-sm text-ink">
                   <button
                     type="button"
-                    className={styles.arrow}
+                    className="library-arrow"
                     aria-label={t("이전")}
                     disabled={loading || shownPage === 1}
                     onClick={() => runSearch(listing.query, shownPage - 1, listing.genreId)}
@@ -978,12 +963,12 @@ function LibraryContent({
                   {loading && <span role="status" className="absolute bottom-full mb-1 bg-paper px-2 text-sm">{t("책을 불러오고 있어요…")}</span>}
                   {Array.from({ length: Math.min(5, totalPages - firstPage + 1) }, (_, i) => firstPage + i).map(n => (
                     <button key={n} type="button" disabled={loading || n === shownPage} aria-current={n === shownPage ? "page" : undefined}
-                      className={styles.pageNumber}
+                      className="library-page-number"
                       onClick={() => runSearch(listing.query, n, listing.genreId)}>{n}</button>
                   ))}
                   <button
                     type="button"
-                    className={styles.arrow}
+                    className="library-arrow"
                     aria-label={t("다음")}
                     disabled={loading || !hasMore}
                     onClick={() => runSearch(listing.query, shownPage + 1, listing.genreId)}
@@ -997,18 +982,20 @@ function LibraryContent({
         </div>
       </section>
 
-      <Suspense fallback={<ChartSkeleton sheet />}>
-        <LibraryCharts rail={embedded} chart={chart} key={locale} locale={locale} onSelect={setSelected} />
+      <Suspense fallback={<ChartSkeleton sheet={!compact} rail />}>
+        <LibraryCharts compact={compact} rail chart={chart} key={locale} locale={locale} onSelect={setSelected} />
       </Suspense>
       <Suspense fallback={<ShelvesSkeleton count={topics.length} />}>
         <CuratedShelves data={shelves} locale={locale} onSelect={setSelected} runSearch={runSearch} />
       </Suspense>
-      <section ref={categoriesSectionRef} id="library-categories"
-        className={cn(styles.scrollTarget, "mt-16 max-nav:mt-12")} aria-labelledby="library-categories-heading">
-        <Suspense fallback={<RowSkeleton />}>
-          <Categories data={groups} locale={locale} onSelect={setSelected} runSearch={runSearch} />
-        </Suspense>
-      </section>
+      <Suspense fallback={<RowSkeleton />}>
+        <WhenCategoriesExist data={groups}>
+          <section ref={categoriesSectionRef} id="library-categories"
+            className={cn("library-scroll-target", "mt-16 max-nav:mt-12")} aria-labelledby="library-categories-heading">
+            <Categories data={groups} locale={locale} onSelect={setSelected} runSearch={runSearch} />
+          </section>
+        </WhenCategoriesExist>
+      </Suspense>
 
       <div className={cn(monoContainer, "mt-10")}>
         <p className="m-0 leading-relaxed text-muted">
@@ -1016,6 +1003,11 @@ function LibraryContent({
         </p>
       </div>
 
+      {compact && !embedded && !shop && (
+        <div className={monoContainer} data-hide-in-pokit-app>
+          <AppPromotion locale={locale} placement="library-top" />
+        </div>
+      )}
       <MemoizedLibraryGuide locale={locale} previewOpen={!!selected} />
 
       {selected ? (
@@ -1024,7 +1016,9 @@ function LibraryContent({
           provider={provider}
           book={selected}
           labels={bookPreviewLabels(messages)}
-          promotion={!picker && <AppPromotion locale={locale} placement="book" />}
+          promotion={!picker && !shop && <AppPromotion locale={locale} placement="book" />}
+          storeHref={canVisitCafe ? selected.link : undefined}
+          openStoreInNewTab={!shop}
           action={picker ? {
             label: t("이 책 선택"),
             onClick: (book) => window.ReactNativeWebView?.postMessage(JSON.stringify({
@@ -1032,10 +1026,25 @@ function LibraryContent({
               book: { itemId: book.itemId, title: book.title, author: book.author,
                 coverUrl: book.coverUrl, link: book.link, totalPages: book.totalPages },
             })),
+          } : canVisitCafe ? {
+            label: shelf[locale].bring,
+            onClick: book => window.location.assign(cafeUrl(locale, monitor, book.itemId)),
           } : undefined}
           onClose={() => setSelected(null)}
         />
       ) : null}
-    </main>
+    </div>
+  );
+
+  return (
+    <>
+      {sky && <VillageSky locale={locale} library bookshop={shop} inert={!!selected}
+        cafeHref={canVisitCafe ? cafeUrl(locale, monitor) : undefined} />}
+      <main data-webview={compact ? "library" : undefined} className="library-root library-page" data-locale={locale} data-sky={sky || undefined} data-bookshop={shop || undefined}>
+        {sky && <SkyTitle library />}
+        {content}
+        {children}
+      </main>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 export const cafeCopy = {
   ko: {
-    welcome: "같은 책을 읽고, 서로의 감상을 들어보세요.",
+    welcome: "같은 책을 읽고 서로의 생각을 나눠 보세요.",
     music: "배경음악",
     off: "끔",
     piano: "피아노",
@@ -12,14 +12,14 @@ export const cafeCopy = {
     musicError: "음악을 재생하지 못했어요. 재생 버튼을 다시 눌러 주세요.",
     pick: "들을 리뷰 선택",
     listen: "리뷰 듣기",
-    stop: "읽기 중지",
-    voiceError: "이 기기에서 리뷰를 읽어 줄 수 없어요. 아래에서 글을 읽어 주세요.",
+    stop: "듣기 중지",
+    voiceError: "이 기기에서는 리뷰 듣기를 지원하지 않아요. 아래에서 리뷰를 읽어 보세요.",
     join: "같이 읽기",
     all: "모든 리뷰",
     invite: "같이 읽기 링크 복사",
     start: "15분 같이 읽기",
     leave: "내 타이머 끄기",
-    finished: "같이 읽기가 끝났어요. 감상을 나눠 보세요.",
+    finished: "15분이 지났어요. 함께 읽은 부분에 대해 이야기해 보세요.",
     copied: "링크를 복사했어요",
   },
   en: {

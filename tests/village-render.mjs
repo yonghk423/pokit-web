@@ -107,8 +107,16 @@ async function website() {
   await responsive(p, "body > header", "site-header");
   await nav.nth(1).click();
   await p.waitForURL(base + "/app/village");
-  await p.locator("main footer").waitFor();
-  assert.equal(await p.locator("h1").innerText(), "좋아하는 책을 마을 이웃과 나눠요");
+  await p.locator("main[data-guest] .guest-windows").waitFor();
+  await p.getByRole("link", { name: "서점 둘러보기" }).waitFor();
+  await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).waitFor();
+  assert.equal(await p.locator("main form, main footer").count(), 0);
+  const theme = p.locator(".sky-controls button").first();
+  for (const label of ["밤으로 전환", "낮으로 전환"]) {
+    assert.equal(await theme.getAttribute("aria-label"), label);
+    assert((await theme.boundingBox()).x < 100);
+    await theme.click();
+  }
   assert.equal(
     await p.locator('main [aria-current="page"]').innerText(),
     "Village",
@@ -117,7 +125,13 @@ async function website() {
   await p.getByRole("link", { name: "Daylight Library" }).click();
   await p.waitForURL(base + "/ko/app/library");
   await p.locator("body > header").waitFor();
+  await p.locator(".library-page[data-sky] .library-chart-rail").waitFor();
   await responsive(p, "body > header", "library-header");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.locator(".library-page .webview-scene").waitFor();
+  await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).waitFor();
+  assert.equal(await p.locator(".library-search-slip").count(), 0);
+  await p.setViewportSize({ width: 1440, height: 844 });
   await nav.nth(1).click();
   await p.waitForURL(base + "/app/village");
   await p.getByRole("link", { name: "Daylight", exact: true }).click();
@@ -191,13 +205,13 @@ async function feed(native) {
       },
     });
   });
-  const resp = await p.goto(base + "/app/village", {
+  const resp = await p.goto(base + "/app/village" + (native ? "" : "?room=cafe"), {
     waitUntil: "domcontentloaded",
   });
   assert.match(await resp.text(), /aria-busy="true"/);
   const main = p.locator("main");
   await main.locator("h1").waitFor();
-  assert.equal(await main.locator("h1").innerText(), "좋아하는 책을 마을 이웃과 나눠요");
+  assert.equal(await main.locator("h1").innerText(), native ? "좋아하는 책을 마을 이웃과 나눠요" : "Book Village");
   assert.equal(await main.getAttribute("aria-busy"), "true");
   assert.equal(await main.locator("button,article").count(), 0);
   assert.equal(await main.locator(".header-app-cta").count(), native ? 0 : 3);
@@ -231,7 +245,7 @@ async function feed(native) {
       fits: true,
     });
   }
-  const y = (await main.locator("header").boundingBox()).y;
+  const y = native ? (await main.locator("header").boundingBox()).y : 0;
   await snap(p, native ? "app-loading" : "web-loading");
   release();
   await main.locator("article").waitFor();
@@ -260,12 +274,16 @@ async function feed(native) {
     assert.deepEqual(surfaces, [["rgb(245, 242, 230)", "none"], ["rgba(0, 0, 0, 0)", "none"]]);
     await main.locator(".webview-scene .street-world").waitFor();
     assert.match(await main.locator("header h1").evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
-    assert.deepEqual(await main.locator(".reading-desk nav button").allTextContents(), ["마을", "서점", "독서 카페"]);
+    assert.deepEqual(await main.locator(".reading-desk nav button").allTextContents(), ["마을", "서점", "독서 커뮤니티"]);
   }
   assert.equal(await main.getAttribute("aria-busy"), "false");
-  const loadedY = (await main.locator("header").boundingBox()).y;
-  if (native) assert(loadedY > y);
-  else assert.equal(loadedY, y);
+  if (native) assert((await main.locator("header").boundingBox()).y > y);
+  else {
+    await main.locator(".webview-scene .webview-interior").waitFor();
+    assert.equal(await main.getAttribute("data-surface"), "web");
+    assert.equal(await main.getAttribute("data-room"), "cafe");
+    assert.equal(await main.locator(".public-reviews article").count(), 1);
+  }
   assert.deepEqual(calls, [native ? "POST session" : "GET posts"]);
   assert.equal(await main.locator("header button").count(), native ? 1 : 0);
   held = new Promise((r) => {

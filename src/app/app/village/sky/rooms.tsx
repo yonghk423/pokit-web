@@ -14,6 +14,7 @@ import { type CafeStart, cafeUrl, shelf, shopUrl } from "./shelf";
 import { CafeAudio } from "./cafe-audio";
 import { cafeCopy } from "./cafe-copy";
 import "./rooms.css";
+import "./rooms-web.css";
 import "./cafe.css";
 
 const edition = (entry: Entry) => entry.source + ":" + entry.book.itemId;

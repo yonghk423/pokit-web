@@ -121,6 +121,12 @@ try {
     const scene = page.locator(".webview-scene");
     await scene.locator(".street-world").waitFor();
     const room = (name) => page.getByRole("button", { name, exact: true });
+    const theme = scene.locator(".sky-controls button").first();
+    for (const label of ["밤으로 전환", "낮으로 전환"]) {
+      assert.equal(await theme.getAttribute("aria-label"), label);
+      assert((await theme.boundingBox()).x < (await room("움직임 멈추기").boundingBox()).x);
+      await theme.click();
+    }
     await room("움직임 멈추기").click();
     assert.equal(await scene.getAttribute("data-paused"), "true");
     await room("서점").click();

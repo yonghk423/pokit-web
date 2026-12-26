@@ -52,7 +52,7 @@ function Bookcase({ id }: { id: string }) {
         ))}
       </g>
       <path d="M0 457H394L465 486H84Z" fill={`url(#${id}-dots)`} opacity=".62" stroke="none" />
-      <Reader person={5} x={161} floor={472} height={274} />
+      <Reader person="browsing" x={161} floor={472} height={274} />
       <path fill={paper} d="M311 212h86v29h-86Zm-4 -4h94v4h-94Z" />
       <text
         x="354"
@@ -107,7 +107,7 @@ function BookCounter({ id }: { id: string }) {
           d="M391 294Q384 243 356 217Q340 218 338 202Q348 199 356 217M388 280Q374 233 401 198Q400 179 415 174Q422 189 401 198M390 280Q397 236 422 226Q430 212 447 216Q442 234 422 226M381 243Q374 223 380 202Q398 220 381 243M404 242Q408 215 421 205Q423 222 404 242"
         />
       </g>
-      <Reader person={3} x={114} floor={475} height={259} />
+      <Reader person="standing-reader" x={114} floor={475} height={259} />
     </>
   );
 }

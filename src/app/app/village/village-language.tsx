@@ -50,7 +50,7 @@ export function VillageLanguage({
 
   // Keep the current document and its in-progress recommendation in the WebView.
   return (
-    <div className={styles.language}>
+    <div className={styles.language + " village-language"}>
       <svg
         aria-hidden="true"
         width="16"

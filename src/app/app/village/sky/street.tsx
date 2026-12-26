@@ -11,6 +11,10 @@ const count = (n: number) => Array.from({ length: n }, (_, i) => i);
 export function Plates({ id }: { id: string }) {
   return (
     <defs>
+      <radialGradient id={id + "-glow"}>
+        <stop stopColor={honey} />
+        <stop offset="1" stopColor={honey} stopOpacity="0" />
+      </radialGradient>
       <pattern id={id + "-dots"} width="4" height="4" patternUnits="userSpaceOnUse" stroke="none" fill={ink}>
         <circle r=".73" cx="1" cy="1" />
         <circle r=".73" cx="3" cy="3" />
@@ -162,9 +166,20 @@ function Pavement({ id }: { id: string }) {
   );
 }
 
-export function Pendant({ x, y }: { x: number; y: number }) {
+export function Pendant({ x, y, plate }: { x: number; y: number; plate?: string }) {
   return (
     <g transform={"translate(" + x + " " + y + ")"}>
+      {plate && (
+        <ellipse
+          className="shop-halo"
+          fill={`url(#${plate}-glow)`}
+          stroke="none"
+          cy="42"
+          rx="36"
+          ry="42"
+          style={{ animationDelay: `-${x % 7}s` }}
+        />
+      )}
       <path d="M0 0V24" />
       <circle cx="0" cy="30" r="6" fill={honey} />
       <path d="M-11 29Q-6 18 0 19Q7 18 11 29Z" fill={ink} />
@@ -210,8 +225,8 @@ function Bookshop({ panorama }: { panorama: boolean }) {
       <Books x={15} y={389} cols={7} rows={2} />
       <Books x={123} y={364} cols={18} rows={3} />
       <Books x={333} y={345} cols={7} rows={4} />
-      <Pendant x={145} y={304} />
-      <Pendant x={225} y={304} />
+      <Pendant x={145} y={304} plate="books" />
+      <Pendant x={225} y={304} plate="books" />
       <g strokeWidth="3.4">
         <path d="M2 304H379V413H2M1 322H242M320 322H378M35 304v108M112 304v107M177 304v106M239 304v132M325 304v131M245 299V443M319 299V443" />
         <path d="M0 415H241V440H0ZM325 415H379V440H325Z" fill={paper} />
@@ -290,9 +305,9 @@ function Cafe({ panorama }: { panorama: boolean }) {
           />
         ))}
       </g>
-      <Pendant x={266} y={306} />
-      <Pendant x={334} y={306} />
-      <Pendant x={394} y={306} />
+      <Pendant x={266} y={306} plate="cafe" />
+      <Pendant x={334} y={306} plate="cafe" />
+      <Pendant x={394} y={306} plate="cafe" />
       <path
         d="M133 321l28 -31M244 351l28 -33M250 352l16 -20M307 329l16 -18M371 358l16 -19M488 349l15 -17M379 357l11 -12"
         strokeWidth="1.2"
@@ -308,7 +323,21 @@ function Cafe({ panorama }: { panorama: boolean }) {
   );
 }
 
-function Foreground({ cafe }: { cafe: boolean }) {
+function Leaves({ cafe }: { cafe: boolean }) {
+  return (
+    <g transform={cafe ? "translate(438 225) scale(-1 1)" : "translate(80 225)"}>
+      {["", "translate(26 -30)", "translate(-17 8)"].map((pose, i) => (
+        <g key={pose} transform={pose}>
+          <g className="street-leaf" style={{ animationDelay: `-${i * 3.2 + (cafe ? 1.6 : 0)}s` }}>
+            <path d="M-7 -4Q3 -6 7 5Q-3 6 -7 -4ZM-9 -6 -1 0" fill={honey} strokeWidth="1.1" />
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Foreground({ cafe, panorama }: { cafe: boolean; panorama: boolean }) {
   if (!cafe)
     return (
       <>
@@ -318,13 +347,16 @@ function Foreground({ cafe }: { cafe: boolean }) {
         <g transform="translate(-41 0)">
           <Bicycle />
         </g>
+        <Leaves cafe={false} />
         <path d="M181 348h48" strokeWidth="2.4" />
         <g fill={paper} strokeWidth="1.25">
           <path d="M184 347v-16h6v16Zm7 0v-18h5v18Zm22 0v-16h5v16Zm6 0v-13h6v13Z" />
           <path d="M185 335h4m3 -2h3m19 9h3m3 -4h4" />
+          <path d="M199 347l3 -18 8 1 -3 17Z" fill={honey} />
         </g>
-        <Reader person={5} x={181} floor={458} height={130} />
-        <Reader person={3} x={368} floor={466} height={142} />
+        <Reader person="browsing" x={174} floor={453} height={111} />
+        <Reader person="standing-reader" x={357} floor={463} height={116} />
+        <Reader person="neighbor" x={panorama ? 489 : 446} floor={455} height={102} />
       </>
     );
   return (
@@ -333,8 +365,10 @@ function Foreground({ cafe }: { cafe: boolean }) {
         <Tree id="cafe" right />
       </g>
       <path d="M388 418h95v53h-95Z" fill={ink} />
+      <Leaves cafe />
       <path d="M395 424h81m-83 42h27" stroke={paper} strokeWidth="1.1" />
       <path d="M402 418q-2 -14 -12 -15l8 15M405 418l-3 -27 8 27M409 418q8 -16 12 -14l-8 14M448 418l7 -20 -1 20M457 418l12 -29 -6 28M468 418l11 -16 -6 16" />
+      <Reader person="coffee-to-go" x={137} floor={452} height={112} />
       <g transform="translate(299 477)">
         <CafeReaders />
       </g>
@@ -345,10 +379,7 @@ function Foreground({ cafe }: { cafe: boolean }) {
 // A real hinge, anchored to the frame, rather than scaling the illustration.
 function Door({ cafe }: { cafe: boolean }) {
   return (
-    <span
-      className="sky-hinge"
-      style={{ left: ((cafe ? 175 : 250) / 520) * 100 + "%", width: ((cafe ? 58 : 64) / 520) * 100 + "%" }}
-    >
+    <span className={cafe ? "sky-hinge cafe-entrance" : "sky-hinge"}>
       <svg
         className="sky-door"
         viewBox="0 0 64 118"
@@ -360,7 +391,7 @@ function Door({ cafe }: { cafe: boolean }) {
         <path d="M1 1H63V117H1Z" />
         <path className="sky-glass" d="M6 5H58V83H6Z" />
         <path d="M6 89H58V111H6ZM8 30H56M30 6V29M14 66l22 -26m-14 24 9 -11" fill="none" strokeWidth="1.5" />
-        <path d="M54 58V72" strokeWidth="4" />
+        <path d={cafe ? "M10 46V62" : "M54 46V62"} strokeWidth="4" />
         <path d="M23 40h20V50H23ZM24 39l8 -7 9 7" strokeWidth="1.1" />
         <path d="M26 44H40M27 46h9" strokeWidth="1" />
       </svg>
@@ -448,7 +479,7 @@ function OuterWindows({ cafe }: { cafe: boolean }) {
             strokeWidth="3"
           />
           <path d="M16 359l22 -24m-14 28 11 -12M76 360l19 -21M0 448H116M23 448 9 478M0 479H116" />
-          <Pendant x={84} y={304} />
+          <Pendant x={84} y={304} plate="books" />
           {!cafe && <Books x={8} y={385} rows={2} cols={7} />}
         </pattern>
       </defs>
@@ -485,10 +516,9 @@ export const Street = memo(function Street({
         {panorama && <UpperStorey cafe={cafe} />}
         <Pavement id={id} />
         {cafe ? <Cafe panorama={panorama} /> : <Bookshop panorama={panorama} />}
-        {!panorama && <Foreground cafe={cafe} />}
         {!panorama && (
           <>
-            <g className="sky-birds" transform={cafe ? "translate(69 119)" : "translate(279 81)"}>
+            <g transform={cafe ? "translate(69 119)" : "translate(279 81)"}>
               <path d="M1 5Q10 4 14 11Q16 3 26 0M38 23Q46 23 49 29Q52 22 58 21M5 43Q10 42 13 46Q15 40 21 40" />
             </g>
             <use href={"#" + id + "-star"} x={cafe ? 201 : 380} y={cafe ? 103 : 83} />
@@ -497,22 +527,17 @@ export const Street = memo(function Street({
         )}
       </svg>
       <Door cafe={cafe} />
-      {panorama && (
-        <svg
-          className="street-near"
-          viewBox="0 0 520 520"
-          fill="none"
-          stroke={ink}
-          strokeWidth="1.85"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <Foreground cafe={cafe} />
-        </svg>
-      )}
-      {[0, 1, 2, 3].map((i) => (
-        <span key={i} className="sky-leaf" />
-      ))}
+      <svg
+        className="street-near"
+        viewBox="0 0 520 520"
+        fill="none"
+        stroke={ink}
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <Foreground cafe={cafe} panorama={panorama} />
+      </svg>
     </span>
   );
 });

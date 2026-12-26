@@ -1,0 +1,446 @@
+@reference "../../../../../globals.css";
+
+/* The illustrated header scrolls away with the search field. */
+.library-canvas:has(.library-page[data-sky]) {
+  --page-edge: clamp(24px, 3vw, 64px);
+  --brand-height: clamp(102px, 16vh, 160px);
+  --street-height: calc(var(--brand-height) + 194px);
+  @apply relative;
+
+  & .village-sky {
+    --gap: min(21vw, 410px);
+    @apply absolute inset-0 z-auto;
+  }
+  & .sky-table, & .sky-table-object {
+    @apply hidden;
+  }
+  & .sky-shop {
+    @apply z-[2] h-[var(--street-height)] w-[var(--gap)];
+  }
+  & .sky-shop > .button-pill {
+    @apply pointer-events-auto absolute inset-0 block rounded-none bg-transparent p-0 text-inherit shadow-none;
+  }
+  & .sky-shop > .button-pill > span:first-child {
+    @apply hidden;
+  }
+  & .sky-shop .sky-print {
+    @apply top-[46%] left-1/2 right-auto -translate-x-1/2 w-[min(100%,calc(var(--street-height)-3.25rem))];
+  }
+  & .sky-lamp {
+    @apply w-[min(16%,50px)];
+  }
+  & .sky-controls {
+    @apply z-[3] left-[var(--page-edge)] right-auto top-3 rounded-full bg-[var(--sky-paper)];
+  }
+  & .sky-shop .sky-sign {
+    @apply top-auto bottom-0;
+  }
+  & .sky-shop .sky-entry:not(:empty) {
+    @apply top-auto bottom-12 text-[14px] leading-snug bg-[var(--sky-paper)] px-2 py-3 border;
+  }
+  & .sky-skip {
+    @apply z-[4];
+  }
+}
+
+main.library-root.library-page[data-sky] {
+  --brand-height: inherit;
+  --book-count: 6;
+  --book-serif: Georgia, var(--font-noto-serif-kr), var(--font-noto-serif-jp), serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --title: clamp(1.25rem, 1.55vw, 1.55rem);
+  --label: 0.95rem;
+  --small: 0.875rem;
+  --weight: 550;
+  --color-ink: var(--title-ink);
+  --color-green: var(--title-ink);
+  --color-muted: color-mix(in srgb, var(--title-ink) 83%, transparent);
+  --blue-line: color-mix(in srgb, var(--title-ink) 35%, transparent);
+  @apply w-full mb-0 px-[var(--page-edge)] text-[var(--title-ink)] font-sans;
+
+  &::before {
+    @apply content-none;
+  }
+  &:has(.library-overlay) {
+    @apply z-[80];
+  }
+  & .sky-title {
+    @apply mb-1 gap-2 text-[clamp(40px,4.1vw,62px)];
+  }
+  & .sky-title svg {
+    @apply w-[.7em];
+  }
+  & .library-main {
+    @apply w-full max-w-none;
+  }
+  & :is(.library-finder, [aria-labelledby="library-shelves-heading"], #library-categories) > div:first-child {
+    @apply px-0;
+  }
+  & .library-guide-guide {
+    @apply right-3 bottom-3 max-w-[19rem] gap-2;
+  }
+  & .library-guide-hint {
+    @apply text-[14px] break-keep;
+  }
+  & .library-guide-launcher {
+    @apply size-12;
+  }
+  & .library-hero, & .library-search-slip, & .library-village-return {
+    @apply mx-auto w-[min(56vw,56rem)] px-0;
+  }
+  & .library-hero {
+    @apply text-center py-0;
+  }
+  & .library-hero h1 {
+    @apply block [font-family:var(--book-serif)] text-[17px] font-semibold tracking-[.08em];
+  }
+  & .library-hero h1::before,
+  & .library-hero h1::after {
+    @apply content-[""] inline-block h-px w-14 mx-4 align-middle bg-[var(--blue-line)];
+  }
+  & .library-hero p {
+    @apply mx-auto mt-2 max-w-[42rem] text-[14px] leading-relaxed text-balance break-keep;
+  }
+  & .library-main > :is(.library-hero, .library-finder, .library-chart-sheet, #library-categories) .library-marker::before,
+  & .library-shelf-label::before,
+  & .library-results-header::before,
+  & .library-topic::after,
+  & .library-tab::after,
+  & .library-subject::after {
+    @apply content-none;
+  }
+  & :is(.library-finder, .library-shelf, .library-chart-sheet, #library-categories, .library-featured) :is(button, a, summary, select):focus-visible {
+    @apply [outline:2px_solid_currentColor] outline-offset-[-2px];
+  }
+
+  /* Search and subject navigation */
+  & .library-finder {
+    @apply mt-5;
+  }
+  & .library-search-slip {
+    @apply max-w-none p-0 [border-image-source:none];
+  }
+  & .library-search {
+    @apply p-0 pl-4 [background:var(--color-village-surface)] text-library-navy [border:1.5px_solid_var(--color-village-blue)] [box-shadow:0_3px_0_color-mix(in_srgb,_var(--color-library-navy)_14.9%,_transparent)];
+  }
+  & .library-search:focus-within {
+    @apply [outline:2px_solid_var(--title-ink)] outline-offset-2;
+  }
+  & .library-search::before,
+  & .library-search::after {
+    @apply content-none;
+  }
+  & .library-search svg {
+    @apply m-0 size-[21px] text-current;
+  }
+  & .library-search input {
+    @apply h-[50px] px-3 text-current outline-none;
+  }
+  & .library-search input::placeholder,
+  & .library-clear {
+    @apply text-library-hint;
+  }
+  & .library-search-submit {
+    @apply self-stretch px-7 bg-village-blue text-village-surface font-semibold;
+  }
+  & .library-search-submit:enabled:hover {
+    @apply bg-library-hover;
+  }
+  & .library-search-submit:disabled {
+    @apply text-library-disabled cursor-default;
+  }
+  & .library-topics {
+    @apply mt-1 flex-wrap justify-center gap-x-5 gap-y-0;
+  }
+  & .library-topics .library-tabs {
+    @apply contents;
+  }
+  & .library-tabs .library-topic {
+    @apply px-1 font-medium;
+  }
+  & .library-topics .library-link {
+    @apply relative pl-5;
+  }
+  & .library-topics .library-link::before {
+    @apply content-[""] absolute left-0 h-4 w-px bg-[var(--blue-line)];
+  }
+  & :is(.library-topic, .library-link, .library-subject):is(:hover, [aria-pressed="true"]) {
+    @apply underline underline-offset-[6px];
+  }
+
+  /* Charts and shelves */
+  & .library-chart-sheet {
+    @apply mx-0 mt-[clamp(18px,3vh,36px)] p-0 [border-image-source:none];
+  }
+  & .library-chart-header {
+    @apply gap-x-4 pb-1;
+  }
+  & :is(.library-chart-header h2, .library-shelves-heading, .library-heading) {
+    @apply [font-family:var(--book-serif)] font-semibold tracking-[-.035em];
+  }
+  & .library-sort {
+    @apply gap-2 text-[14px] font-medium;
+  }
+  & .library-sort option {
+    @apply bg-village-surface text-library-navy;
+  }
+  & .library-menu {
+    @apply [background:var(--color-village-surface)] text-library-navy rounded-none [border:1px_solid_currentColor];
+  }
+  & .library-menu button[aria-pressed="true"] {
+    @apply bg-village-blue text-village-surface;
+  }
+  & .library-chart-controls {
+    @apply flex gap-1;
+  }
+  & :is(.library-chart-controls button, .library-shelf .library-arrow) {
+    @apply size-9 text-[22px] flex items-center justify-center rounded-full border [border-color:var(--blue-line)] leading-none;
+  }
+  & :is(.library-chart-controls button, .library-shelf .library-arrow):enabled:hover {
+    @apply bg-village-blue text-village-surface;
+  }
+  & .library-chart-controls button:disabled {
+    @apply opacity-40;
+  }
+  & .library-book-title {
+    @apply text-[15px] leading-[1.4] font-semibold;
+  }
+  & .library-author {
+    @apply text-[13px] leading-[1.5];
+  }
+  & .library-shelves-heading {
+    @apply mt-8 pb-4 [border-bottom:1px_solid_var(--blue-line)];
+  }
+  & :is(.library-shelf-label, .library-results-header, .library-tab, .library-notice, .library-featured, .library-strip, .library-page-number[aria-current]) {
+    @apply [background:none] shadow-none rounded-none border-0 text-current;
+  }
+  & :is(.library-tab, .library-strip, .library-page-number[aria-current]) {
+    @apply [border:1px_solid_var(--blue-line)];
+  }
+  & :is(.library-tab, .library-subject)[aria-pressed="true"],
+  & .library-page-number[aria-current] {
+    @apply font-bold [box-shadow:inset_0_-2px_currentColor];
+  }
+  & .library-results-header {
+    @apply px-0 [border-bottom:1px_solid_var(--blue-line)];
+  }
+  & .library-shelf-label {
+    @apply p-0 text-current;
+  }
+  & .library-shelf-label svg {
+    @apply hidden;
+  }
+  & .library-shelf-label h3 {
+    @apply [font-family:var(--book-serif)] text-xl font-semibold;
+  }
+  & .library-shelf-caption {
+    @apply border-0 pt-1 text-muted;
+  }
+  & .library-shelf {
+    @apply grid-cols-[clamp(210px,20vw,340px)_minmax(0,1fr)] gap-x-6 [border-bottom:1px_solid_var(--blue-line)] pb-5;
+  }
+  & .library-result-grid {
+    @apply grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-5;
+  }
+  & .library-shelf-track {
+    @apply px-0;
+  }
+  & .library-shelf [data-book-card] {
+    @apply w-[calc((100%_+_12px)/var(--book-count)_-_12px)];
+  }
+  & .library-category-page {
+    @apply mx-0 mt-7 px-0 pt-0 [border-image-source:none];
+  }
+  & .library-cover-slot .library-rank {
+    @apply [background:var(--color-village-blue)] text-village-surface rounded-none shadow-none transform-none;
+  }
+  & .library-missing-cover {
+    @apply text-library-navy;
+  }
+  & .library-extras {
+    @apply grid grid-cols-[1fr_2fr] items-center max-w-none px-0 gap-8 [border-top:1px_solid_var(--blue-line)];
+  }
+  & .library-featured {
+    @apply px-0 m-0;
+  }
+  & aside[data-hide-in-pokit-app] {
+    --color-ink: var(--color-library-navy);
+    --color-muted: var(--color-library-caption);
+    @apply [background:var(--color-village-surface)] [border:1px_solid_var(--blue-line)] shadow-none rounded-none;
+  }
+  & .library-note {
+    --color-ink: var(--color-library-ink);
+    --color-green: var(--color-library-green);
+    --color-muted: var(--color-library-muted);
+    --blue-line: color-mix(in srgb, var(--color-library-rule) 30%, transparent);
+  }
+}
+
+.library-chart-rail {
+  @apply m-0 grid grid-flow-col [grid-auto-columns:calc(100%/var(--book-count))] snap-x snap-mandatory overflow-x-auto overscroll-x-contain list-none pt-5 pb-2;
+}
+.library-chart-rail > * {
+  @apply min-w-0 snap-start;
+}
+.library-chart-rail.library-skeleton {
+  @apply overflow-hidden;
+}
+.library-rail-cover {
+  --cover-inset: 0 9% 10px;
+  @apply relative flex items-end justify-center aspect-[1/1.22] border-b-2;
+}
+.library-rail-cover::after {
+  @apply content-[""] absolute inset-x-0 -bottom-[6px] border-b;
+}
+.library-rail-cover .library-cover {
+  @apply mt-auto mb-0 rounded-[1px] [box-shadow:2px_3px_0_color-mix(in_srgb,_var(--color-village-night)_21.18%,_transparent),4px_6px_10px_color-mix(in_srgb,_var(--color-village-night)_14.12%,_transparent)] motion-safe:transition-transform;
+}
+.library-chart-rail button:is(:hover,:focus-visible) .library-cover {
+  @apply motion-safe:-translate-y-1.5;
+}
+.library-chart-rail .library-book-title {
+  @apply mt-0;
+}
+.library-rail-number {
+  @apply shrink-0 whitespace-nowrap [font:italic_1.3rem/1_Georgia,serif] tabular-nums;
+}
+
+@media (max-height: 780px) {
+  .library-canvas:has(.library-page[data-sky]) {
+    --brand-height: 102px;
+    --street-height: 238px;
+  }
+  main.library-root.library-page[data-sky] {
+    --offset: 8px;
+  }
+  .library-page[data-sky] .library-rail-cover {
+    @apply max-h-[25vh] w-full;
+  }
+  .library-page[data-sky] .library-hero p {
+    @apply sr-only;
+  }
+}
+
+@media (max-height: 650px) {
+  .library-canvas:has(.library-page[data-sky]) {
+    --brand-height: 76px;
+    --street-height: 188px;
+  }
+  main.library-root.library-page[data-sky] {
+    & .library-guide-launcher {
+      @apply size-12;
+    }
+    & .sky-title {
+      @apply text-[36px] gap-1;
+    }
+    & :is(.library-finder, .library-chart-sheet) {
+      @apply mt-2;
+    }
+    & .library-chart-rail {
+      @apply pt-3;
+    }
+    & .library-rail-cover {
+      @apply max-h-[21vh];
+    }
+    & .library-hero {
+      @apply sr-only;
+    }
+  }
+}
+
+@media (max-width: 1200px) {
+  .library-canvas .library-page[data-sky] .library-extras {
+    @apply grid-cols-1 gap-0;
+  }
+  .library-canvas .sky-shop .sky-sign {
+    @apply text-[13px] tracking-normal gap-1;
+  }
+}
+/* The same catalogue doubles as the village bookshop. */
+.library-page[data-bookshop] .library-village-return {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  border-block: 1px solid var(--blue-line);
+  font: 500 15px/1.5 system-ui, sans-serif;
+  padding-block: 5px;
+  margin: 8px 0 18px;
+}
+.library-village-return a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 5px;
+}
+.library-page[data-bookshop] .library-hero p {
+  display: none;
+}
+.library-page[data-bookshop] .library-hero h1 {
+  @apply sr-only;
+}
+main.library-root.library-page[data-sky] .library-note {
+  --color-ink: var(--color-library-navy);
+  --color-muted: var(--color-library-caption);
+  --margin: color-mix(in srgb, var(--color-village-blue) 25.1%, transparent);
+  @apply h-[min(92%,50rem)] w-[min(92%,42rem)] text-village-blue border rounded-[2px] [box-shadow:0_8px_45px_color-mix(in_srgb,_var(--color-village-night)_21.96%,_transparent)];
+  & .library-note-body:focus-visible {
+    @apply [outline:2px_solid_var(--color-village-blue)] outline-offset-[-3px];
+  }
+  & .library-note-body {
+    @apply px-8 pt-4;
+  }
+  & .library-summary {
+    @apply [border-image-source:none] p-0 pb-5 gap-5 mb-5 grid-cols-[96px_1fr] border-b [border-color:var(--margin)];
+  }
+  & .library-summary > div + div {
+    @apply border-none pl-0;
+  }
+  & .library-description {
+    @apply [border-image-source:none] m-0 p-0;
+  }
+  & :is(.library-summary h2,.library-note-header) {
+    @apply [font-family:var(--book-serif)] font-semibold text-[1.32rem] ml-0;
+  }
+  & .library-note-header {
+    @apply text-base;
+  }
+  & .library-ruled {
+    @apply [background:none] text-village-night text-base leading-[1.9] px-0;
+  }
+  & .library-ruled::before, & .library-marker::before, & .library-strip::before {
+    @apply content-none;
+  }
+  & .library-actions {
+    @apply border-t [border-color:var(--margin)] mx-8 px-0 pt-4;
+  }
+  & .library-strip {
+    @apply min-h-11 text-[14px] text-village-blue [border-color:var(--margin)] rounded-sm;
+  }
+  & .library-strip:focus-visible {
+    @apply [outline:2px_solid_var(--color-village-blue)] outline-offset-2;
+  }
+}
+main.library-root.library-page[data-bookshop] .library-note .library-actions .library-save {
+  @apply [background:var(--color-village-blue)] text-village-surface shadow-none rounded-sm [font:600_15px/1.4_system-ui,sans-serif];
+}
+@media (prefers-reduced-motion:no-preference) {
+  .village-sky[data-paused=false] + main[data-bookshop] .library-village-return,
+  .village-sky[data-paused=false] + main[data-bookshop] .library-note {
+    animation: desk-arrive .48s ease-out backwards;
+  }
+}
+
+.library-canvas:has(.library-page[data-sky] .library-overlay) {
+  position: relative;
+  z-index: 90;
+}
+.library-canvas .village-sky[data-bookshop] .sky-shop .room-print {
+  top: 52%;
+  width: min(100%, calc(var(--street-height) - 106px));
+}
+.library-canvas .village-sky[data-bookshop] .sky-controls button:not(:hover) {
+  background: var(--sky-paper);
+}

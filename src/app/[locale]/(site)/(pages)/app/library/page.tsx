@@ -18,7 +18,7 @@ import {
 } from "@/lib/library-shelves";
 import { localeAlternates, localeOpenGraph } from "@/lib/locale-path";
 import { yourdayFont } from "@/lib/yourday-font";
-import styles from "./library.module.css";
+import "./library.css";
 import { getLibraryMessages } from "@/i18n/get-library-messages";
 import { LibraryExperience } from "./library-experience";
 
@@ -134,7 +134,7 @@ export default async function LibraryPage({ params }: Props) {
   const t = createTranslator(messages);
 
   return (
-    <div className={`${styles.library} ${yourdayFont.variable}`} data-locale={locale}>
+    <div className={cn(yourdayFont.variable, "library-canvas")}>
       <JsonLd
         data={breadcrumbJsonLd(
           [
@@ -145,14 +145,15 @@ export default async function LibraryPage({ params }: Props) {
         )}
       />
       <LibraryExperience
+        cafeEnabled={process.env.NODE_ENV === "development" || process.env.VERCEL_ENV === "production"}
         messages={messages}
         hero={
-          <section className={cn(monoContainer, styles.hero)}>
+          <section className={cn(monoContainer, "library-hero")}>
             <h1>
-              {locale === "ko" ? <span className={styles.marker}>{t("오늘의 서재")}</span> : (
+              {locale === "ko" ? <span className="library-marker">{t("오늘의 서재")}</span> : (
                 <>
                   <span>{t("오늘의 문장을")} </span>
-                  <span className={styles.marker}>{t("서재에")} {t("남겨 봅니다.")}</span>
+                  <span className="library-marker">{t("서재에")} {t("남겨 봅니다.")}</span>
                 </>
               )}
             </h1>
@@ -166,22 +167,23 @@ export default async function LibraryPage({ params }: Props) {
         chart={chart}
         shelves={shelves}
         groups={groups}
-      />
+      >
+        <div className="library-extras mx-auto max-w-[1120px] px-4 pb-6 nav:px-6">
+          <section className="library-featured" aria-labelledby="library-featured-heading">
+            <h2 id="library-featured-heading" className="library-heading">{copy.featuredHeading}</h2>
+            <p className="mt-3">
+              <a className="font-semibold underline underline-offset-4" href={copy.featuredUrl}>
+                {copy.featuredTitle}
+              </a>
+            </p>
+            <p className="mt-2 leading-relaxed">{copy.featuredReason}</p>
+          </section>
+          <AppPromotion locale={locale} placement="library" />
+        </div>
+      </LibraryExperience>
       <Suspense fallback={null}>
         <CollectionSchema locale={locale} shelves={shelves} />
       </Suspense>
-      <div className="mx-auto max-w-[1120px] px-4 pb-6 nav:px-6">
-        <section className={styles.featured} aria-labelledby="library-featured-heading">
-          <h2 id="library-featured-heading" className={styles.heading}>{copy.featuredHeading}</h2>
-          <p className="mt-3">
-            <a className="font-semibold underline underline-offset-4" href={copy.featuredUrl}>
-              {copy.featuredTitle}
-            </a>
-          </p>
-          <p className="mt-2 leading-relaxed">{copy.featuredReason}</p>
-        </section>
-        <AppPromotion locale={locale} placement="library" />
-      </div>
     </div>
   );
 }
