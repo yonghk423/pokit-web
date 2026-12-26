@@ -22,6 +22,9 @@ import { bookPreviewLabels } from "./book-preview-labels";
 import { BookPreviewModal } from "./book-preview-modal";
 import { useNearViewport } from "./use-near-viewport";
 import { ChartSkeleton, ResultsSkeleton, RowSkeleton, ShelvesSkeleton, resultGrid } from "./library-skeleton";
+import { isPokitAppContext } from "@/lib/pokit-bridge";
+import { VillageSky } from "@/app/app/village/sky/village-sky";
+import { useBookRail } from "./use-book-rail";
 import styles from "./library.module.css";
 import { AppPromotion } from "@/components/app-promotion";
 import type { Locale } from "@/i18n/config";
@@ -286,7 +289,8 @@ type LibraryStreams = {
   groups: Promise<LibraryCategoryGroup[]>;
 };
 
-const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, chart }: {
+const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, chart, rail = false }: {
+  rail?: boolean;
   chart?: LibraryStreams["chart"];
   category?: { id: string; label: string };
   locale: Locale;
@@ -314,6 +318,7 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
   const defaultFeed = category ? "newproductAttention" : Object.keys(labels)[0];
   const [feed, setFeed] = useState(defaultFeed);
   const [books, setBooks] = useState<(LibraryBook & { rank?: number })[] | null>(initialChart);
+  const { scrollRef, canPrev, canNext, scrollByCard } = useBookRail<HTMLOListElement>(rail ? books : null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const chartMenu = useRef<HTMLDetailsElement>(null);
@@ -391,6 +396,26 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
       ) : <select aria-label={heading} value={feed} onChange={e => setFeed(e.target.value)} className={styles.sort}>
         {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>)}
+      {rail && books && books.length > 1 && (canPrev || canNext) && (
+        <div className="library-chart-controls">
+          <button
+            type="button"
+            aria-label={heading + " " + t("이전")}
+            disabled={!canPrev}
+            onClick={() => scrollByCard("prev")}
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            aria-label={heading + " " + t("다음")}
+            disabled={!canNext}
+            onClick={() => scrollByCard("next")}
+          >
+            →
+          </button>
+        </div>
+      )}
     </div>
     {chartDate && <small>{feed === "bestsellerMonthly" ? chartDate.slice(0, 7) : chartDate}</small>}
     {failed ? <button onClick={() => setAttempt(n => n + 1)} className="py-2 text-sm underline">{t("책 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")} ↻</button>
@@ -401,7 +426,31 @@ const LibraryCharts = memo(function LibraryCharts({ locale, onSelect, category, 
         </div>
       )
       : books.length === 0 ? <p>{t("집계된 도서가 없습니다.")}</p>
-      : !category ? (
+      : rail ? (
+        <ol ref={scrollRef} key={feed} aria-label={heading} className="library-chart-rail scrollbar-hide motion-safe:scroll-smooth">
+          {books.map((book, index) => (
+            <li key={book.itemId}>
+              <button
+                type="button"
+                onClick={() => onSelect(book)}
+                title={sanitizeBookText(book.title)}
+                className="group block w-full pb-1 text-start"
+              >
+                <span className="library-rail-cover">
+                  <BookCoverImage size="shelf" immediate={index < 6} src={book.coverUrl} alt="" />
+                </span>
+                <span className="mt-4 flex gap-2 px-[7%]">
+                  <strong className="library-rail-number">{String(book.rank || index + 1).padStart(2, "0")}</strong>
+                  <span className="min-w-0">
+                    <span className="library-book-title group-hover:underline">{sanitizeBookText(book.title)}</span>
+                    <span className="library-author">{book.author}</span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : !category ? (
         <div className={styles.chart}>
           <button type="button" onClick={() => onSelect(books[0])} className={styles.lead}>
             <span className={styles.leadCover}>
@@ -640,8 +689,10 @@ function LibraryContent({
 }: LibraryProps) {
   const messages = useLibraryMessages();
   const t = createTranslator<LibraryMessages>(messages);
+  const [embedded, setEmbedded] = useState(false);
   const [picker, setPicker] = useState(false);
   useEffect(() => {
+    setEmbedded(isPokitAppContext());
     setPicker(new URLSearchParams(window.location.search).get("picker") === "1" && !!window.ReactNativeWebView?.postMessage);
   }, []);
   const searchSectionRef = useRef<HTMLElement>(null);
@@ -752,8 +803,13 @@ function LibraryContent({
   }
 
   return (
-    <main className={styles.main}>
-      {hero}
+    <main className={styles.main} data-webview={embedded ? "library" : undefined}>
+      {embedded ? (
+        <>
+          <h1 className="sr-only">Daylight Library</h1>
+          <VillageSky embedded library locale={locale} inert={!!selected} />
+        </>
+      ) : hero}
 
       <div className={monoContainer} data-hide-in-pokit-app>
         <AppPromotion locale={locale} placement="library-top" />
@@ -761,6 +817,7 @@ function LibraryContent({
 
       {/* Search */}
       <section
+        data-webview-finder={embedded || undefined}
         ref={searchSectionRef}
         className={styles.scrollTarget}
         aria-label={t("제목·저자 검색")}
@@ -941,7 +998,7 @@ function LibraryContent({
       </section>
 
       <Suspense fallback={<ChartSkeleton sheet />}>
-        <LibraryCharts chart={chart} key={locale} locale={locale} onSelect={setSelected} />
+        <LibraryCharts rail={embedded} chart={chart} key={locale} locale={locale} onSelect={setSelected} />
       </Suspense>
       <Suspense fallback={<ShelvesSkeleton count={topics.length} />}>
         <CuratedShelves data={shelves} locale={locale} onSelect={setSelected} runSearch={runSearch} />

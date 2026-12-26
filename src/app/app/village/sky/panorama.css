@@ -1,0 +1,237 @@
+/* A single vanishing point for the shop fronts, their side walls, and the pavement.
+   The original prints use a 520-unit square with the sill at y=443. */
+.street-world {
+  --shop-size: min(50vw, 100svh);
+  --street-ground: 88svh;
+  --street-corner: 33vw;
+  --sky-glass: color-mix(in srgb, var(--sky-window) 32%, var(--sky-paper));
+  --walk-height: calc(var(--shop-size) * 0.267);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent 56px, black 114px);
+  background: radial-gradient(
+    ellipse at 50% var(--street-ground),
+    color-mix(in srgb, var(--sky-honey) 19%, transparent),
+    transparent 55%
+  );
+}
+.street-camera,
+.street-lot,
+.street-lot .sky-print {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.street-camera {
+  transform: perspective(84vw) rotateY(calc(-5deg * var(--look-x))) rotateX(calc(3deg * var(--look-y)))
+    translate(calc(-16px * var(--look-x)), calc(-8px * var(--look-y)));
+  transform-origin: 50% calc(var(--street-ground) - var(--shop-size) * 0.16);
+}
+.village-sky[data-paused="false"] .street-camera {
+  transition: transform 0.65s ease-out;
+}
+.street-air,
+.street-distance {
+  position: absolute;
+  width: 100%;
+  height: var(--street-ground);
+  overflow: visible;
+}
+.street-air {
+  transform: translateZ(-7vw);
+}
+.street-clouds {
+  opacity: 0.34;
+  animation: street-drift 36s ease-in-out infinite alternate;
+}
+.street-air .sky-birds:nth-of-type(3) path {
+  animation-delay: -13s;
+}
+.street-distance {
+  left: 50%;
+  width: min(84vw, var(--shop-size) * 1.52);
+  height: auto;
+  top: calc(var(--street-ground) - var(--shop-size) * 0.025);
+  transform: translate3d(-50%, -85%, -24vw);
+  opacity: 0.49;
+  mask-image: linear-gradient(transparent 18%, black 85%);
+}
+.street-paving {
+  position: absolute;
+  top: var(--street-ground);
+  inset-inline: -80%;
+  height: 68vw;
+  transform-origin: center top;
+  transform: rotateX(79deg) translateY(-30vw);
+  background:
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 9vw),
+    repeating-linear-gradient(0deg, currentColor 0 4px, transparent 4px 10vw);
+  opacity: 0.28;
+  mask-image: linear-gradient(transparent, black 20vw, black 36vw, transparent 53vw);
+}
+.street-lot {
+  width: var(--shop-size);
+  height: var(--shop-size);
+  top: calc(var(--street-ground) - var(--shop-size) * 443 / 520);
+  left: calc(var(--street-corner) - var(--shop-size) * 387 / 520);
+}
+.street-lot[data-side="1"] {
+  left: auto;
+  right: calc(var(--street-corner) - var(--shop-size) * 393 / 520);
+}
+.street-lot .sky-print {
+  width: 100%;
+  transform: none;
+}
+.street-lot .sky-print > :is(.street-front, .street-near) {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.street-lot .street-near {
+  transform: translateZ(2.5vw);
+}
+/* Give fine pen strokes a little extra resolution on 1x screens when
+   the camera brings them closer. Avoid oversized textures on Retina. */
+@media (resolution < 1.5dppx) {
+  .street-lot .sky-print .street-near {
+    width: 200%;
+    height: 200%;
+    transform-origin: top left;
+    transform: translateZ(2.5vw) scale(0.5);
+  }
+}
+.street-lot .street-front text {
+  paint-order: stroke fill;
+  stroke: var(--sky-paper);
+  stroke-width: 6;
+}
+.street-lot[data-side="0"] .street-front text {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.street-lot .sky-glass {
+  fill: var(--sky-glass);
+}
+.village-sky[data-night="true"] .street-world {
+  --sky-glass: var(--sky-window);
+}
+.street-lot .street-wall {
+  position: absolute;
+  left: 74.42%;
+  top: 36.74%;
+  height: 48.46%;
+  width: 28%;
+  transform: rotateY(86deg);
+  transform-origin: left;
+  background: var(--sky-paper);
+}
+.street-lot[data-side="1"] .street-wall {
+  left: auto;
+  right: 75.58%;
+  top: 44.42%;
+  height: 40.78%;
+  transform: rotateY(-86deg);
+  transform-origin: right;
+}
+.street-lot[data-side="1"] .sky-leaf {
+  left: 76%;
+  animation-duration: 12s;
+}
+.street-lot .sky-leaf {
+  translate: 0 0 4vw;
+}
+.street-lot .sky-hinge {
+  --swing: 64deg;
+}
+.street-lot .sky-hinge::before {
+  content: "";
+  position: absolute;
+  inset: 98% -50% -44%;
+  background: linear-gradient(var(--sky-honey), transparent);
+  clip-path: polygon(25% 0, 75% 0, 100% 100%, 0 100%);
+  animation: street-light 16s ease-in-out infinite;
+}
+.street-lot[data-side="1"] .sky-hinge {
+  --swing: -64deg;
+}
+.street-lot[data-side="1"] .sky-hinge::before,
+.street-lot[data-side="1"] .sky-door {
+  transform-origin: right;
+  animation-delay: -5s;
+}
+.street-lot .sky-door {
+  animation: street-open 16s ease-in-out infinite;
+}
+.street-crossing {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--street-ground) + var(--shop-size) * 0.071);
+  transform: translateZ(4vw);
+}
+.street-walk {
+  position: absolute;
+  width: var(--walk-height);
+  height: var(--walk-height);
+  bottom: 0;
+  left: calc(50% + 0.034 * var(--shop-size) - var(--walk-height) / 2);
+}
+.street-walk[data-person="7"] {
+  --walk-height: calc(var(--shop-size) * 0.235);
+  bottom: calc(var(--shop-size) * 0.035);
+  left: calc(var(--street-corner) + 0.044 * var(--shop-size) - var(--walk-height) / 2);
+}
+.street-walk > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.street-walk g {
+  transform-origin: 0 0;
+}
+@keyframes street-open {
+  0%,
+  12%,
+  36%,
+  100% {
+    transform: rotateY(0);
+  }
+  19%,
+  27% {
+    transform: rotateY(var(--swing));
+  }
+}
+@keyframes street-light {
+  0%,
+  12%,
+  36%,
+  100% {
+    opacity: 0;
+  }
+  19%,
+  27% {
+    opacity: 0.6;
+  }
+}
+@keyframes street-drift {
+  from {
+    transform: translateX(-55px);
+  }
+  to {
+    transform: translateX(60px);
+  }
+}
+@media (forced-colors: active) {
+  .street-world,
+  .village-sky[data-guest] :is(.sky-lamp, .sky-table, .sky-table-object) {
+    display: none;
+  }
+}
+.street-near .street-plane {
+  transform-origin: 260px 460px;
+  transform: scaleY(1.18);
+}
+.street-lot[data-side="1"] .street-plane {
+  transform: scaleY(1.08);
+}

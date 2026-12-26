@@ -1,0 +1,790 @@
+/* Printed streets share one sheet of paper with the reading column. */
+.village-sky, .village-sky + main[data-guest] {
+  --sky-paper: var(--color-village-paper);
+}
+.village-sky {
+  --look-x: 0;
+  --look-y: 0;
+  overflow: hidden;
+  --sky-ink: var(--color-village-blue);
+  --sky-honey: var(--color-village-gold);
+  --sky-window: var(--color-village-glass);
+  --gap: calc((100% - min(44vw, 548px)) / 2);
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  color: var(--sky-ink);
+  background: var(--sky-paper);
+  pointer-events: none;
+  font-family: system-ui, sans-serif;
+}
+.village-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../../../../assets/daylight/clean-paper.webp") center / 400px;
+  mix-blend-mode: multiply;
+  opacity: 0.23;
+}
+.village-sky[data-night="true"],
+.village-sky[data-night="true"] + main[data-guest] {
+  --sky-paper: var(--color-village-night);
+  --sky-ink: var(--color-village-moon);
+  --sky-window: var(--color-village-window);
+  --sky-honey: var(--color-village-lamp);
+}
+.village-sky button,
+.sky-skip {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+.sky-skip {
+  position: absolute;
+  left: 18px;
+  top: 80px;
+  z-index: 2;
+  padding: 10px;
+  background: var(--sky-paper);
+  transform: translateX(-140%);
+}
+.sky-skip:focus {
+  transform: none;
+}
+.sky-controls {
+  position: absolute;
+  z-index: 1;
+  top: 18px;
+  right: clamp(16px, 2vw, 36px);
+  display: flex;
+  gap: 6px;
+}
+.sky-controls button {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.sky-controls svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sky-controls button:hover {
+  background: var(--sky-ink);
+  color: var(--sky-paper);
+}
+.sky-shop {
+  position: absolute;
+  width: min(var(--gap), 82vh, 850px);
+  inset-block: 0;
+  text-align: center;
+}
+.sky-shop[data-side="0"] {
+  left: 0;
+}
+.sky-shop[data-side="1"] {
+  right: 0;
+}
+.sky-shop button {
+  width: 100%;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.sky-print {
+  position: absolute;
+  top: 41%;
+  left: 0;
+  display: block;
+  width: min(100%, 56vh, 720px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  transform: translate(calc(var(--look-x) * 5px), calc(-50% + var(--look-y) * 4px));
+}
+.sky-shop[data-side="1"] .sky-print {
+  left: auto;
+  right: 0;
+}
+.sky-print > svg,
+.sky-door {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.sky-hinge {
+  position: absolute;
+  top: 61.92%;
+  height: 22.7%;
+  perspective: 250px;
+}
+.sky-door {
+  transform-origin: left center;
+}
+.sky-shop[data-side="1"] .sky-door {
+  transform-origin: right center;
+}
+.sky-glass {
+  fill: var(--sky-paper);
+}
+.sky-shop button[aria-expanded="true"] .sky-door {
+  transform: rotateY(67deg);
+}
+.sky-shop[data-side="1"] button[aria-expanded="true"] .sky-door {
+  transform: rotateY(-67deg);
+}
+.sky-shop button[aria-expanded="true"] .sky-glass,
+.sky-shop :is(button, a):hover .sky-glass,
+.sky-shop :is(button, a):focus-visible .sky-glass {
+  fill: var(--sky-window);
+}
+.sky-sign {
+  position: absolute;
+  top: calc(74% - 47px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  min-height: 44px;
+  display: inline-flex;
+  gap: 14px;
+  padding: 1px 4px;
+  align-items: center;
+  border-bottom: 1px solid;
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: 0.05em;
+}
+.sky-shop :is(button, a):hover .sky-sign {
+  border-bottom-width: 2px;
+  padding-bottom: 0;
+}
+.sky-entry {
+  position: absolute;
+  top: 74%;
+  left: 5%;
+  width: 90%;
+  padding-top: 4px;
+  color: inherit;
+  font:
+    400 16px/1.65 Georgia,
+    "AppleMyungjo",
+    "Batang",
+    serif;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.sky-shop :is(button, a):focus-visible {
+  outline: none;
+}
+.sky-shop :is(button, a):focus-visible .sky-sign,
+.sky-controls button:focus-visible,
+.sky-skip:focus {
+  outline: 3px solid var(--sky-ink);
+  outline-offset: 4px;
+}
+.sky-leaf {
+  position: absolute;
+  opacity: 0;
+  left: 21%;
+  top: 30%;
+  width: 2.8%;
+  height: 1.8%;
+  background: var(--sky-honey);
+  border: 1px solid var(--sky-ink);
+  border-radius: 100% 0;
+}
+.sky-shop[data-side="1"] .sky-leaf {
+  left: 76%;
+}
+.sky-leaf:nth-last-child(2) {
+  top: 24%;
+  margin-left: 9%;
+}
+.sky-leaf:nth-last-child(3) {
+  top: 33%;
+  margin-left: -12%;
+}
+.sky-leaf:nth-last-child(4) {
+  top: 37%;
+  margin-left: -4%;
+}
+@keyframes ink-fall {
+  0% {
+    transform: translate(0, 0) rotate(30deg) rotateX(40deg);
+    opacity: 0;
+  }
+  8%,
+  73% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate(430%, 780%) rotate(155deg) rotateX(-40deg);
+  }
+  58% {
+    transform: translate(-240%, 1710%) rotate(10deg) rotateX(165deg);
+  }
+  84%,
+  100% {
+    transform: translate(110%, 2840%) rotate(-50deg) rotateX(250deg);
+    opacity: 0;
+  }
+}
+@keyframes ink-steam {
+  from {
+    opacity: 0;
+    transform: translate(0, 5px);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(3px, -8px);
+  }
+}
+@keyframes ink-glint {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes ink-breeze {
+  from {
+    transform: rotate(-1.2deg);
+  }
+  to {
+    transform: rotate(1.2deg);
+  }
+}
+@keyframes ink-flight {
+  0% {
+    transform: translate(-42px, 16px);
+    opacity: 0;
+  }
+  13%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(85px, -18px);
+    opacity: 0;
+  }
+}
+/* Keep scene transitions off when motion is paused. */
+.village-sky[data-paused="false"] .sky-glass {
+  transition: fill 0.5s;
+}
+.village-sky[data-paused="false"] .sky-door {
+  transition: transform 0.9s cubic-bezier(0.17, 0.68, 0.25, 1);
+}
+.sky-steam {
+  animation: ink-steam 3.6s ease-in-out infinite;
+}
+.sky-crown {
+  transform-origin: 0 -136px;
+  animation: ink-breeze 6s ease-in-out infinite alternate;
+}
+.sky-glint {
+  animation: ink-glint 3s ease-in-out infinite alternate;
+}
+.sky-birds path {
+  animation: ink-flight 19s linear -7s infinite;
+}
+.sky-shop[data-side="1"] .sky-birds path {
+  animation-delay: -14s;
+}
+.sky-leaf {
+  animation: ink-fall 10s ease-in-out -5s infinite;
+}
+.sky-leaf:nth-last-child(2) {
+  animation-duration: 14s;
+  animation-delay: -12s;
+}
+.sky-leaf:nth-last-child(3) {
+  animation-duration: 16s;
+  animation-delay: -2s;
+}
+.sky-leaf:nth-last-child(4) {
+  animation-duration: 13s;
+  animation-delay: -7s;
+}
+.sky-shop[data-side="1"] .sky-leaf {
+  animation-duration: 12s;
+}
+.village-sky[data-paused="true"] *,
+.village-sky[data-paused="true"] *::before {
+  /* Individual steam trails use animation shorthands with higher specificity. */
+  animation-play-state: paused !important;
+}
+
+body:has(.village-sky) > nav[aria-label="빌리지 개발 환경"] {
+  position: absolute;
+  left: clamp(16px, 2vw, 36px);
+  top: 18px;
+  z-index: 2;
+  padding: 0;
+}
+body:has(.village-sky) > nav[aria-label="빌리지 개발 환경"] a {
+  color: var(--color-village-blue);
+  background: transparent;
+  border-radius: 0;
+  font-weight: 500;
+  padding-inline: 8px;
+}
+body:has(.village-sky) > nav[aria-label="빌리지 개발 환경"] [aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+body:has(.village-sky[data-night="true"]) > nav[aria-label="빌리지 개발 환경"] a {
+  color: var(--color-village-moon);
+}
+main.library-root[data-sky] {
+  --title-ink: var(--color-village-blue);
+  --brand-height: clamp(130px, 22vh, 230px);
+  --offset: clamp(12px, 2vh, 28px);
+  position: relative;
+  z-index: 1;
+  width: min(44vw, 548px);
+  min-height: 0;
+  max-width: none;
+  box-sizing: border-box;
+  padding: var(--offset) clamp(18px, 2vw, 32px) 32px;
+  margin: 0 auto 72px;
+  background: none;
+}
+.village-sky[data-night="true"] + main.library-root[data-sky] {
+  --title-ink: var(--color-village-moon);
+}
+main.library-root[data-sky]::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--offset) + 50px + var(--brand-height)) 0 0;
+  z-index: -1;
+  background: var(--grain, var(--color-village-surface));
+  border: 1px solid color-mix(in srgb, var(--color-village-blue) 27%, transparent);
+  box-shadow:
+    0 4px 0 -1px var(--color-village-paper),
+    0 4px color-mix(in srgb, var(--color-village-blue) 27%, transparent),
+    0 9px 22px color-mix(in srgb, var(--color-village-blue) 4%, transparent);
+}
+main.library-root[data-sky] > [role="navigation"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  min-height: 0;
+  gap: clamp(12px, 2vw, 32px);
+  margin: 0;
+}
+main.library-root[data-sky] > [role="navigation"] span {
+  display: none;
+}
+main.library-root[data-sky] > [role="navigation"] a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+  font:
+    400 16px/1.28 Georgia,
+    serif;
+  color: var(--title-ink);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-decoration: none;
+}
+main.library-root[data-sky] > [role="navigation"] a[aria-current="page"],
+main.library-root[data-sky] > [role="navigation"] a:hover {
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}
+.sky-title {
+  white-space: nowrap;
+  height: var(--brand-height);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  color: var(--title-ink);
+  font:
+    400 clamp(44px, 4.4vw, 70px)/1 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.05em;
+}
+.sky-title svg {
+  width: 0.92em;
+  height: auto;
+}
+.sky-title i {
+  font-style: italic;
+}
+main[data-sky] .village-browser-masthead,
+main[data-sky] .village-masthead {
+  padding: 0;
+  min-height: 44px;
+}
+main[data-sky] .village-browser-masthead:empty,
+main[data-sky] .village-masthead:empty {
+  display: none;
+}
+main[data-sky] .village-browser-account:has(.village-browser-providers) {
+  margin-top: -44px;
+}
+main[data-sky] .village-browser-providers {
+  padding: 18px 0 10px;
+  gap: 26px;
+  max-width: 320px;
+}
+main[data-sky] #village-sign-in {
+  font:
+    600 22px/1.45 Georgia,
+    AppleMyungjo,
+    serif;
+  color: var(--color-village-blue);
+  text-align: center;
+}
+main[data-sky] .village-browser-provider-row {
+  flex-direction: column;
+  gap: 12px;
+}
+main[data-sky] .village-browser-provider-row button {
+  border-radius: 5px;
+  min-height: 50px;
+  flex: auto;
+}
+main[data-sky] .village-browser-identity {
+  flex-wrap: wrap;
+}
+main[data-sky] .village-browser-identity span {
+  overflow-wrap: anywhere;
+}
+main[data-sky] :focus {
+  scroll-margin-block: 80px;
+}
+main[data-sky] :is(button, a, input, textarea):focus-visible,
+main[data-sky] :is(.village-language, .village-browser-language):has(select:focus-visible) {
+  outline: 3px solid var(--color-village-blue);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--color-village-surface);
+}
+main[data-sky] > [role="navigation"] a:focus-visible,
+body:has(.village-sky) > nav[aria-label="빌리지 개발 환경"] a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .village-sky {
+    --sky-ink: ButtonText;
+    --sky-paper: Canvas;
+  }
+  main.library-root[data-sky]::before {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+  .sky-shop :is(button, a):focus-visible .sky-sign,
+  .sky-controls button:focus-visible,
+  main[data-sky] :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+main[data-sky] .village-browser-book-crate {
+  filter: grayscale(1) sepia(1) hue-rotate(175deg) saturate(3);
+  opacity: 0.85;
+}
+main[data-sky] .village-browser-reader-header button {
+  color: var(--color-village-blue);
+}
+main[data-sky] .village-browser-reader-header button::before {
+  background: none;
+  border-color: var(--color-village-blue);
+  box-shadow: none;
+}
+main[data-sky] .village-browser-reader-header button {
+  padding-inline: 12px;
+}
+main[data-sky] > aside {
+  border-radius: 2px;
+}
+main.library-root[data-surface="web"] > [role="navigation"] a {
+  animation: none;
+}
+@media (max-height: 675px) {
+  .sky-entry {
+    padding-top: 2px;
+    line-height: 1.45;
+    font-size: 15px;
+  }
+  .sky-print {
+    width: min(100%, 49vh);
+    top: 40%;
+  }
+  main.library-root[data-sky] {
+    --brand-height: 113px;
+  }
+  main[data-sky] .sky-title {
+    font-size: 42px;
+  }
+}
+
+.sky-table {
+  position: absolute;
+  inset: 83% 0 0;
+  background:
+    linear-gradient(color-mix(in srgb, var(--color-village-gold) 8%, transparent), transparent),
+    repeating-linear-gradient(177deg, transparent 0 32px, color-mix(in srgb, var(--color-village-window) 12%, transparent) 33px, transparent 34px 76px);
+  border-top: 1px solid currentColor;
+  box-shadow:
+    0 -5px var(--sky-paper),
+    0 -6px currentColor;
+}
+.sky-table-object {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  width: min(99%, 43vh);
+  height: auto;
+  left: 50%;
+  overflow: visible;
+  pointer-events: none;
+  transform: perspective(900px) translate3d(calc(-50% - var(--look-x) * 30px), calc(var(--look-y) * -9px), 0)
+    rotateY(calc(var(--look-x) * 10deg)) rotateX(calc(var(--look-y) * -8deg));
+}
+.sky-lamp {
+  width: min(18%, 11vh);
+  height: auto;
+  top: -1%;
+  left: 68%;
+  position: absolute;
+  overflow: visible;
+  transform-origin: center top;
+  animation: lamp-swing 4s ease-in-out infinite alternate;
+}
+.sky-shop[data-side="1"] .sky-lamp {
+  left: auto;
+  right: 68%;
+  animation-delay: -3s;
+}
+.sky-lamp ellipse {
+  filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--color-village-gold) 63%, transparent));
+}
+.sky-vapour {
+  animation: mist 4s ease-in-out infinite;
+}
+.sky-vapour path:last-child {
+  animation: mist 5s ease-in-out -2s infinite;
+}
+.sky-shop[data-side="1"] button[aria-expanded="true"] .sky-vapour {
+  animation-duration: 2.8s;
+  stroke-opacity: 0.18;
+}
+.village-sky[data-paused="false"] .sky-table-object,
+.village-sky[data-paused="false"] .sky-print {
+  transition: transform 0.6s ease-out;
+}
+.village-sky[data-paused="false"] .sky-shop[data-side="1"] button[aria-expanded="true"] .sky-crema > g {
+  animation: stir 1.5s ease-out forwards;
+}
+@keyframes stir {
+  from {
+    transform: rotate(-23deg);
+  }
+  to {
+    transform: rotate(337deg);
+  }
+}
+@keyframes lamp-swing {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes mist {
+  from {
+    transform: translateY(12px) skewX(1deg);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  to {
+    transform: translateY(-12px) skewX(-7deg);
+    opacity: 0;
+  }
+}
+@media (max-height: 710px) {
+  .sky-shop .sky-sign {
+    top: calc(71% - 44px);
+  }
+  .sky-shop .sky-entry {
+    top: 71%;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .sky-table-object {
+    width: min(92%, 42vh);
+  }
+}
+@media (max-width: 1100px) {
+  .sky-lamp,
+  .sky-shop[data-side="1"] .sky-lamp {
+    left: auto;
+    right: 8%;
+  }
+  .sky-shop[data-side="1"] .sky-lamp {
+    left: 8%;
+    right: auto;
+  }
+}
+
+/* The page and both pieces of scenery change in the same frame. */
+.room-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sky-shop .room-print {
+  top: 40%;
+  width: min(100%, 54vh, 690px);
+}
+.sky-shop[data-side="1"] .room-print {
+  right: 0;
+}
+.village-sky[data-place] .sky-sign {
+  top: calc(73% - 42px);
+}
+.village-sky .sky-shop[data-side="0"] {
+  --entry: -15%;
+}
+.village-sky .sky-shop[data-side="1"] {
+  --entry: 15%;
+}
+/* One held pose per gesture, with separate rhythms for each reader. */
+.reader-pose {
+  animation: reader-gesture 7s step-end -2s infinite;
+}
+[data-person="2"] .reader-pose {
+  animation-duration: 9s;
+  animation-delay: -5s;
+}
+[data-person="3"] .reader-pose {
+  animation-duration: 8s;
+  animation-delay: -1s;
+}
+[data-person="5"] .reader-pose {
+  animation-duration: 11s;
+  animation-delay: -4s;
+}
+@keyframes reader-gesture {
+  72% {
+    transform: translateY(-512px);
+  }
+  90% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .village-sky:is([data-place], [data-bookshop])[data-paused="false"] .room-scene {
+    animation: enter-room 1.04s cubic-bezier(0.22, 0.65, 0.22, 1) both;
+  }
+  .village-sky[data-paused="false"] + main[data-room] .room-content {
+    animation: desk-arrive 0.76s cubic-bezier(0.22, 0.65, 0.22, 1) both;
+  }
+  .village-sky[data-paused="false"] + main .room-cover {
+    animation: shelve 0.65s 0.13s ease-out backwards;
+  }
+  .village-sky[data-paused="false"] + main .room-cover:nth-of-type(2) {
+    animation-delay: 0.24s;
+  }
+  .village-sky[data-paused="false"] + main .room-cover:nth-of-type(3) {
+    animation-delay: 0.35s;
+  }
+  .room-stems {
+    transform-origin: 390px 268px;
+    animation: lamp-swing 6s ease-in-out infinite alternate;
+  }
+}
+@keyframes enter-room {
+  from {
+    opacity: 0;
+    transform: translateX(var(--entry));
+    clip-path: inset(0 0 95% 0);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    clip-path: inset(0);
+  }
+}
+@keyframes desk-arrive {
+  0%,
+  13% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shelve {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) rotate(-3deg);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(3px);
+  }
+  to {
+    transform: none;
+  }
+}
+/* Keep the paper and pen drawing in view until the desktop layout is
+   measured. The fallback releases the first paint even if hydration fails. */
+@media (min-width: 960px) and (min-height: 540px) and (scripting: enabled) {
+  html:not([data-pokit-app="1"]) .library-canvas:not(:has(.village-sky, :focus-within))::after,
+  body:has(> nav[aria-label="빌리지 개발 환경"])
+    main.library-root:not([data-surface]):not(:focus-within)::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: var(--color-village-paper)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='74' viewBox='-3 -4 68 42' fill='none' stroke='%23163e88' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.2'%3E%3Cpath d='M31 15Q22 8 6 10V27Q19 24 31 31Q43 24 56 27V10Q40 8 31 15V31ZM3 14 1 30Q19 28 29 33H33Q47 28 61 30L59 14M10 15q13 -1 17 4M10 19q12 -1 17 4M36 18q5 -4 16 -4M36 22q7 -4 15 -4M31 7V1M24 8l-4 -5M38 8l4 -5'/%3E%3C/svg%3E")
+      no-repeat center / 80px;
+    pointer-events: none;
+    animation: ink-ready 0s 2.5s forwards;
+  }
+}
+@keyframes ink-ready {
+  to {
+    visibility: hidden;
+  }
+}

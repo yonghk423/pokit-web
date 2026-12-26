@@ -1,0 +1,41 @@
+@reference "../../../globals.css";
+
+main.library-root[data-room="cafe"] .reading-desk {
+  & .room-heading {
+    @apply mb-3 text-[clamp(1.35rem,1.8vw,1.75rem)] font-semibold;
+  }
+  & .cafe-audio {
+    @apply mx-auto mb-5 grid w-full min-w-0 gap-1 border-y border-[var(--room-edge)] py-1 text-left font-sans text-sm;
+  }
+  & .cafe-audio select {
+    @apply h-11 w-0 min-w-0 flex-1 cursor-pointer truncate rounded-none border-none bg-transparent px-1 font-sans text-sm font-medium text-inherit;
+  }
+  & .cafe-audio option {
+    @apply bg-[var(--room-surface)] text-[var(--room-blue)];
+  }
+  & .button-pill {
+    @apply shrink-0 gap-1.5 whitespace-nowrap tracking-normal shadow-none hover:underline hover:underline-offset-4;
+  }
+  & .button-pill.cafe-toggle {
+    @apply size-11 rounded-full border border-[var(--room-edge)] text-inherit hover:bg-brand/20 disabled:opacity-35;
+  }
+  & .cafe-toggle > span, & .room-links .button-pill > span {
+    @apply hidden;
+  }
+  & .room-reviews {
+    @apply flex-wrap gap-x-2;
+  }
+  & .room-filter {
+    @apply min-w-0 max-w-full;
+  }
+  & .cafe-audio [role="alert"] {
+    @apply py-1 text-sm;
+  }
+  & .cafe-audio input:focus-visible {
+    @apply outline-2 outline-offset-2;
+  }
+}
+
+main.library-root[data-room="cafe"]:not([data-sky]) .room-reviews .room-find {
+  @apply mt-0;
+}

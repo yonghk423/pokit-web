@@ -130,6 +130,13 @@ async function website() {
   // Wait for the hydrated WebView header to remove the server-rendered links.
   await nav.first().waitFor({ state: "detached" });
   assert.equal(await nav.count(), 0);
+  await p.locator('main[data-webview="library"] .webview-interior').waitFor();
+  assert.equal(await p.locator(".room-print").count(), 2);
+  await p.locator("#library-search").waitFor();
+  for (const width of [320, 390, 1024]) {
+    await p.setViewportSize({ width, height: 844 });
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
   await p.close();
   console.log(
     "Verified header destinations, locale, browser and Library WebView",
@@ -225,7 +232,7 @@ async function feed(native) {
   await snap(p, native ? "app-loading" : "web-loading");
   release();
   await main.locator("article").waitFor();
-  const fonts = await main.locator("h1, nav button, article p, article time").evaluateAll(
+  const fonts = await main.locator(":scope > nav button, article p, article time").evaluateAll(
     (elements) => elements.map((el) => getComputedStyle(el).fontFamily),
   );
   for (const font of fonts) assert.match(font, /^"?VillageUI/);
@@ -247,11 +254,15 @@ async function feed(native) {
         return [css.backgroundColor, css.backgroundImage];
       }),
     );
-    for (const surface of surfaces)
-      assert.deepEqual(surface, ["rgba(0, 0, 0, 0)", "none"]);
+    assert.deepEqual(surfaces, [["rgb(245, 242, 230)", "none"], ["rgba(0, 0, 0, 0)", "none"]]);
+    await main.locator(".webview-scene .street-world").waitFor();
+    assert.match(await main.locator("header h1").evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
+    assert.deepEqual(await main.locator(".reading-desk nav button").allTextContents(), ["마을", "서점", "독서 카페"]);
   }
   assert.equal(await main.getAttribute("aria-busy"), "false");
-  assert.equal((await main.locator("header").boundingBox()).y, y);
+  const loadedY = (await main.locator("header").boundingBox()).y;
+  if (native) assert(loadedY > y);
+  else assert.equal(loadedY, y);
   assert.deepEqual(calls, [native ? "POST session" : "GET posts"]);
   assert.equal(await main.locator("header button").count(), native ? 1 : 0);
   held = new Promise((r) => {
@@ -268,13 +279,13 @@ async function feed(native) {
     held = new Promise((r) => {
       release = r;
     });
-    assert.deepEqual(await main.locator("nav button").allTextContents(), ["전체", "내 추천", "북마크", "숨긴 글"]);
+    assert.deepEqual(await main.locator(":scope > nav button").allTextContents(), ["전체", "내 추천", "북마크", "숨긴 글"]);
     await main.getByRole("button", { name: "내 추천", exact: true }).click();
     await p.locator('main[aria-busy="true"]').waitFor();
     assert.equal(await main.locator("article").count(), 0);
     release();
     await main.locator("article").waitFor();
-    assert.equal(await main.locator("nav [aria-current]").innerText(), "내 추천");
+    assert.equal(await main.locator(":scope > nav [aria-current]").innerText(), "내 추천");
     for (const label of ["이용 규칙과 개인정보", "차단한 독자", "내 공개 활동 삭제"]) {
       assert.equal(await main.getByText(label, { exact: true }).count(), 0);
     }

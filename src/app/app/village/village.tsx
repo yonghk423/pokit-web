@@ -11,6 +11,8 @@ import { Rules, PostMenu, Contact } from "./safety";
 import { Visit, key, storeId } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
+import { ReadingDesk, useRooms } from "./sky/rooms";
+import { VillageSky } from "./sky/village-sky";
 import { VillageStreet } from "./village-street";
 import { size, clean, validText } from "./validation";
 import { type Entry, type Note } from "./types";
@@ -527,7 +529,9 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       (event, id, p) => nativeEvent(event, id, p),
     );
   }, [visit]);
-  const displayedPosts = fetching === "replace" ? [] : posts;
+  const scene = app && mode !== "off" && !editor;
+  const rooms = useRooms({ available: scene, embedded: true, wide: false, locale, monitor: false });
+  const displayedPosts = fetching === "replace" ? [] : rooms.visible(posts, scope === "hidden");
   const validReason = !!editor && validText(clean(editor.reason));
   const valid = validReason && validText(clean(editor.nickname), true);
   const canSubmit = member && !busy && (
@@ -559,10 +563,12 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
     <>
     <main
       inert={!!preview}
-      className={[paper.library, styles.page, reader && styles.reader, editor && styles.composing].filter(Boolean).join(" ")}
+      className={[paper.library, styles.page, scene && "library-root", reader && styles.reader, editor && styles.composing].filter(Boolean).join(" ")}
       aria-busy={status === "waiting" || !!fetching}
       data-locale={locale}
       data-surface={surface}
+      data-webview={scene ? "village" : undefined}
+      data-room={rooms.room}
       aria-label="Village"
     >
       {(!surface || surface === "web") && (
@@ -604,13 +610,13 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
           )}
         </div>
       )}
-      {!editor && (surface === "app" || surface === "connecting") && (
+      {!scene && !editor && (surface === "app" || surface === "connecting") && (
         <div className={styles.villageTitle} role="heading" aria-level={1}>
           <span>DAYLIGHT</span>
           <span>BOOK VILLAGE</span>
         </div>
       )}
-      {!editor && (
+      {!editor && !scene && (
         <div className={styles.masthead}>
           <VillageStreet />
           {!showIdentity && languagePicker}
@@ -663,8 +669,10 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
       ) : (
         status === "ready" && (
           <>
+            {scene && !showIdentity && !visit.has("social") && <div className="webview-language">{languagePicker}</div>}
             {app && visit.has("social") && !editor && (
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="webview-account flex flex-wrap items-center justify-center gap-2">
+                {!showIdentity && languagePicker}
                 {member ? (
                   <PillButton disabled={busy} onClick={() => authenticate()}>{t("logout")}</PillButton>
                 ) : (
@@ -685,6 +693,15 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                   </>
                 )}
               </div>
+            )}
+            {scene && (
+              <>
+                <VillageSky embedded locale={locale} rooms={rooms} inert={!!preview} />
+                <ReadingDesk state={rooms} locale={locale} posts={fetching === "replace" ? [] : posts}
+                  scope={scope} disabled={busy}
+                  write={member && profile && rename === undefined && !locked && !nameLimited
+                    ? (entry) => perform(() => open(entry)) : undefined} />
+              </>
             )}
             {naming && (
               <section className={styles.naming}>
@@ -898,7 +915,7 @@ export default function Village({ previewLabels }: { previewLabels: PreviewLabel
                       <LoadingCard />
                     </>
                   )}
-                  {!fetching && !posts.length && !more && (
+                  {rooms.room !== "cafe" && !fetching && !posts.length && !more && (
                     <p className={styles.empty}>
                       {app && (
                         <span aria-hidden="true" className={styles.bookCrate} />

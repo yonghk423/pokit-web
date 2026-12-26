@@ -1,0 +1,211 @@
+@reference "../../../globals.css";
+
+/* A native tab owns the viewport. Keep the illustration in the document flow. */
+main[data-webview] {
+  --room-blue: var(--color-village-blue);
+  --room-font: Georgia, "AppleMyungjo", "Batang", serif;
+  --room-edge: color-mix(in srgb, var(--room-blue) 34%, transparent);
+  --room-text: var(--room-blue);
+  --room-surface: var(--color-village-surface);
+  --webview-edge: clamp(12px, 3.7vw, 32px);
+  --reader-ink: var(--room-blue);
+  --reader-line: var(--room-edge);
+  --reader-green: var(--room-blue);
+}
+body:has(main[data-webview]), main[data-webview][data-webview] {
+  @apply bg-village-paper;
+}
+main[data-webview][data-webview] {
+  @apply mx-auto w-full max-w-[1120px] pt-0;
+  padding-inline: var(--webview-edge);
+}
+main[data-webview] .webview-scene {
+  --title-ink: var(--sky-ink);
+  @apply pointer-events-auto relative inset-auto isolate text-center;
+  height: clamp(208px, 61vw, 376px);
+  margin-inline: calc(-1 * var(--webview-edge));
+}
+main[data-webview] .webview-scene .street-world {
+  --shop-size: min(49vw, 327px);
+  --street-ground: 89%;
+  --street-corner: 33%;
+  @apply absolute;
+  mask-image: linear-gradient(transparent 30px, black 64px);
+}
+main[data-webview] .webview-scene .sky-title {
+  @apply relative z-[1] m-0 h-auto gap-1 pt-2 text-[clamp(1.85rem,8.6vw,3.75rem)] leading-none;
+}
+main[data-webview] .webview-scene .sky-controls {
+  @apply pointer-events-none inset-x-2 top-2 z-[2] justify-between;
+}
+main[data-webview] .sky-controls .button-pill {
+  @apply pointer-events-auto grid size-11 place-items-center rounded-full border-none bg-transparent p-0 text-inherit shadow-none;
+}
+main[data-webview] .sky-controls .button-pill:active {
+  @apply bg-current/10;
+}
+main[data-webview] .webview-interior {
+  @apply absolute inset-x-0 bottom-0 flex items-end justify-between;
+}
+main[data-webview] .webview-interior .room-print {
+  @apply relative inset-auto w-[min(46vw,310px)] transform-none;
+}
+main[data-webview] .webview-interior .room-print:last-child { @apply ml-auto; }
+main[data-webview] .webview-account, main[data-webview] .webview-language {
+  @apply flex min-h-0 flex-wrap items-center justify-end gap-2 text-[var(--room-blue)] empty:hidden;
+}
+main[data-webview] .webview-account > :first-child:not(button) { @apply mr-auto; }
+main[data-webview] .webview-account .button-pill {
+  @apply min-h-11 border-none bg-transparent px-2 font-sans text-sm text-inherit shadow-none;
+}
+main[data-webview] .webview-account .button-pill > span,
+main[data-webview] .reading-desk .button-pill > span:first-child[aria-hidden]:empty { @apply hidden; }
+main[data-webview] .reading-desk { @apply mb-5; }
+main[data-webview] .reading-desk nav {
+  @apply m-0 grid grid-cols-3 items-stretch gap-0 p-0 font-sans;
+}
+main[data-webview] .reading-desk nav button {
+  @apply w-full bg-transparent px-0 text-sm tracking-normal text-inherit opacity-100 shadow-none;
+}
+main[data-webview] .reading-desk nav button[aria-current] {
+  @apply font-bold shadow-[inset_0_-3px_currentColor];
+}
+main[data-webview] .reading-desk .room-heading {
+  @apply my-4 text-lg font-semibold tracking-tight;
+}
+main[data-webview] .reading-desk .book-rail {
+  @apply grid auto-cols-[clamp(100px,29%,168px)] grid-flow-col justify-start gap-3 overflow-x-auto px-1 pb-3 snap-x snap-proximity;
+  scrollbar-width: none;
+}
+main[data-webview] .reading-desk .book-rail::after { @apply hidden; }
+main[data-webview] .reading-desk .book-rail .room-cover,
+main[data-webview] .reading-desk .webview-results .room-cover {
+  @apply flex w-full min-w-0 snap-start flex-col items-start justify-start gap-1 p-0 text-left tracking-normal;
+}
+main[data-webview] .room-cover .room-artwork {
+  @apply mb-1 aspect-[1/1.34];
+}
+main[data-webview] .room-artwork picture, main[data-webview] .library-rail-cover picture {
+  @apply absolute inset-0 flex items-end justify-center;
+}
+main[data-webview] .room-artwork picture img, main[data-webview] .library-rail-cover picture img {
+  @apply static h-auto max-h-full w-auto max-w-full rounded-[1px] object-contain shadow-[2px_3px_0_color-mix(in_srgb,var(--room-blue)_20%,transparent),4px_6px_10px_color-mix(in_srgb,var(--room-blue)_14%,transparent)];
+}
+main[data-webview] .room-cover small { @apply line-clamp-1; }
+main[data-webview] .book-rail:has(.room-pending) { @apply grid-cols-1; }
+main[data-webview] .webview-results {
+  @apply grid grid-cols-[repeat(auto-fill,minmax(min(28%,128px),1fr))] gap-x-3 gap-y-6;
+}
+main[data-webview] .reading-desk .room-page { @apply mx-auto max-w-2xl; }
+main[data-webview] .reading-desk .room-links { @apply flex flex-wrap items-center justify-center; }
+main[data-webview] .reading-desk .room-reviews { @apply flex-wrap; }
+main[data-webview] .reading-desk .room-front h2 { @apply text-balance; }
+main[data-webview] .reading-desk .room-copy p { @apply break-words; }
+
+/* The search, sort, preview and picker still belong to LibraryContent. */
+main[data-webview="library"] .library-main { @apply w-full max-w-none p-0; }
+main[data-webview="library"] [data-webview-finder],
+main[data-webview="library"] [data-webview-finder] > div,
+main[data-webview="library"] [data-webview-finder] > div > div,
+main[data-webview="library"] #library-charts {
+  @apply m-0 w-full max-w-none border-0 bg-none p-0 shadow-none;
+  border-image: none;
+}
+main[data-webview] [data-webview-finder] form,
+main[data-webview] .reading-desk form.webview-search {
+  @apply m-0 flex w-full items-center gap-1 border-2 border-[var(--room-blue)] bg-[var(--room-surface)] p-0 text-[var(--room-blue)] shadow-[0_3px_0_color-mix(in_srgb,var(--room-blue)_15%,transparent)];
+}
+main[data-webview] .reading-desk form.webview-search { @apply mb-4; }
+main[data-webview] [data-webview-finder] form svg { @apply mx-0 ml-3 size-5 text-inherit; }
+main[data-webview] [data-webview-finder] form::before,
+main[data-webview] [data-webview-finder] form::after,
+main[data-webview] [data-webview-finder] button[type="submit"] span::before,
+main[data-webview] #library-charts h2::before { @apply hidden; }
+main[data-webview] [data-webview-finder] input,
+main[data-webview] .reading-desk form.webview-search input[type="search"] {
+  @apply h-11 min-w-0 flex-1 border-none bg-transparent px-2 py-0 font-sans text-base text-inherit shadow-none placeholder:text-inherit placeholder:opacity-70;
+}
+main[data-webview] [data-webview-finder] form button[type="submit"],
+main[data-webview] .reading-desk form.webview-search button[type="submit"] {
+  @apply min-h-11 rounded-none border-none bg-[var(--room-blue)] px-4 font-sans text-sm font-medium text-white opacity-100;
+}
+main[data-webview] [data-webview-finder] form + div {
+  @apply mt-1 flex flex-wrap justify-center gap-x-3 gap-y-0 font-sans text-[var(--room-blue)];
+}
+main[data-webview] [data-webview-finder] form + div button {
+  @apply text-sm font-medium text-inherit;
+}
+main[data-webview="library"] #library-charts {
+  @apply mt-3 text-[var(--room-blue)];
+}
+main[data-webview="library"] #library-charts > div:first-child {
+  @apply mb-4 flex flex-wrap items-center gap-x-2 gap-y-0 border-b border-[var(--room-edge)] pb-1;
+}
+main[data-webview] #library-charts h2 {
+  @apply m-0 text-xl font-semibold tracking-tight;
+  font-family: var(--room-font);
+}
+main[data-webview] #library-charts :is(summary,select) { @apply gap-1 font-sans text-[13px] text-inherit; }
+main[data-webview] .library-chart-controls {
+  @apply ml-auto hidden gap-1 sm:flex;
+}
+main[data-webview] .library-chart-controls button { @apply size-10 rounded-full border border-[var(--room-edge)] disabled:opacity-40; }
+main[data-webview] .library-chart-rail {
+  @apply m-0 grid list-none auto-cols-[clamp(106px,31%,172px)] grid-flow-col overflow-x-auto p-0 pb-4 snap-x snap-proximity;
+  scrollbar-width: none;
+}
+main[data-webview] .library-chart-rail li { @apply min-w-0 snap-start; }
+main[data-webview] .library-rail-cover {
+  @apply relative block h-[clamp(142px,39vw,208px)] border-b-[5px] border-double border-current;
+  --cover-inset: 0 8% 10px;
+}
+main[data-webview] .library-rail-cover picture { inset: var(--cover-inset); }
+main[data-webview] .library-rail-number { @apply shrink-0 whitespace-nowrap text-lg font-normal italic leading-5; font-family: Georgia, serif; }
+main[data-webview] .library-chart-rail .library-book-title {
+  @apply line-clamp-2 font-sans text-sm font-medium leading-5 text-inherit;
+}
+main[data-webview] .library-chart-rail .library-author {
+  @apply mt-1 block truncate font-sans text-xs text-inherit opacity-75;
+}
+
+
+main[data-webview] .webview-scene:has(.webview-interior) {
+  height: clamp(198px, 58vw, 370px);
+}
+main[data-webview] .reading-desk .room-heading:focus:not(:focus-visible) {
+  @apply no-underline;
+}
+main[data-webview] .reading-desk .room-cover strong {
+  @apply line-clamp-2 break-keep;
+  overflow-wrap: anywhere;
+}
+main[data-webview] .webview-scene .sky-controls button > span { @apply hidden; }
+main[data-webview] .library-chart-rail li button > span:last-child { @apply gap-1 px-[5%]; }
+main[data-webview] #library-charts > div:first-child { @apply justify-between; }
+@media (max-width: 365px) {
+  main[data-webview] #library-charts h2 { @apply text-base; }
+  main[data-webview] #library-charts :is(summary, select) { @apply text-xs; }
+}
+
+main[data-webview="library"] #library-charts ~ section h2,
+main[data-webview="library"] [id^="shelf-"] {
+  @apply text-[var(--room-blue)];
+}
+main[data-webview="library"] #library-charts + section,
+main[data-webview="library"] #library-categories > div {
+  @apply w-full max-w-none px-0;
+}
+main[data-webview="library"] [id^="shelf-"] > div:first-child > div:first-child {
+  @apply rounded-none border-x-0 border-b-0 border-t border-[var(--room-edge)] bg-transparent bg-none px-0 py-3 text-inherit shadow-none;
+}
+main[data-webview="library"] [id^="shelf-"] :is(h3,button) {
+  @apply text-inherit;
+}
+main[data-webview="library"] [data-book-card] > span:first-child {
+  @apply border-b-[4px] border-double border-current;
+}
+main.library-root[data-webview="village"][data-room] > header h1 {
+  @apply text-[var(--room-blue)];
+  font-family: var(--room-font);
+}
+main[data-webview="village"] .reading-desk .cafe-audio { @apply font-sans; }

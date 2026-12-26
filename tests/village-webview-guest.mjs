@@ -28,6 +28,12 @@ try {
     const url = new URL(req.url());
     if (url.origin !== base.origin) return route.abort();
     if (!url.pathname.startsWith("/api/")) return route.continue();
+    if (url.pathname === "/api/pokitstory-books") {
+      assert.equal(req.method(), "GET");
+      return route.fulfill({
+        json: { items: [{ ...entry.book, description: "책 소개" }] },
+      });
+    }
     calls.push([
       req.method(),
       url.pathname,
@@ -111,10 +117,27 @@ try {
         .count(),
       0,
     );
+    assert.equal(await page.locator("main footer, main form").count(), 0);
+    const scene = page.locator(".webview-scene");
+    await scene.locator(".street-world").waitFor();
+    const room = (name) => page.getByRole("button", { name, exact: true });
+    await room("움직임 멈추기").click();
+    assert.equal(await scene.getAttribute("data-paused"), "true");
+    await room("서점").click();
+    await page.getByRole("searchbox").fill(entry.book.title);
+    await room("검색").click();
+    await page.locator(".webview-results .room-cover").click();
+    await page.locator(".room-reading").waitFor();
+    assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
+    await room("15분 같이 읽기").click();
+    await page.getByRole("timer").waitFor();
     assert.equal(
-      await page.locator("main footer, main form, .reading-desk").count(),
-      0,
+      await page.locator(".cafe-audio select").first().inputValue(),
+      "",
     );
+    assert.equal(await page.locator("audio").evaluate((el) => el.paused), true);
+    await room("마을").click();
+    assert.equal(page.url(), base.origin + "/app/village" + suffix);
     await page.getByRole("button", { name: "로그인", exact: true }).click();
     for (const provider of ["google", "apple"]) {
       await page.locator('[data-provider="' + provider + '"]').click();
