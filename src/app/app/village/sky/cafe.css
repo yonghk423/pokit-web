@@ -105,9 +105,9 @@ main.library-root[data-room="cafe"] {
   }
 }
 main.library-root[data-sky][data-room="cafe"] .review-feed {
-  @apply max-w-none grid-cols-2 gap-6;
-  & > article:only-child {
-    @apply col-span-full mx-auto w-full max-w-[50rem];
+  @apply max-w-none gap-6;
+  & > article > p[dir] {
+    @apply max-w-[50em];
   }
 }
 .village-sky[data-night="true"] + main.library-root[data-room="cafe"] .review-feed {

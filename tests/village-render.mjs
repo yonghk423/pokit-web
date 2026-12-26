@@ -309,6 +309,18 @@ async function feed(native) {
   await main.locator("article").nth(1).waitFor();
   assert.equal(calls[1], native ? "POST posts" : "GET posts");
   assert.equal(await main.getAttribute("aria-busy"), "false");
+  if (!native) {
+    for (const width of [390, 1440]) {
+      await p.setViewportSize({ width, height: 844 });
+      if (width === 1440) await p.locator("main[data-sky]").waitFor();
+      const cards = main.locator(".review-feed > article");
+      const [first, second] = await cards.evaluateAll((items) =>
+        items.map(item => item.getBoundingClientRect().toJSON()),
+      );
+      assert.equal(first.left, second.left);
+      assert(second.top >= first.bottom, 'Each review should occupy its own row');
+    }
+  }
   if (native) {
     held = new Promise((r) => {
       release = r;
