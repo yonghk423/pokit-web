@@ -1,0 +1,28 @@
+{
+  "counts": {
+    "AppPromotion": 15,
+    "ArticleArchiveListItem": 1,
+    "ArticleCard": 3,
+    "ArticleDisplayTitle": 4,
+    "ArticlePagination": 1,
+    "ArticleSectionCarousel": 1,
+    "ArticlesArchiveSearch": 2,
+    "ArticlesArchiveSections": 1,
+    "ArticlesArchiveView": 1,
+    "DisplayHeading": 3,
+    "LanguageSwitcher": 2,
+    "PillButton": 32,
+    "PillLink": 8,
+    "RelatedArticles": 1,
+    "SectionHeading": 4,
+    "SiteFooter": 1,
+    "SiteHeaderNav": 1,
+    "WellnessNewsDigest": 2
+  },
+  "files": 41,
+  "instances": 83,
+  "controls": 42,
+  "duplicates": 24,
+  "colors": 546,
+  "contrastFailures": 0
+}

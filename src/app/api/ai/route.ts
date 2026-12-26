@@ -1,3 +1,4 @@
+import { designNotification, recentDesignReviews } from "@/lib/ai/design-reviews";
 import { reviewName } from "@/lib/ai/reviews";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -64,6 +65,14 @@ const input = z.discriminatedUnion("action", [
     role: z.enum(roles),
   }),
   z.strictObject({ action: z.literal("stats") }),
+  z.strictObject({ action: z.literal("design-list") }),
+  z.strictObject({
+    action: z.literal("design-share"),
+    number: z.number().int().positive(),
+    sha: z.string().regex(/^[a-f0-9]{40}$/),
+    approved: z.literal(true),
+    test: z.boolean().default(false),
+  }),
   z.strictObject({
     action: z.literal("status"),
     id: z.uuid(),
@@ -201,7 +210,8 @@ export async function POST(req: Request) {
       });
       return Response.json({ queued: true });
     }
-    if (data.action === "stats" || data.action === "status") {
+    if (data.action === "stats" || data.action === "status" ||
+        data.action === "design-share" || data.action === "design-list") {
       const secret = process.env.WORKSPACE_ADMIN_TOKEN;
       const expected = Buffer.from("Bearer " + secret);
       const actual = Buffer.from(req.headers.get("authorization") ?? "");
@@ -212,6 +222,18 @@ export async function POST(req: Request) {
         !timingSafeEqual(expected, actual)
       )
         return fail(401, "관리자 키를 확인하십시오.");
+      if (data.action === "design-list" || data.action === "design-share") {
+        const reviews = await recentDesignReviews(true).catch(() => null);
+        if (!reviews) return fail(502, "GitHub의 최신 검토 내역을 확인할 수 없습니다.");
+        if (data.action === "design-list")
+          return Response.json({ reviews, slack: config.slack }, { headers: { "Cache-Control": "no-store" } });
+        if (!config.slack) return fail(503, "Slack 연결을 확인해 주세요.");
+        const review = reviews.find(r => r.number === data.number && r.sha === data.sha);
+        if (!review) return fail(409, "검토 내역이 변경되었습니다. 다시 조회해 주세요.");
+        const event = designNotification(review, data.test);
+        await queueUiReview(event);
+        return Response.json({ queued: true, id: event.id });
+      }
       if (data.action === "status") await updateReview(data.id, data.status);
       return Response.json(
         { events: await recentEvents() },

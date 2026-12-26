@@ -17,6 +17,8 @@ export type WorkspaceEvent = {
   role?: string;
   comment?: string;
   duration_ms?: number;
+  slack_due_at?: string | null;
+  slack_attempts?: number;
 };
 
 const url = process.env.WORKSPACE_SUPABASE_URL;
@@ -241,6 +243,10 @@ export async function deliverNotification() {
     ...(pinLink ? [pinLink] : []),
     section(document ? "건의 원문\n" + item.suggestion : item.suggestion),
   ];
+  // This target is reserved for authenticated design approvals. Public feedback
+  // schemas only accept targets from reviewName(), which excludes design-pr-*.
+  const design = /^design-pr-[1-9]\d*$/.test(item.review_target ?? "") &&
+    item.role === "POKIT" && typeof item.suggestion === "string";
   const message = await fetch(destination, {
     method: "POST",
     cache: "no-store",
@@ -248,7 +254,7 @@ export async function deliverNotification() {
     signal: AbortSignal.timeout(4500),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      text:
+      text: design ? item.suggestion :
         (item.rating == null
           ? "POKIT Web · 새 건의\n" + item.role
           : "POKIT Web · 새 의견\n평점 " +

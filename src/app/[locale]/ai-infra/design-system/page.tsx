@@ -4,6 +4,7 @@ import { catalog } from "@/design-system/catalog";
 import { examples } from "@/design-system/examples";
 import { Foundations } from "@/design-system/foundations";
 import { cn, monoContainer } from "@/lib/cn";
+import { Adoption } from "./adoption";
 import { TokenFlow } from "./token-flow";
 import { colors, proposalFor, type Color } from "@/design-system/impact";
 import styles from "./token-flow.module.css";
@@ -32,6 +33,7 @@ export default async function DesignSystemPage({
           POKIT
         </Link>
         <nav aria-label="디자인 도구">
+          <a href="#adoption">개발 협업</a>
           <a href="#foundations">기본 스타일</a>
           <a href="#components">컴포넌트</a>
           <a href="/storybook" target="_blank" rel="noreferrer">
@@ -41,6 +43,7 @@ export default async function DesignSystemPage({
         </nav>
       </header>
       <TokenFlow key={initial + hex} initial={initial} proposal={proposal} />
+      <Adoption />
       <section
         className="space-y-5 border-t border-ink/15 pt-6"
         aria-labelledby="foundations"

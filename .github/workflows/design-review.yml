@@ -1,0 +1,73 @@
+name: Design review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: design-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Compare the PR merge result against its first parent, including base updates.
+      - name: Check new UI findings
+        id: audit
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: npm run design:review -- --base HEAD^1 --ci
+      - uses: actions/upload-artifact@v6
+        if: "!cancelled() && steps.audit.outcome != 'skipped'"
+        with:
+          name: design-report
+          path: design-report/
+          retention-days: 14
+          if-no-files-found: error
+      - if: "!cancelled()"
+        run: npm run test:design && npm run design:check
+
+  comment:
+    # No checkout, package install or PR code execution in this job. Forks keep the read-only summary.
+    if: "!cancelled() && github.event.pull_request.head.repo.full_name == github.repository"
+    needs: review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: design-report
+          path: ${{ runner.temp }}/design-report
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require("node:fs");
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.number;
+            const expected = context.payload.pull_request.head.sha;
+            const body = fs.readFileSync(process.env.RUNNER_TEMP + "/design-report/review.md", "utf8");
+            if (body.length > 60000 || !body.startsWith("<!-- pokit-design:v1 " + expected + " ")) {
+              throw Error("Invalid review output");
+            }
+            const {data:pr} = await github.rest.pulls.get({owner, repo, pull_number:issue_number});
+            if (pr.head.sha !== expected || pr.state !== "open") return;
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number, per_page:100});
+            const prior = comments.find(c => c.user.login === "github-actions[bot]" && c.body?.startsWith("<!-- pokit-design:v1 "));
+            if (!prior) await github.rest.issues.createComment({owner, repo, issue_number, body});
+            else if (prior.body !== body) await github.rest.issues.updateComment({owner, repo, comment_id:prior.id, body});

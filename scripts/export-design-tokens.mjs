@@ -1,4 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { snapshot } from "./design/snapshot.mjs";
+import { metrics } from "./design/audit.mjs";
 import { designUsage } from "./lib/design-usage.mjs";
 
 const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
@@ -36,6 +38,7 @@ const usage = await designUsage(groups.color, css);
 for (const [path, data] of [
   ["../public/downloads/pokit-web.tokens.json", groups],
   ["../src/design-system/token-usage.json", usage],
+  ["../src/design-system/adoption.json", metrics(snapshot())],
 ]) {
   const destination = new URL(path, import.meta.url);
   const payload = JSON.stringify(data, null, 2) + "\n";
