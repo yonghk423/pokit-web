@@ -160,6 +160,18 @@ async function website() {
   await p.locator('main[data-webview="library"] .webview-interior').waitFor();
   assert.equal(await p.locator(".room-print").count(), 2);
   await p.locator("#library-search").waitFor();
+  const libraryTheme = p.locator(".webview-scene .sky-controls button").first();
+  const paperLayers = () => p.locator("html, body, body > header, main, .webview-scene, .library-search")
+    .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
+  const daylight = await paperLayers();
+  await libraryTheme.click();
+  const colors = await paperLayers();
+  assert.equal(colors.length, 6);
+  assert.deepEqual(colors.slice(0, 4), Array(4).fill(colors[4]));
+  assert.notEqual(colors[4], daylight[4]);
+  assert.notEqual(colors[5], daylight[5]);
+  await libraryTheme.click();
+  assert.deepEqual(await paperLayers(), daylight);
   assert.equal(await p.locator("[data-webview-finder] form").evaluate(form =>
     getComputedStyle(form.parentElement).borderImageSource), "none");
   assert.equal(await p.locator("#library-charts").evaluate(el => getComputedStyle(el).borderImageSource), "none");

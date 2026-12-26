@@ -154,6 +154,14 @@ try {
       assert.equal(await theme.getAttribute("aria-label"), label);
       assert((await theme.boundingBox()).x < (await room("움직임 멈추기").boundingBox()).x);
       await theme.click();
+      if (label === "밤으로 전환") {
+        const layers = await page.locator("html, body, main, .webview-scene").evaluateAll(nodes =>
+          nodes.map(node => getComputedStyle(node).backgroundColor),
+        );
+        assert.deepEqual(layers, Array(4).fill("rgb(21, 18, 14)"));
+      } else {
+        await checkPaper();
+      }
     }
     await room("움직임 멈추기").click();
     assert.equal(await scene.getAttribute("data-paused"), "true");

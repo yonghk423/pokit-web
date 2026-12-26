@@ -1,0 +1,153 @@
+@reference "../../../globals.css";
+
+/* On desktop the sky precedes main. In compact views it lives inside main.
+   Follow the existing switch in either layout, including header and dialogs. */
+html:has(.village-sky[data-night="true"]) {
+  --night-paper: var(--color-village-ink);
+  --night-ink: var(--color-village-parchment);
+  --night-panel: color-mix(in srgb, var(--night-ink) 8%, var(--night-paper));
+  --night-raised: color-mix(in srgb, var(--night-ink) 16%, var(--night-paper));
+  --night-muted: color-mix(in srgb, var(--night-ink) 78%, var(--night-paper));
+  --night-rule: color-mix(in srgb, var(--night-ink) 32%, transparent);
+  color-scheme: dark;
+  background-color: var(--night-paper);
+
+  & body {
+    --color-village-paper: var(--night-paper);
+    --color-village-blue: var(--night-ink);
+    --color-village-surface: var(--night-panel);
+    --color-library-paper: var(--night-paper);
+    --color-library-ink: var(--night-ink);
+    --color-library-link: var(--night-ink);
+    --color-library-green: var(--night-ink);
+    --color-library-muted: var(--night-muted);
+    --color-library-navy: var(--night-ink);
+    --color-library-caption: var(--night-muted);
+    --color-library-hint: var(--night-muted);
+    --color-library-hover: var(--night-muted);
+    --color-library-focus: var(--night-ink);
+    --color-library-disabled: var(--night-paper);
+    --color-library-rule: var(--night-ink);
+    --color-library-tab-edge: var(--night-rule);
+    --color-library-mint-edge: var(--night-rule);
+    --color-library-underline: var(--night-muted);
+    --color-library-mint: var(--night-raised);
+    --color-library-highlight: var(--night-raised);
+    --color-library-loading: var(--night-panel);
+  }
+
+  & :is(body, body > header, body > footer, main.library-root, .library-note) {
+    --color-paper: var(--night-paper);
+    --color-ink: var(--night-ink);
+    --color-muted: var(--night-muted);
+    --color-green: var(--night-ink);
+    --grain: var(--night-paper);
+    color: var(--night-ink);
+  }
+
+  & :is(body, body > header, body > footer, main[data-webview]) {
+    background: var(--night-paper);
+  }
+  & :is(body > header, main:not([data-sky]) > [role="navigation"]) {
+    --color-white: var(--night-panel);
+    & .header-app-cta {
+      @apply border-[var(--night-rule)] text-[var(--night-ink)] shadow-none;
+      background: var(--night-panel);
+    }
+    & .header-app-cta:is(:hover, [aria-current="page"]),
+    & [role="group"] [aria-current="true"] {
+      @apply bg-[var(--night-raised)] text-[var(--night-ink)];
+    }
+  }
+  & :is([popover], select option, .library-menu) {
+    @apply text-[var(--night-ink)] border-[var(--night-rule)];
+    background: var(--night-panel);
+  }
+
+  /* Reader sprites use a two-color SVG filter, independently of the page. */
+  & #village-reader-print {
+    --color-village-blue: var(--night-paper);
+    --color-village-paper: var(--night-ink);
+  }
+  & [data-library-guide] {
+    --color-ink: var(--night-ink);
+    --color-muted: var(--night-muted);
+    --guide-surface: var(--night-panel);
+    --guide-mint: var(--night-raised);
+    --guide-cream: var(--night-panel);
+    --guide-accent: var(--night-ink);
+    --guide-icon: var(--night-muted);
+    --grain: var(--night-panel);
+    --slip: none;
+    --mint: var(--night-raised);
+
+    & > button {
+      --guide-accent: var(--night-panel);
+    }
+    & dialog button:is(:hover, :focus-visible, :active) {
+      background: var(--night-raised);
+    }
+  }
+
+  & main.library-root {
+    --title-ink: var(--night-ink);
+    --room-blue: var(--night-ink);
+    --room-text: var(--night-ink);
+    --room-edge: var(--night-rule);
+    --room-surface: var(--night-panel);
+    --reader-ink: var(--night-ink);
+    --reader-muted: var(--night-muted);
+    --reader-green: var(--night-ink);
+    --reader-line: var(--night-rule);
+    --edge: var(--night-rule);
+    --margin: var(--night-rule);
+    --blue-line: var(--night-rule);
+    --mint: var(--night-raised);
+    --paper: none;
+    --slip: none;
+    --blue-slip: none;
+    accent-color: var(--night-ink);
+    caret-color: currentColor;
+  }
+  & main.library-root .room-pending {
+    color: var(--night-muted);
+  }
+  & main.library-root .review-feed {
+    --review-ink: var(--night-ink);
+    --review-paper: var(--night-panel);
+  }
+  & main.library-root :is(.library-search, .room-filter select) {
+    background: var(--night-panel);
+    color: var(--night-ink);
+    border-color: var(--night-rule);
+  }
+  & main.library-root .library-search input::placeholder {
+    color: var(--night-muted);
+  }
+  & main.library-root form.library-search button[type="submit"] {
+    background: var(--night-raised);
+    color: var(--night-ink);
+    @apply border-l border-[var(--night-rule)] enabled:hover:underline;
+  }
+
+  /* Paper cutouts have baked-in pale fills. Keep the cover artwork intact. */
+  & main.library-root :is(.library-category-page, .library-summary, .library-description, .library-chart-sheet, .library-search-slip) {
+    border-image-source: none;
+  }
+  & main.library-root :is(.library-tab, .library-strip, .library-shelf-label, .library-results-header, .library-page-number, .library-featured, .library-note) {
+    background: var(--night-panel);
+    color: var(--night-ink);
+    border-color: var(--night-rule);
+  }
+  & main.library-root :is(.library-strip, .library-tab, .library-page-number):is([aria-expanded="true"], [aria-pressed="true"], [aria-current="page"], :hover, .library-save) {
+    background: var(--night-raised);
+    border-color: var(--night-muted);
+  }
+  & main.library-root :is(.library-marker, .library-strip)::before {
+    display: none;
+  }
+  & main.library-root .library-note .library-ruled {
+    color: var(--night-ink);
+    background: none;
+  }
+}
