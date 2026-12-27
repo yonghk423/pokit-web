@@ -611,7 +611,18 @@ function WhenCategoriesExist({ data, children }: { data: LibraryStreams["groups"
   return use(data).length ? children : null;
 }
 
-type LibraryProps = LibraryStreams & { cafeEnabled: boolean; children: React.ReactNode; hero: React.ReactNode; locale: Locale; topics: LibraryTopic[] };
+type LibraryProps = LibraryStreams & {
+  cafeEnabled: boolean;
+  children: React.ReactNode;
+  hero: React.ReactNode;
+  locale: Locale;
+  topics: LibraryTopic[];
+  villageShop?: {
+    header: React.ReactNode;
+    previewOpen: boolean;
+    onSelect: LibraryActions["onSelect"];
+  };
+};
 
 export function LibraryExperience({ messages, ...props }: LibraryProps & { messages: LibraryMessages }) {
   return (
@@ -622,13 +633,13 @@ export function LibraryExperience({ messages, ...props }: LibraryProps & { messa
 }
 
 function LibraryContent({
-  locale, topics, chart, shelves, groups, hero, children, cafeEnabled,
+  locale, topics, chart, shelves, groups, hero, children, cafeEnabled, villageShop,
 }: LibraryProps) {
   const messages = useLibraryMessages();
   const t = createTranslator<LibraryMessages>(messages);
   const sky = useVillageSky();
   const compact = !sky;
-  const [embedded, setEmbedded] = useState<boolean>();
+  const [embedded, setEmbedded] = useState<boolean | undefined>(villageShop ? true : undefined);
   const showBookLoading = useBookLoading(embedded === undefined);
   const [picker, setPicker] = useState(false);
   const [village, setVillage] = useState<"monitor" | "member">();
@@ -640,13 +651,14 @@ function LibraryContent({
     const origin = params.get("village");
     if (!app && (origin === "monitor" || origin === "member")) setVillage(origin);
   }, []);
-  const shop = cafeEnabled && !picker && !!village;
+  const shop = !!villageShop || (cafeEnabled && !picker && !!village);
   const monitor = village === "monitor";
   const canVisitCafe = embedded === false && !picker && cafeEnabled && (sky || shop);
   const searchSectionRef = useRef<HTMLElement>(null);
   const categoriesSectionRef = useRef<HTMLElement>(null);
 
   const [selected, setSelected] = useState<LibraryBook | null>(null);
+  const selectBook = villageShop?.onSelect ?? setSelected;
   const [books, setBooks] = useState<LibraryBook[]>([]);
   const [query, setQuery] = useState("");
   const [listing, setListing] = useState<{
@@ -752,14 +764,18 @@ function LibraryContent({
 
   const scene = (
     <VillageSky locale={locale} library compact={compact}
-      initial={embedded === undefined} inert={!!selected}
+      initial={embedded === undefined} inert={!!selected || villageShop?.previewOpen}
       cafeHref={canVisitCafe ? cafeUrl(locale, monitor) : undefined} />
   );
   const intro = (
     <div className="library-intro">
       {shop && <div className="library-village-return">
-        <a href={villageUrl(monitor)}>← {shelf[locale].home}</a>
-        <span>{shelf[locale].guide}</span>
+        {villageShop ? villageShop.header : (
+          <>
+            <a href={villageUrl(monitor)}>← {shelf[locale].home}</a>
+            <span>{shelf[locale].guide}</span>
+          </>
+        )}
       </div>}
       {compact ? (
         <>
@@ -895,7 +911,7 @@ function LibraryContent({
                     <li key={book.itemId}>
                       <button
                         type="button"
-                        onClick={() => setSelected(book)}
+                        onClick={() => selectBook(book)}
                         className="flex w-full flex-col text-left"
                       >
                         <span className="library-cover-slot">
@@ -955,16 +971,16 @@ function LibraryContent({
     <div className="library-main" id="library-main" tabIndex={-1}>
       {intro}
       <Suspense fallback={<ChartSkeleton sheet={sky} />}>
-        <LibraryCharts chart={chart} key={locale} locale={locale} onSelect={setSelected} />
+        <LibraryCharts chart={chart} key={locale} locale={locale} onSelect={selectBook} />
       </Suspense>
       <Suspense fallback={<ShelvesSkeleton count={topics.length} />}>
-        <CuratedShelves data={shelves} locale={locale} onSelect={setSelected} runSearch={runSearch} />
+        <CuratedShelves data={shelves} locale={locale} onSelect={selectBook} runSearch={runSearch} />
       </Suspense>
       <Suspense fallback={<RowSkeleton />}>
         <WhenCategoriesExist data={groups}>
           <section ref={categoriesSectionRef} id="library-categories"
             className={cn("library-scroll-target", "mt-16 max-nav:mt-12")} aria-labelledby="library-categories-heading">
-            <Categories data={groups} locale={locale} onSelect={setSelected} runSearch={runSearch} />
+            <Categories data={groups} locale={locale} onSelect={selectBook} runSearch={runSearch} />
           </section>
         </WhenCategoriesExist>
       </Suspense>
@@ -980,7 +996,7 @@ function LibraryContent({
           <AppPromotion locale={locale} placement="library-top" />
         </div>
       )}
-      <MemoizedLibraryGuide locale={locale} previewOpen={!!selected} />
+      {!villageShop && <MemoizedLibraryGuide locale={locale} previewOpen={!!selected} />}
 
       {selected ? (
         <BookPreviewModal

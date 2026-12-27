@@ -32,9 +32,17 @@ try {
     const url = new URL(req.url());
     if (url.origin !== base.origin) return route.abort();
     if (!url.pathname.startsWith("/api/")) return route.continue();
+    if (url.pathname === "/api/library-catalog/ko") {
+      assert.equal(await req.headerValue("cookie"), null);
+      return route.fulfill({ json: {
+        messages: JSON.parse(readFileSync(new URL("../src/i18n/messages/ko/library.json", import.meta.url))),
+        chart: null, shelves: [], groups: [],
+      } });
+    }
     if (url.pathname === "/api/pokitstory-books") {
       assert.equal(req.method(), "GET");
-      return route.fulfill({ json: { items: [{ ...entry.book, description: "책 소개" }] } });
+      const book = { ...entry.book, coverUrl: "", publisher: "", pubDate: "", description: "책 소개" };
+      return route.fulfill({ json: { items: [book], totalPages: 1 } });
     }
     calls.push([
       req.method(),
@@ -69,6 +77,7 @@ try {
       });
       window.dispatchEvent(new MessageEvent("message", { data }));
     };
+    window.nativeBack = () => reply("back", crypto.randomUUID(), {});
     window.ReactNativeWebView = {
       postMessage(raw) {
         const msg = JSON.parse(raw);
@@ -93,7 +102,7 @@ try {
         }
         if (msg.viewId !== viewId) throw Error("Mismatched native view");
         window.events.push(action);
-        if (action === "close") window.destination = msg.payload;
+        if (action === "backResult") window.backResults = [...(window.backResults ?? []), msg.payload.result];
         if (action === "login") {
           window.provider = msg.payload.provider;
           reply("authPending", msg.requestId, {});
@@ -223,7 +232,24 @@ try {
     }
     assert.equal(await page.locator(".reading-desk .book-rail, .room-rail-header").count(), 0);
     await room("서점").click();
-    assert.deepEqual(await page.evaluate(() => window.destination), { library: "browse" });
+    const search = page.getByRole("searchbox", { name: "제목·저자 검색" });
+    await search.waitFor();
+    await page.getByRole("heading", { name: "서점", exact: true }).waitFor();
+    assert.equal(await page.locator("main.library-page[data-bookshop]").count(), 1);
+    assert.equal(await page.evaluate(() => window.events.includes("close")), false);
+    assert.equal(page.url(), base.origin + "/app/village" + suffix);
+    await search.fill(entry.book.title);
+    await search.press("Enter");
+    await page.locator("button .library-result-title").filter({ hasText: entry.book.title }).click();
+    await page.getByRole("dialog").waitFor();
+    await page.evaluate(() => window.nativeBack());
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    assert.equal(await search.inputValue(), entry.book.title);
+    if (updateRequired) await page.evaluate(() => window.nativeBack());
+    else await room("독서 커뮤니티").click();
+    await heading.waitFor();
+    assert.deepEqual(await page.evaluate(() => window.backResults), updateRequired ? ["handled", "handled"] : ["handled"]);
+    assert.equal(await page.evaluate(() => window.events.includes("close")), false);
     assert.equal(await page.getByRole("searchbox").count(), 0);
     assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
     await room("같이 읽기").click();
@@ -297,7 +323,7 @@ try {
     assert.deepEqual(errors, []);
   }
   console.log(
-    "WebKit guest handshake, read-only feed and native login cancellation passed",
+    "WebKit guest handshake, inline bookshop search, preview, return and native login checks passed",
   );
 } finally {
   await browser.close();

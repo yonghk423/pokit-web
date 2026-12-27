@@ -1,5 +1,6 @@
 "use client";
 import type { ProviderLogos } from "./provider-logos";
+import { loadShop, VillageShop } from "./village-shop";
 import { BookLoading, useBookLoading } from "@/components/daylight-book";
 import { PillButton, PillLink } from "@/components/pill-button";
 import Image from "next/image";
@@ -82,6 +83,20 @@ function VillageRoute(props: Props) {
 function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?: CafeStart }) {
   const sky = useVillageSky();
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [shop, setShop] = useState<ReturnType<typeof loadShop>>();
+  const shopOrigin = useRef(0);
+  function openShop() {
+    shopOrigin.current = window.scrollY;
+    setShop(loadShop(locale));
+    window.scrollTo(0, 0);
+  }
+  function closeShop() {
+    setShop(undefined);
+    requestAnimationFrame(() => {
+      window.scrollTo(0, shopOrigin.current);
+      document.querySelector<HTMLButtonElement>(".room-shop")?.focus({ preventScroll: true });
+    });
+  }
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   function closePreview() {
     returnFocus.current = preview?.trigger ?? null;
@@ -524,12 +539,16 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
     );
     observer.observe(button);
     return () => observer.disconnect();
-  }, [more, fetching, scope, editor, status, mode]);
+  }, [more, fetching, scope, editor, status, mode, shop]);
 
   const nativeEvent = useEffectEvent(
     (event: string, id: string, p: { selection?: Entry; month?: string; loginRequired?: boolean }) => {
       if (event === "resume") {
         if (p.month) setMonth(p.month);
+        if (shop && (p.selection || p.loginRequired)) {
+          setPreview(null);
+          setShop(undefined);
+        }
         if (!p.selection) void refresh();
         if (!member && (p.loginRequired || p.selection)) setShowLogin(true);
         if (member && p.selection && !locked && !nameLimited) {
@@ -541,6 +560,11 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
       if (event === "back") {
         if (preview) {
           closePreview();
+          visit.post("backResult", { result: "handled" }, id);
+          return;
+        }
+        if (shop) {
+          closeShop();
           visit.post("backResult", { result: "handled" }, id);
           return;
         }
@@ -599,7 +623,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
     locale,
     monitor: false,
     cafe,
-    onOpenLibrary: () => visit.post("close", { library: "browse" }),
+    onOpenLibrary: openShop,
   });
   const square = rooms.room === "square" || (waiting && !embedded && !cafe);
   const showPosts = rooms.room === "cafe";
@@ -729,6 +753,22 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
       onClose={closePreview}
     />
   );
+  if (shop && app) {
+    return (
+      <>
+        <VillageShop
+          key={locale}
+          data={shop}
+          locale={locale}
+          retry={() => setShop(loadShop(locale))}
+          close={closeShop}
+          previewOpen={!!preview}
+          preview={setPreview}
+        />
+        {bookPreview}
+      </>
+    );
+  }
   return (
     <>
       {showBookLoading && <BookLoading fullscreen label={t(showPosts ? "loadingReviews" : "loading")} />}

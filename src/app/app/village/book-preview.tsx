@@ -8,7 +8,7 @@ import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-c
 import { appleCountry, artwork, productUrl, type LocalEdition } from "./book-store";
 import { showStoreLinks } from "./book-settings";
 
-export type Preview = { entry: Entry; mine?: boolean; trigger: HTMLButtonElement };
+export type Preview = { entry: Entry; mine?: boolean; trigger?: HTMLButtonElement };
 export type LibraryAction = {
   label: string;
   title: string;
