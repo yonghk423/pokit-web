@@ -14,6 +14,7 @@ import "./sky.css";
 import "./palette.css";
 import "./compact.css";
 import "./night.css";
+import "./wash.css";
 
 const desktop = "(min-width: 960px) and (min-height: 540px)";
 const reduced = "(prefers-reduced-motion: reduce)";
@@ -157,15 +158,14 @@ export function VillageSky({
   const [paused, setPaused] = useState(() => typeof window === "undefined" || window.matchMedia(reduced).matches);
   const [teasers, setTeasers] = useState([false, false]);
   const room = rooms?.room;
-  const compactCafe = compact && room === "cafe";
   const [offscreen, setOffscreen] = useState(false);
   useEffect(() => {
-    if (!compactCafe || typeof IntersectionObserver === "undefined") return;
-    // The illustrated header scrolls away while the reader browses the feed.
+    if (!compact || typeof IntersectionObserver === "undefined") return;
+    // The compact scenes scroll away with the header.
     const observer = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting));
     observer.observe(scene.current!);
     return () => observer.disconnect();
-  }, [compactCafe]);
+  }, [compact]);
   const [edition] = useState(() => {
     const now = new Date();
     const localDay = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
@@ -215,7 +215,7 @@ export function VillageSky({
       data-square={square || undefined}
       data-place={square ? undefined : room}
       data-bookshop={library || undefined}
-      data-paused={initial || paused || inert || (compact && (!compactCafe || offscreen))}
+      data-paused={initial || paused || inert || (compact && offscreen)}
       inert={initial || inert}
     >
       {/* Map raster illustrations to the street's paper and ink. This also

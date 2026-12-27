@@ -1,0 +1,51 @@
+/* Faint ground colours under the pen lines. The irregular overprints in
+   Plates carry the stronger pigment and leave patches of paper showing. */
+.village-sky {
+  --paint-blue: color-mix(in srgb, var(--color-tertiary-light) 58%, var(--color-indigo));
+  --paint-clay: color-mix(in srgb, var(--color-pink-pastel) 55%, var(--color-village-apricot));
+  --paint-zenith: color-mix(in srgb, var(--paint-blue) 24%, var(--sky-paper));
+  --paint-sky: color-mix(in srgb, var(--color-wash) 23%, var(--sky-paper));
+  --paint-horizon: color-mix(in srgb, var(--color-village-apricot) 16%, var(--sky-paper));
+  --paint-sun: var(--color-village-apricot);
+  --paint-roof: color-mix(in srgb, var(--paint-clay) 45%, var(--sky-paper));
+  --paint-rose: color-mix(in srgb, var(--color-pink) 42%, var(--sky-paper));
+  --paint-apron: color-mix(in srgb, var(--color-village-leaf) 45%, var(--paint-blue));
+  --paint-sage: color-mix(in srgb, var(--color-village-leaf) 23%, var(--sky-paper));
+  --paint-wood: color-mix(in srgb, var(--color-village-apricot) 30%, var(--sky-paper));
+
+  & :is(.room-print, .cafe-alcove, .street-front) {
+    --sky-honey: var(--color-village-apricot);
+  }
+  & .window-clouds { opacity: .78; }
+  & .shop-halo { fill-opacity: .47; }
+  &[data-night="true"] {
+    --paint-zenith: color-mix(in srgb, var(--color-indigo) 58%, var(--sky-paper));
+    --paint-sky: color-mix(in srgb, var(--color-radio) 82%, var(--sky-paper));
+    --paint-horizon: color-mix(in srgb, var(--color-pink) 32%, var(--sky-paper));
+    --paint-sun: color-mix(in srgb, var(--color-village-paper) 74%, var(--color-village-apricot));
+    --paint-apron: var(--color-green-soft);
+    & .window-clouds { opacity: .18; }
+    & .shop-halo { fill-opacity: .8; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .window-clouds { animation: window-drift 14s -6s ease-in-out infinite alternate; }
+  .shelf-vine {
+    transform-origin: 102px 67px;
+    animation: lamp-swing 4.6s -2s ease-in-out infinite alternate;
+  }
+  .shelf-light {
+    --glow: .37;
+    animation: window-light 7s -4s ease-in-out infinite alternate;
+  }
+  .attic-light {
+    --glow: .55;
+    animation: window-light 6.3s -2s ease-in-out infinite alternate;
+  }
+  [data-side="1"] .attic-light { animation-direction: alternate-reverse; }
+}
+@keyframes window-drift {
+  from { transform: translateX(-30px); }
+  to { transform: translateX(72px); }
+}

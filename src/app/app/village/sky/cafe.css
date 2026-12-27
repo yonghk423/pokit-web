@@ -1,36 +1,8 @@
 @reference "../../../globals.css";
 
-/* Keep the ink and paper intact. Paint just the glass, enamel and timber. */
 .village-sky[data-place="cafe"] {
-  --cafe-zenith: color-mix(in srgb, var(--color-tertiary-light) 76%, var(--color-radio));
-  --cafe-sky: color-mix(in srgb, var(--color-wash) 65%, var(--sky-paper));
-  --cafe-horizon: color-mix(in srgb, var(--color-village-apricot) 36%, var(--sky-paper));
-  --cafe-sun: var(--color-village-apricot);
-  --cafe-roof: color-mix(in srgb, var(--color-pink-pastel) 46%, var(--color-village-apricot));
-  --cafe-rose: var(--color-pink);
-  --cafe-apron: color-mix(in srgb, var(--color-village-leaf) 52%, var(--color-indigo));
-  --cafe-sage: color-mix(in srgb, var(--color-village-leaf) 55%, var(--sky-paper));
-  --cafe-panel: color-mix(in srgb, var(--color-wash) 34%, var(--sky-paper));
-  --cafe-wood: color-mix(in srgb, var(--color-village-apricot) 62%, var(--sky-paper));
-  & :is(.room-print, .cafe-alcove) {
-    --sky-honey: var(--color-village-apricot);
-  }
-  & .cafe-clouds { opacity: .79; }
-  & .shop-halo { fill-opacity: .6; }
   & .cafe-stars { display: none; }
   &[data-night="true"] {
-    --cafe-zenith: color-mix(in srgb, var(--color-indigo) 47%, var(--sky-paper));
-    --cafe-sky: var(--color-radio);
-    --cafe-horizon: color-mix(in srgb, var(--color-pink) 43%, var(--color-indigo));
-    --cafe-sun: color-mix(in srgb, var(--color-village-paper) 74%, var(--color-village-apricot));
-    --cafe-roof: color-mix(in srgb, var(--color-village-apricot) 68%, var(--sky-paper));
-    --cafe-rose: color-mix(in srgb, var(--color-pink) 53%, var(--sky-paper));
-    --cafe-apron: var(--color-green-soft);
-    --cafe-sage: color-mix(in srgb, var(--color-village-leaf) 63%, var(--sky-paper));
-    --cafe-panel: color-mix(in srgb, var(--color-green-soft) 26%, var(--sky-paper));
-    --cafe-wood: color-mix(in srgb, var(--color-village-apricot) 39%, var(--sky-paper));
-    & .cafe-clouds { opacity: .18; }
-    & .shop-halo { fill-opacity: .94; }
     & .cafe-birds { display: none; }
     & .cafe-stars { display: inline; }
   }
@@ -40,7 +12,6 @@
    VillageSky pauses the whole print for reduced motion and when off screen. */
 @media (prefers-reduced-motion: no-preference) {
   .village-sky[data-place="cafe"] {
-    & .cafe-clouds { animation: cafe-drift 14s -6s ease-in-out infinite alternate; }
     & .cafe-pendant {
       transform-origin: 0 0;
       animation: cafe-sway 4.7s -1s ease-in-out infinite alternate;
@@ -63,10 +34,6 @@
       animation: cafe-breathe 2.3s ease-in-out infinite alternate;
     }
   }
-}
-@keyframes cafe-drift {
-  from { transform: translateX(-30px); }
-  to { transform: translateX(72px); }
 }
 @keyframes cafe-sway {
   from { transform: rotate(-3.5deg); }

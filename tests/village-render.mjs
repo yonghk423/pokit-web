@@ -39,11 +39,12 @@ async function open(locale = "en-US") {
   });
   return p;
 }
+// Use the page's reduced-motion preference for captures. Playwright's
+// "disabled" option restarts paused CSS animations when restoring the page.
 async function snap(p, name) {
   if (shots)
     await p.screenshot({
       path: shots + "/" + name + ".png",
-      animations: "disabled",
     });
 }
 async function responsive(p, selector, label) {
@@ -88,7 +89,6 @@ async function responsive(p, selector, label) {
     if (shots && (width === 1440 || width === 320))
       await p.locator(selector).screenshot({
         path: shots + "/" + label + "-" + width + ".png",
-        animations: "disabled",
       });
   }
 }
@@ -139,6 +139,20 @@ async function layout(p, kind, host) {
   return result;
 }
 
+async function sceneMotion(p, expected) {
+  const scene = p.locator(".village-sky");
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.locator('.village-sky[data-paused="false"]').waitFor();
+  const running = () => scene.evaluate(node => node.getAnimations({ subtree: true })
+    .filter(a => a.playState === "running" && a.animationName)
+    .map(a => a.animationName));
+  const names = await running();
+  for (const name of expected) assert(names.includes(name), name);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.locator('.village-sky[data-paused="true"]').waitFor();
+  assert.deepEqual(await running(), []);
+}
+
 async function website() {
   const p = await open("ja-JP");
   p.setDefaultNavigationTimeout(45000);
@@ -163,7 +177,12 @@ async function website() {
     await p.locator('main [role="navigation"] [aria-current="page"]').innerText(),
     "Village",
   );
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.locator(".compact-scene .street-air").waitFor();
+  await sceneMotion(p, ["ink-breeze", "falling-leaf", "window-light"]);
   await responsive(p, 'main [role="navigation"]', "village-header");
+  await p.locator("main[data-sky]").waitFor();
+  await sceneMotion(p, ["ink-breeze", "window-light"]);
   assert.equal(await p.locator(".sky-title").count(), 0);
   await p.getByRole("link", { name: "서점 둘러보기" }).waitFor();
   await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).click();
@@ -174,6 +193,8 @@ async function website() {
   await p.waitForURL(base + "/ko/app/library");
   await p.locator("body > header").waitFor();
   await responsive(p, "body > header", "library-header");
+  await p.locator("main[data-sky]").waitFor();
+  await sceneMotion(p, ["window-drift", "lamp-swing", "window-light"]);
   await p.locator("#library-charts").waitFor({ timeout: 30000 });
   const libraryLayout = await layout(p, "library", "web");
   await nav.nth(1).click();
@@ -196,6 +217,7 @@ async function website() {
   assert.equal(await p.locator("body > .village-sky, .library-village-return").count(), 0);
   await p.locator("#library-search").waitFor();
   const libraryTheme = p.locator(".compact-scene .sky-controls button").first();
+  await sceneMotion(p, ["window-drift", "lamp-swing", "window-light"]);
   const paperLayers = () => p.locator("html, body, body > header, main, .compact-scene, .library-search")
     .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
   const daylight = await paperLayers();

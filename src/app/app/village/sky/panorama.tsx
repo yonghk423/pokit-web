@@ -24,7 +24,7 @@ function Rooftops() {
           <path d="M3 4h11v18H3zM3 11h11M9 4v18M1 24h16" fill="var(--sky-glass)" />
         </pattern>
         <g id="town-house" fill="var(--sky-paper)">
-          <path d="M7 42 21 9H65L77 42M22 9V0h7v9M56 9V3h6v6" />
+          <path d="M7 42 21 9H65L77 42M22 9V0h7v9M56 9V3h6v6" fill="var(--paint-roof)" />
           <path d="M4 42H80V47H4zM9 47H76V167H9z" />
           <path d="M16 48H72V141H16Z" fill="url(#town-windows)" stroke="none" />
           <path d="M7 113H78M8 119H78M17 167V136Q23 118 31 136V167M39 134H67V153H39ZM39 140H67M53 134V153" />
@@ -33,7 +33,7 @@ function Rooftops() {
         <g id="town-plane">
           <path d="M0 2V-58M-1 -15l-18 -22M2 -33l12 -15M-1 -27l-10 -18M-3 1H6" />
           <path
-            fill="var(--sky-paper)"
+            fill="var(--paint-sage)"
             d="M-6 -21q-17 5 -17 -9q-14 -8 -3 -21q-3 -15 10 -14q6 -14 18 -8q17 -4 16 10q20 8 10 21q6 11 -7 15q-1 8 -14 6"
           />
           <path d="M0 1V-51M-1 -22l-11 -14M0 -35l9 -14M-20 -46l6 -5M-9 -60l5 -3M15 -40l6 -6M15 -34l5 -3" />
