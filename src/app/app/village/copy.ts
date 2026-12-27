@@ -227,18 +227,12 @@ const words = {
     "還沒有推薦。",
   ],
   more: ["더 보기", "More", "もっと見る", "載入更多"],
-  invite: [
-    "Village 탭이 있는 Daylight 앱에서 책을 추천하고 공감을 남길 수 있어요.",
-    "Recommend books and leave likes in versions of Daylight with the Village tab.",
-    "VillageタブのあるDaylightアプリで、本をおすすめしたり共感を送ったりできます。",
-    "在有 Village 分頁的 Daylight App 中，你可以推薦書籍和按愛心。",
-  ],
-  install: [
-    "App Store에서 Daylight 받기",
-    "Get Daylight on the App Store",
-    "App StoreでDaylightを入手",
-    "在 App Store 下載 Daylight",
-  ],
+  loginFail: ["로그인하지 못했어요. 잠시 후 다시 시도해 주세요.", "Couldn’t sign in. Please try again.", "ログインできませんでした。もう一度お試しください。", "無法登入，請稍後再試。"],
+  findBook: ["책 제목이나 저자 검색", "Search by title or author", "タイトル・著者で検索", "搜尋書名或作者"],
+  pickReviewBook: ["리뷰를 쓸 책을 골라 주세요", "Choose a book to review", "感想を書く本を選んでください", "選擇要撰寫書評的書"],
+  searchBook: ["검색", "Search", "検索", "搜尋"],
+  noBooks: ["검색 결과가 없어요.", "No books found.", "本が見つかりません。", "找不到書籍。"],
+  loadingProviders: ["로그인 방법을 불러오는 중…", "Loading sign-in options…", "ログイン方法を読み込んでいます…", "正在載入登入方式…"],
 };
 export type Word = keyof typeof words;
 export function language(locale: string): Locale {

@@ -58,7 +58,56 @@ function browserLocale() {
 }
 
 const root = "/api/library-notes/v1";
+export type Provider = "google" | "apple";
+function loginMarker() {
+  try {
+    return document.cookie.split("; ").find(c => c.startsWith("village-login="))?.split("=")[1] ?? "";
+  } catch { return ""; }
+}
 export class Visit {
+  private webDoc = "";
+  private generation = "";
+  loginError = false;
+  get member() { return !!this.csrf; }
+  get changed() { return !this.app && this.generation !== loginMarker(); }
+
+  private async browser(action: "providers" | "session" | "login" | "logout", provider?: Provider) {
+    const res = await fetch(root + "/auth", {
+      method: "POST", cache: "no-store", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, provider, viewId: this.webDoc, generation: this.generation, search: action === "login" ? location.search : undefined }),
+      signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(14000)]),
+    });
+    if (!res.ok) throw Error(res.status === 401 ? "expired" : "failed");
+    return res.json();
+  }
+  async availableProviders(): Promise<Provider[]> {
+    const data = await this.browser("providers");
+    return (["google", "apple"] as const).filter(p => data.providers.includes(p));
+  }
+  async authenticate(provider?: Provider) {
+    const action = provider ? "login" : "logout";
+    if (this.app) {
+      const p = await this.ask(action, "authResult", { provider });
+      if (p.result === "ok" || p.result === "cancelled") return;
+      throw Error("failed");
+    }
+    const response = await this.browser(action, provider);
+    if (!provider) return location.reload();
+    const destination = new URL(response.url);
+    if (destination.pathname !== "/auth/v1/authorize" ||
+        (destination.origin !== "https://wvvtyaxsedpqiscogrwk.supabase.co" &&
+        !(location.origin === "http://localhost:3107" && destination.origin === "http://127.0.0.1:56321")))
+      throw Error("failed");
+    location.assign(destination.href);
+  }
+  private async browserSession(): Promise<Result> {
+    const result: Result = await this.browser("session");
+    if (!result.csrf || !Array.isArray(result.posts)) throw Error("expired");
+    this.csrf = result.csrf;
+    return result;
+  }
+
   private doc = "";
   private refreshAfter = 0;
   markFeedRead() {
@@ -76,10 +125,6 @@ export class Visit {
   >();
   private renewed?: Promise<void>;
   private abort = new AbortController();
-  // Guests have a native view ID, but only a ticket exchange grants a member session.
-  get member() {
-    return this.app && !!this.csrf;
-  }
   get app() {
     return !!this.doc;
   }
@@ -139,6 +184,7 @@ export class Visit {
   ) {
     this.abort = new AbortController();
     this.doc = "";
+    this.webDoc = "";
     this.csrf = "";
     this.features.clear();
     const controller = this.abort;
@@ -163,7 +209,7 @@ export class Visit {
     };
     const deadline = window.setTimeout(failure, 16000);
     const receive = async (e: MessageEvent) => {
-      if (ended || e.source || typeof e.data !== "string") return;
+      if (ended || !native() || e.source || typeof e.data !== "string") return;
       let msg: Packet;
       try {
         msg = JSON.parse(e.data);
@@ -215,7 +261,22 @@ export class Visit {
         clearInterval(timer);
         const locale = browserLocale();
         opening(false, locale);
-        this.run("list", {})
+        this.generation = loginMarker();
+        this.loginError = location.hash === "#login-failed";
+        if (this.loginError) history.replaceState(history.state, "", location.pathname + location.search);
+        const first = async () => {
+          if (this.generation) {
+            this.webDoc = crypto.randomUUID();
+            try { return await this.browserSession(); }
+            catch {
+              if (ended) throw Error("expired");
+              this.loginError = true;
+              this.generation = loginMarker();
+            }
+          }
+          return this.run("list", {});
+        };
+        first()
           .then((r) => {
             if (!ended) {
               stop();
@@ -239,6 +300,7 @@ export class Visit {
     data: Record<string, unknown>,
     retry = true,
   ): Promise<Result> {
+    if (this.member && this.changed) throw Error("expired");
     if (!this.member && action !== "list") throw Error("forbidden");
     const before = data.before as { time: string; id: string } | undefined;
     const query =
@@ -257,13 +319,18 @@ export class Visit {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "x-village-view": this.doc,
+              "x-village-view": this.doc || this.webDoc,
               "x-village-csrf": this.csrf,
             },
             body: JSON.stringify({ action, data }),
           }
         : {}),
     });
+    if (this.member && r.status === 401 && retry && !this.app && !this.changed) {
+      this.renewed ??= this.browserSession().then(() => {}).finally(() => { this.renewed = undefined; });
+      await this.renewed;
+      return this.run(action, data, false);
+    }
     if (this.member && r.status === 401 && retry && this.has("renew")) {
       this.renewed ??= this.ask("renew", "ticket", {})
         .then(async (p) => {

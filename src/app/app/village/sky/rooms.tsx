@@ -2,7 +2,7 @@
 import { BookLoading } from "@/components/daylight-book";
 
 import { isCuratedBook } from "@/lib/library-curation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
 import { BookCoverImage } from "@/app/[locale]/(site)/(pages)/app/library/book-cover";
 import { useBookRail } from "@/app/[locale]/(site)/(pages)/app/library/use-book-rail";
@@ -246,8 +246,8 @@ type DeskProps = {
   posts: Note[];
   reviewsPending: boolean;
   scope?: "feed" | "mine" | "bookmarks" | "hidden";
-  picker?: { toggle: () => void; label: string };
-  reviewAccess?: "app";
+  picker?: { toggle: () => void; label: string; expanded?: boolean };
+  reviewAccess?: ReactNode;
   write?: (entry: Entry) => void;
   disabled?: boolean;
 };
@@ -264,12 +264,14 @@ function ReviewAction({ locale, entry, write, picker, reviewAccess, disabled }:
       <path d="m4 15 12-12a2.8 2.8 0 0 1 4 4L8 19l-6 2zM14 5l4 4m-5 12h8" />
     </svg>
   );
-  if (reviewAccess === "app") return <span className="room-review-note">{t.appReview}</span>;
+  if (reviewAccess) return reviewAccess;
   if (entry ? !write : !picker) return null;
   return (
     <PillButton
       className="room-write"
       disabled={disabled || (!!entry && !entry.book.title)}
+      aria-expanded={picker?.expanded}
+      aria-controls={picker?.expanded ? "review-book-picker" : undefined}
       onClick={() => entry ? write?.(entry) : picker?.toggle()}
     >
       {pen}{picker?.label ?? t.review}

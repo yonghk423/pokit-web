@@ -85,8 +85,11 @@ main.library-root[data-room="cafe"] .reading-desk {
     &:hover { @apply underline underline-offset-4; }
     &:focus-visible { @apply outline-solid outline-2 outline-offset-2 outline-[var(--room-text)]; }
   }
-  & .room-review-note {
-    @apply text-sm font-sans break-keep;
+  & .room-reviews .village-account {
+    @apply max-w-full items-center;
+    & .village-provider-row .button-pill {
+      @apply min-h-11 rounded-full px-3 bg-transparent border border-[var(--room-edge)] text-inherit shadow-none;
+    }
   }
   & .room-filter {
     @apply min-w-0 max-w-[min(52%,18rem)];

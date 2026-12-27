@@ -5,14 +5,13 @@ import { PillButton, PillLink } from "@/components/pill-button";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
-import { appStoreUrl } from "@/config/site";
-import { AppStoreQr } from "@/components/app-store-qr";
+import { WebPicker } from "./web-picker";
 import { DaylightLinks } from "@/components/daylight-links";
 import "@/app/[locale]/(site)/(pages)/app/library/library.css";
 import "./village.css";
 import { FeedCard } from "./feed-card";
 import { Rules, PostMenu, Contact } from "./safety";
-import { Visit, key, storeId } from "./visit";
+import { Visit, key, storeId, type Provider } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
 import { initialLanguage, VillageLanguage } from "./village-language";
 import { ReadingDesk, useRooms } from "./sky/rooms";
@@ -131,22 +130,34 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   const [pendingReactions, setPendingReactions] = useState<Set<string>>(() => new Set());
   const scroll = useRef(0);
   const app = status === "ready" && visit.app;
-  const member = app && visit.member;
+  const member = status === "ready" && visit.member;
+  const web = surface === "web" && status === "ready";
+  const [picking, setPicking] = useState(false);
+  const [webProviders, setWebProviders] = useState<Provider[]>();
   const [showLogin, setShowLogin] = useState(false);
   const [loginFailed, setLoginFailed] = useState(false);
-  function authenticate(provider?: "google" | "apple") {
+  useEffect(() => {
+    if (!web || !showLogin || member) return;
+    let active = true;
+    visit.availableProviders().then(
+      items => { if (active) setWebProviders(items); },
+      () => { if (active) setWebProviders([]); },
+    );
+    return () => { active = false; };
+  }, [web, showLogin, member, visit]);
+
+  function authenticate(provider?: Provider) {
     return perform(async () => {
       setLoginFailed(false);
       try {
-        const { result } = await visit.ask(provider ? "login" : "logout", "authResult", { provider });
-        if (result !== "ok" && result !== "cancelled") throw Error("failed");
+        await visit.authenticate(provider);
       } catch (error) {
         if (!provider) throw error;
         setLoginFailed(true);
       }
     });
   }
-  const editions = useLocalEditions(member, posts, preview?.entry);
+  const editions = useLocalEditions(app && member, posts, preview?.entry);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
@@ -358,7 +369,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   }
 
   function libraryEntry(entry: Entry): Entry | undefined {
-    if (!allowLibrarySave || !member || editor) return;
+    if (!app || !allowLibrarySave || !member || editor) return;
     if (entry.source === "yes24") return entry;
     const edition = editions?.get(entry.book.itemId);
     const link = productUrl(entry, true, edition);
@@ -457,7 +468,9 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
     }
   }
   const onVisible = useEffectEvent(() => {
-    if (!document.hidden) void refresh();
+    if (document.hidden) return;
+    if (web && visit.changed && !editor) return location.reload();
+    void refresh();
   });
   const onScroll = useEffectEvent(() => {
     if (refreshAtTop.current && window.scrollY <= 0) {
@@ -468,9 +481,11 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   useEffect(() => {
     const visible = () => onVisible();
     const scroll = () => onScroll();
+    window.addEventListener("pageshow", visible);
     window.addEventListener("scroll", scroll, { passive: true });
     document.addEventListener("visibilitychange", visible);
     return () => {
+      window.removeEventListener("pageshow", visible);
       window.removeEventListener("scroll", scroll);
       document.removeEventListener("visibilitychange", visible);
     };
@@ -546,6 +561,10 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
         setPosts(result.posts);
         setProfile(result.nickname ?? "");
         setMore(result.hasMore);
+        if (visit.loginError) {
+          setLoginFailed(true);
+          setShowLogin(true);
+        }
         setStatus("ready");
         setLocale(initialLanguage(visit.app, lang));
         setMonth(month ?? "");
@@ -593,7 +612,9 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   // Even when session restore fails, the native login handler checks the
   // previous account before starting an explicitly selected provider.
   const social = visit.has("social");
-  const account = app && (!member || social) && (
+  const options = app ? providers : webProviders;
+  const reviewLogin = web && !member && showPosts && !locked;
+  const account = (web || (app && (!member || social))) && (
     <div className="village-account flex flex-wrap items-center justify-end gap-2">
       {member ? (
         <PillButton disabled={busy} onClick={() => authenticate()}>
@@ -601,20 +622,30 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
         </PillButton>
       ) : (
         <>
-          <PillButton disabled={busy} aria-expanded={showLogin} onClick={() => setShowLogin(!showLogin)}>
-            {t("login")}
+          <PillButton
+            className={reviewLogin ? "room-write" : undefined}
+            disabled={busy}
+            aria-expanded={showLogin}
+            onClick={() => {
+              setWebProviders(undefined);
+              setLoginFailed(false);
+              setShowLogin(!showLogin);
+            }}
+          >
+            {reviewLogin ? shelf[locale].signInToReview : t("login")}
           </PillButton>
-          {showLogin && loginFailed && (
+          {showLogin && (loginFailed || options?.length === 0) && (
             <p role="status" className="text-sm">
-              {t("loginRecovery")}{" "}
+              {t(app ? "loginRecovery" : "loginFail")}{" "}
               <PillButton disabled={busy} onClick={() => window.location.reload()}>
                 {t("retry")}
               </PillButton>
             </p>
           )}
-          {showLogin && (
+          {showLogin && !options && <p role="status">{t("loadingProviders")}</p>}
+          {showLogin && !!options?.length && (
             <div className="village-provider-row flex flex-wrap justify-end gap-2">
-              {providers.map((provider) => (
+              {options.map((provider) => (
                 <PillButton
                   key={provider}
                   data-provider={provider}
@@ -671,7 +702,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
       initial={!surface}
       inert={waiting || !!preview}
       languagePicker={sky || square || compactGuest ? languagePicker : undefined}
-      account={compactGuest ? account : undefined}
+      account={compactGuest && !reviewLogin ? account : undefined}
     />
   );
   const bookPreview = preview && (
@@ -733,7 +764,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
           !square && (
             <>
               {identity}
-              {!compactGuest && !identity && (!sky || account) && (
+              {!reviewLogin && !compactGuest && !identity && (!sky || account) && (
                 <div className="village-account-bar">
                   {!sky && languagePicker}
                   {account}
@@ -768,6 +799,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                   <PillLink href={cafeUrl(locale, false)} prefetch={false}>
                     {shelf[locale].enter[1]} <span aria-hidden="true">→</span>
                   </PillLink>
+                  {identity || account}
                 </div>
                 <GuestWindows key={locale} locale={locale} shop={rooms.shop} posts={reviews} />
               </>
@@ -784,8 +816,9 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                 picker={
                   canWrite
                     ? {
-                        label: t("recommend"),
-                        toggle: () =>
+                        label: web ? shelf[locale].review : t("recommend"),
+                        expanded: web ? picking : undefined,
+                        toggle: web ? () => setPicking(!picking) : () =>
                           perform(async () => {
                             const response = await visit.ask("pick", "picked", {});
                             if (response.result === "selected" && response.selection)
@@ -794,7 +827,18 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                       }
                     : undefined
                 }
-                reviewAccess={!embedded && !locked ? "app" : undefined}
+                reviewAccess={reviewLogin ? account : undefined}
+              />
+            )}
+            {web && picking && canWrite && showPosts && !rooms.book && (
+              <WebPicker
+                locale={locale}
+                disabled={busy}
+                close={() => setPicking(false)}
+                choose={entry => perform(async () => {
+                  await open(entry);
+                  setPicking(false);
+                })}
               />
             )}
             {naming && (
@@ -1103,15 +1147,6 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                     <button ref={moreButton} disabled={busy} onClick={() => perform(() => list(scope, true))}>
                       {t("more")}
                     </button>
-                  )}
-                  {surface === "web" && (
-                    <footer>
-                      <p>{t("invite")}</p>
-                      <a href={appStoreUrl(locale)}>{t("install")} ↗</a>
-                      <div>
-                        <AppStoreQr locale={locale} />
-                      </div>
-                    </footer>
                   )}
                 </>
               )

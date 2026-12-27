@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers, target } from "../../rpc";
 import { exchange } from "../../exchange";
 import { feed } from "../../feed";
-import { browser, providers, path, verifierCookie } from "../browser";
+import { browser, providers, verifierCookie } from "../browser";
 import {
   flowCookie,
   flowOptions,
@@ -49,24 +49,7 @@ export async function GET(req: NextRequest) {
     )
       return fail();
     const auth = browser(req);
-    if (!(await auth.enabled()).includes(provider)) return fail(503);
-    const { data, error } = await auth.client.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: auth.origin + path + "/callback",
-        skipBrowserRedirect: true,
-        ...(provider === "google"
-          ? { queryParams: { prompt: "select_account" } }
-          : {}),
-      },
-    });
-    if (error || !data.url) return fail(503);
-    const url = new URL(data.url);
-    if (
-      url.origin !== "https://wvvtyaxsedpqiscogrwk.supabase.co" ||
-      url.searchParams.get("code_challenge_method") !== "s256"
-    )
-      return fail(503);
+    const url = await auth.authorize(provider);
     const res = auth.saveVerifier(
       NextResponse.redirect(url, {
         status: 303,

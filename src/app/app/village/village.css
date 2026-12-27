@@ -688,9 +688,22 @@ main.village-page .guest-entry {
 main.village-page .guest-entry .button-pill {
   @apply min-h-11 rounded-full border border-current bg-[var(--village-cream)] px-5 text-[var(--village-ink)] shadow-none hover:underline hover:underline-offset-4;
 }
-main.village-page .guest-entry .button-pill > span:first-child { @apply hidden; }
-main.village-page > footer {
-  @apply mx-auto mt-10 max-w-xl text-center text-[var(--room-text)];
+main.village-page .guest-entry .button-pill > span:first-child:empty { @apply hidden; }
+
+.village-page .village-web-picker form {
+  @apply flex items-center gap-2;
 }
-main.village-page > footer a { @apply inline-flex min-h-11 items-center underline underline-offset-4; }
-main.village-page > footer > div { @apply mx-auto mt-3 hidden w-fit md:block; }
+.village-page .village-web-picker input[type="search"] {
+  @apply min-w-0 flex-1 text-base;
+}
+.village-page .village-web-picker .button-pill {
+  @apply bg-transparent shadow-none border-none;
+  & > span:first-child:empty { @apply hidden; }
+}
+.village-page .village-pick-book {
+  @apply w-full justify-start gap-3 wrap-anywhere border-b border-[var(--room-edge)] py-2;
+  & small { @apply block mt-1; }
+}
+main.village-page .guest-entry :is(.village-account, .village-provider-row) {
+  @apply justify-center;
+}
