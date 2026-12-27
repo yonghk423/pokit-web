@@ -21,13 +21,15 @@ main.library-root.village-page[data-square][data-sky] {
   --guest-veil: color-mix(in srgb, var(--sky-paper) 94%, transparent);
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--guest-center) minmax(0, 1fr);
-  grid-template-rows: 50px auto auto min-content;
+  /* Keep the entrance aligned with the panels while their contents load. */
+  grid-template-rows: 50px var(--guest-top) auto min-content;
   column-gap: var(--guest-gutter);
   @apply content-start mb-0 w-full min-h-svh max-w-none px-[var(--page-edge)] pb-5;
   /* The empty part of the grid above the street lets clicks reach both doors. */
   pointer-events: none;
   & > :not(.guest-windows) { pointer-events: auto; }
   & > [role="navigation"] { @apply col-span-full row-start-1; }
+  & > .guest-entry { @apply self-start; }
   & > .room-loading {
     @apply col-start-2 row-start-3 justify-self-center self-start w-full max-w-[310px] text-[var(--title-ink)];
   }

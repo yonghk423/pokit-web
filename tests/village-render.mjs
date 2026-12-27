@@ -156,6 +156,11 @@ async function sceneMotion(p, expected) {
 async function website() {
   const p = await open("ja-JP");
   p.setDefaultNavigationTimeout(45000);
+  const books = Promise.withResolvers();
+  await p.route("**/api/pokitstory-books?operation=chart**", async (route) => {
+    await books.promise;
+    await route.fulfill({ json: { items: [book.entry.book] } });
+  }, { times: 1 });
   await p.route("**/api/library-notes/v1/posts", (r) =>
     r.fulfill({ json: { posts: [], hasMore: false, mode: "on" } }),
   );
@@ -188,7 +193,12 @@ async function website() {
   await sceneMotion(p, ["ink-breeze", "window-light"]);
   assert.equal(await p.locator(".sky-title").count(), 0);
   await p.getByRole("link", { name: "서점 둘러보기" }).waitFor();
-  await p.getByRole("link", { name: "독서 커뮤니티 들어가기" }).click();
+  const enter = p.getByRole("link", { name: "독서 커뮤니티 들어가기" });
+  const beforeBooks = await enter.boundingBox();
+  books.resolve();
+  await p.locator(".guest-shelf").waitFor();
+  assert.deepEqual(await enter.boundingBox(), beforeBooks, "The book list must not move the entrance");
+  await enter.click();
   await p.locator("#room-reviews").waitFor();
   await p.locator(".room-hint").waitFor();
   assert.equal(await p.locator(".reading-desk .book-rail, .room-rail-header").count(), 0);
