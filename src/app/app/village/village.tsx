@@ -16,7 +16,6 @@ import { FeedCard } from "./feed-card";
 import { Rules, PostMenu, Contact } from "./safety";
 import { Visit, key, storeId, type Provider } from "./visit";
 import { translate, message, type Word, type Locale } from "./copy";
-import { isLocale } from "@/i18n/config";
 import { initialLanguage, VillageLanguage } from "./village-language";
 import { ReadingDesk, useRooms } from "./sky/rooms";
 import { GuestWindows } from "./sky/guest-windows";
@@ -543,17 +542,12 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   }, [more, fetching, scope, editor, status, mode, shop]);
 
   const nativeEvent = useEffectEvent(
-    (event: string, id: string, p: { selection?: Entry; month?: string; loginRequired?: boolean; locale?: string }) => {
+    (event: string, id: string, p: { selection?: Entry; month?: string; loginRequired?: boolean }) => {
       if (event === "resume") {
         if (p.month) setMonth(p.month);
-        const next = p.locale && isLocale(p.locale) && p.locale !== locale ? p.locale : undefined;
-        if (next) setLocale(next);
         if (shop && (p.selection || p.loginRequired)) {
           setPreview(null);
           setShop(undefined);
-        } else if (shop && next) {
-          setPreview(null);
-          setShop(loadShop(next));
         }
         if (!p.selection) void refresh();
         if (!member && (p.loginRequired || p.selection)) setShowLogin(true);

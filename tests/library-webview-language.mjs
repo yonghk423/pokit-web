@@ -36,12 +36,22 @@ try {
   }
   const page = await open();
   await check(page, "en");
+  await page.evaluate(() => localStorage.setItem("daylight.village.locale", "ja"));
   for (const locale of ["ja", "zh-TW", "ko"]) {
     await page.setViewportSize({ width: 320, height: 844 });
     await page.locator("body > header select").selectOption(locale);
     await check(page, locale);
   }
+  assert.deepEqual(await page.evaluate(() => window.selections), []);
   await page.close();
+
+  // A fresh presentation can start at a different locale from the app.
+  // Restore only Library's own preference and keep the requested section.
+  const categories = await context.newPage();
+  await categories.goto(path("zh-TW") + suffix + "#library-categories", { waitUntil: "commit" });
+  await check(categories, "ko", "#library-categories");
+  assert.equal(await categories.evaluate(() => localStorage.getItem("daylight.village.locale")), "ja");
+  await categories.close();
 
   const reopened = await open("#library-search");
   await check(reopened, "ko", "#library-search");
@@ -72,28 +82,6 @@ try {
   assert.equal(selection.source, "yes24");
   assert.equal(selection.book.itemId, book.itemId);
   await reopened.close();
-
-  // The new host owns navigation. An older saved choice (ko) cannot override
-  // Village (en), and a language message must not consume a book selection.
-  const shared = await open("&reading_locale=shared#library-search");
-  await check(shared, "en", "&reading_locale=shared#library-search");
-  await shared.locator("body > header select").selectOption("ja");
-  assert.deepEqual(await shared.evaluate(() => window.selections), [
-    { type: "daylight.library.language.v1", locale: "ja", restore: false },
-  ]);
-  await shared.goto(path("ja") + suffix + "&reading_locale=shared#library-search");
-  await check(shared, "ja", "&reading_locale=shared#library-search");
-  await shared.reload({ waitUntil: "domcontentloaded" });
-  await check(shared, "ja", "&reading_locale=shared#library-search");
-  assert.deepEqual(await shared.evaluate(() => window.selections), []);
-  await shared.close();
-
-  const initial = await open("&reading_locale=initial");
-  await initial.waitForFunction(() => window.selections.length > 0);
-  assert.deepEqual(await initial.evaluate(() => window.selections), [
-    { type: "daylight.library.language.v1", locale: "ko", restore: true },
-  ]);
-  await initial.close();
 
   const web = await context.newPage();
   await web.goto(path("en"), { waitUntil: "domcontentloaded" });
