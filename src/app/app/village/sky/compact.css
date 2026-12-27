@@ -57,7 +57,6 @@ main[data-compact] .compact-interior .room-print {
 main[data-compact] .compact-interior .room-print:last-child { @apply ml-auto; }
 main[data-compact] .reading-desk .button-pill > span:first-child[aria-hidden]:empty { @apply hidden; }
 main[data-compact] .reading-desk { @apply mb-5; }
-main[data-compact="village"] > .room-loading { @apply my-8 text-center text-[var(--room-ink)]; }
 main[data-compact="village"] > .village-picks { @apply min-h-11 px-0 py-0; }
 main[data-compact] .reading-desk .book-rail {
   @apply grid auto-cols-[clamp(100px,29%,168px)] grid-flow-col justify-start gap-3 overflow-x-auto px-1 pb-3 snap-x snap-proximity;

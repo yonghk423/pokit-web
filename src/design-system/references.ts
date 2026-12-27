@@ -191,7 +191,7 @@ export const references: Record<string, Reference> = {
     group: "피드백",
     file: "daylight-book",
     use: "서재에서 책을 찾거나 독서 커뮤니티에서 리뷰를 불러올 때 사용합니다.",
-    behavior: "펼친 책의 페이지가 넘어갑니다. label로 현재 언어의 상태를 전달하고, 상위 로딩 화면에서 상태를 알리는 경우에만 생략합니다.",
+    behavior: "첫 화면부터 SVG로 책장이 넘어갑니다. useBookLoading은 화면 배치와 글꼴 준비까지 기다립니다. 서재와 빌리지 첫 화면에서는 fullscreen으로 종이색 배경 중앙에 표시합니다. label로 현재 언어의 상태를 전달하고, 상위 로딩 화면에서 상태를 알리는 경우에만 생략합니다.",
     check: "동작 줄이기에서는 책이 정지합니다. 요청이 끝나면 아이콘이 사라지고 결과, 빈 상태 또는 재시도가 나타나야 합니다.",
   },
   ArticlePreviewSkeleton: {

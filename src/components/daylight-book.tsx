@@ -28,19 +28,39 @@ function leaf(turn: number, u: number, z: number, offset = 0) {
   );
 }
 function page(turn: number, icon = false) {
-  const edge = (z: number, reverse = false) => arc.map((t) => leaf(turn, reverse ? 1 - t : t, z)).join(" ");
+  const points = icon ? iconArc : arc;
+  const edge = (z: number, reverse = false) => points.map((t) => leaf(turn, reverse ? 1 - t : t, z)).join(" ");
   const outline = "M" + edge(-78) + " " + edge(78, true) + "Z";
   const print = (icon ? [1, 4, 7, 10, 13] : lines)
     .map((i) => {
       const z = -55 + i * 8;
       const end = i === 5 ? 0.56 : i === 13 ? 0.63 : 0.88;
-      return "M" + arc.map((t) => leaf(turn, 0.14 + t * (end - 0.14), z)).join(" ");
+      return "M" + points.map((t) => leaf(turn, 0.14 + t * (end - 0.14), z)).join(" ");
     })
     .join("");
   return { outline, print };
 }
+const iconArc = sequence(7).map(i => i / 6);
 const fullSpreads = [page(0), page(1)];
 const iconSpreads = [page(0, true), page(1, true)];
+
+// CSS starts at first paint. Browsers without CSS path interpolation use SVG animation.
+const turnFrames = sequence(9).map(i => page((1 - Math.cos(Math.PI * i / 8)) / 2, true));
+const turnOutline = turnFrames.map(frame => frame.outline).join(";");
+const turnPrint = turnFrames.map(frame => frame.print).join(";");
+
+const turnStyles = `
+  @supports (d: path("M0 0")) {
+    @keyframes daylight-sheet {
+      ${turnFrames.map(({ outline }, i) => `${i * 12.5}% { d: path("${outline}"); }`).join("")}
+    }
+    @keyframes daylight-print {
+      ${turnFrames.map(({ print }, i) => `${i * 12.5}% { d: path("${print}"); }`).join("")}
+    }
+    .daylight-turn > path:first-of-type { animation: daylight-sheet 1s linear -0.25s infinite; }
+    .daylight-turn > path:last-of-type { animation: daylight-print 1s linear -0.25s infinite; }
+  }
+`;
 
 export const Book = memo(function Book({ open, paused, icon = false }: { open: boolean; paused: boolean; icon?: boolean }) {
   const spreads = icon ? iconSpreads : fullSpreads;
@@ -48,6 +68,7 @@ export const Book = memo(function Book({ open, paused, icon = false }: { open: b
   const sheet = useRef<SVGPathElement>(null);
   const print = useRef<SVGPathElement>(null);
   useEffect(() => {
+    if (icon) return;
     const goal = open ? 1 : 0;
     if (paused || progress.current === goal) {
       progress.current = goal;
@@ -130,40 +151,60 @@ export const Book = memo(function Book({ open, paused, icon = false }: { open: b
         }
         fill={icon ? "var(--color-village-apricot)" : gold}
       />
-      <path ref={sheet} fill={paper} strokeWidth={icon ? 5 : 2} />
-      <path ref={print} strokeWidth={icon ? 3 : 1.12} />
+      {icon ? (
+        <g className="daylight-turn motion-reduce:hidden">
+          <path fill={paper} strokeWidth={5}>
+            <animate attributeName="d" values={turnOutline} dur="1s" repeatCount="indefinite" />
+          </path>
+          <path strokeWidth={3}>
+            <animate attributeName="d" values={turnPrint} dur="1s" repeatCount="indefinite" />
+          </path>
+        </g>
+      ) : (
+        <>
+          <path ref={sheet} fill={paper} strokeWidth={2} />
+          <path ref={print} strokeWidth={1.12} />
+        </>
+      )}
     </svg>
   );
 });
 
 // Use the same page projection as the reading table, with fewer lines at icon size.
-export function BookLoading({ label, className }: { label?: string; className?: string }) {
-  const [turn, setTurn] = useState<boolean | null>(null);
-  useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let timer: number | undefined;
-    function update() {
-      window.clearInterval(timer);
-      if (reduce.matches) {
-        setTurn(null);
-        return;
-      }
-      setTurn(true);
-      timer = window.setInterval(() => setTurn(value => !value), 1750);
-    }
-    update();
-    reduce.addEventListener("change", update);
-    return () => {
-      window.clearInterval(timer);
-      reduce.removeEventListener("change", update);
-    };
-  }, []);
+export function BookLoading({ label, className, fullscreen = false }: { label?: string; className?: string; fullscreen?: boolean }) {
   return (
-    <div className={className} data-book-loading="" role={label ? "status" : undefined} aria-hidden={!label || undefined}>
+    <div
+      className={fullscreen ? "fixed inset-0 z-[100] grid place-items-center bg-village-paper [@media(scripting:none)]:hidden" : className}
+      data-book-loading={fullscreen ? "fullscreen" : ""}
+      role={label ? "status" : undefined}
+      aria-hidden={!label || undefined}
+    >
+      <style href="daylight-book-turn" precedence="default">{turnStyles}</style>
       {label && <span className="sr-only">{label}</span>}
       <span className="flex justify-center text-village-ink">
-        <Book open={!!turn} paused={turn === null} icon />
+        <Book open={false} paused icon />
       </span>
     </div>
   );
+}
+
+// Let the final responsive layout request its fonts before uncovering it.
+export function useBookLoading(pending: boolean) {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (pending || settled) return;
+    let cancelled = false;
+    let frame = requestAnimationFrame(() => {
+      document.fonts.ready.then(() => {
+        if (!cancelled) frame = requestAnimationFrame(() => setSettled(true));
+      });
+    });
+    const timeout = window.setTimeout(() => setSettled(true), 1000);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timeout);
+    };
+  }, [pending, settled]);
+  return pending || !settled;
 }

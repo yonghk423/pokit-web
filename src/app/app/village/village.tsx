@@ -1,5 +1,5 @@
 "use client";
-import { BookLoading } from "@/components/daylight-book";
+import { BookLoading, useBookLoading } from "@/components/daylight-book";
 import { PillButton, PillLink } from "@/components/pill-button";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -49,7 +49,7 @@ export default function Village(props: Props) {
       fallback={
         <main className="library-root village-page village-reader" data-square aria-label="Village" aria-busy>
           <VillageSky locale="en" square compact initial inert />
-          <BookLoading className="room-loading" />
+          <BookLoading fullscreen />
         </main>
       }
     >
@@ -559,6 +559,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
   }
   const embedded = surface === "app" || surface === "connecting";
   const waiting = status === "waiting";
+  const showBookLoading = useBookLoading(waiting);
   const rooms = useRooms({
     available: !editor && mode !== "off" && (status === "ready" || (waiting && (embedded || !!cafe))),
     embedded,
@@ -578,7 +579,9 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
   const languagePicker = status === "ready" && (
     <VillageLanguage inline={sky} locale={locale} label={t("language")} visit={visit} onChange={setLocale} />
   );
-  const account = app && visit.has("social") && (
+  // A failed session restore opens a guest feed without social actions.
+  const social = visit.has("social");
+  const account = app && (!member || social) && (
     <div className="village-account flex flex-wrap items-center justify-end gap-2">
       {member ? (
         <PillButton disabled={busy} onClick={() => authenticate()}>
@@ -589,7 +592,15 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
           <PillButton disabled={busy} aria-expanded={showLogin} onClick={() => setShowLogin(!showLogin)}>
             {t("login")}
           </PillButton>
-          {showLogin && (
+          {showLogin && !social && (
+            <p role="status" className="text-sm">
+              {t("loginUnavailable")}{" "}
+              <PillButton disabled={busy} onClick={() => window.location.reload()}>
+                {t("retry")}
+              </PillButton>
+            </p>
+          )}
+          {showLogin && social && (
             <div className="village-provider-row flex flex-wrap justify-end gap-2">
               <PillButton data-provider="google" disabled={busy} onClick={() => authenticate("google")}>
                 {t("google")}
@@ -650,6 +661,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
   );
   return (
     <>
+      {showBookLoading && <BookLoading fullscreen label={t(showPosts ? "loadingReviews" : "loading")} />}
       {sky && scene}
       <main
         data-sky={sky || undefined}
@@ -667,6 +679,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
         data-surface={surface}
         aria-label="Village"
       >
+        {!surface && square && !sky && <div className="village-site-links" aria-hidden="true" />}
         {surface === "web" && (
           <div className="village-site-links" role="navigation" aria-label="Daylight">
             <DaylightLinks locale={locale} active="village" />
@@ -715,9 +728,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
           </section>
         ) : status === "offline" ? (
           <button onClick={() => location.reload()}>{t("retry")}</button>
-        ) : status === "waiting" ? (
-          <BookLoading className="room-loading" label={t(showPosts ? "loadingReviews" : "loading")} />
-        ) : (
+        ) : status === "waiting" ? null : (
           <>
             {square && (
               <>

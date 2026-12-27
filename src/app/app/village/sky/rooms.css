@@ -589,12 +589,6 @@ main[data-sky] .room-page + .room-links {
   }
 }
 
-main[data-sky] .room-loading {
-  text-align: center;
-  color: var(--title-ink);
-  font: 16px/1.8 var(--room-font);
-  margin-block: 10vh;
-}
 main[data-sky] .book-rail .room-pending {
   min-height: clamp(188px, 20vw, 276px);
 }

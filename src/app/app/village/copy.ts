@@ -1,6 +1,12 @@
 export type Locale = "ko" | "en" | "ja" | "zh-TW";
 const words = {
   login: ["로그인", "Sign in", "ログイン", "登入"],
+  loginUnavailable: [
+    "로그인 상태를 확인하지 못했어요.",
+    "We couldn’t check your sign-in status.",
+    "ログイン状態を確認できませんでした。",
+    "無法確認登入狀態。",
+  ],
   logout: ["로그아웃", "Sign out", "ログアウト", "登出"],
   google: ["Google로 계속하기", "Continue with Google", "Google で続ける", "使用 Google 繼續"],
   apple: ["Apple로 계속하기", "Continue with Apple", "Apple で続ける", "使用 Apple 繼續"],

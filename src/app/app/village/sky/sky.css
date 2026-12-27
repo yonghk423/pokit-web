@@ -703,29 +703,3 @@ main.library-root > [role="navigation"] a {
     transform: none;
   }
 }
-/* Keep the paper and pen drawing in view until the desktop layout is
-   measured. The fallback releases the first paint even if hydration fails. */
-@media (min-width: 960px) and (min-height: 540px) and (scripting: enabled) {
-  .library-canvas:not(:has(.village-sky:not(.compact-scene), :focus-within))::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: var(--color-village-paper)
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='74' viewBox='-3 -4 68 42' fill='none' stroke='%2315120e' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.2'%3E%3Cpath d='M31 15Q22 8 6 10V27Q19 24 31 31Q43 24 56 27V10Q40 8 31 15V31ZM3 14 1 30Q19 28 29 33H33Q47 28 61 30L59 14M10 15q13 -1 17 4M10 19q12 -1 17 4M36 18q5 -4 16 -4M36 22q7 -4 15 -4M31 7V1M24 8l-4 -5M38 8l4 -5'/%3E%3C/svg%3E")
-      no-repeat center / 80px;
-    pointer-events: none;
-    animation: ink-ready 0s 2.5s forwards;
-  }
-
-  /* The route fallback is replaced by the page. Keep its mobile skeleton
-     covered even when the server takes longer than the hydration timeout. */
-  .library-canvas[aria-busy="true"]::after {
-    animation: none;
-  }
-}
-@keyframes ink-ready {
-  to {
-    visibility: hidden;
-  }
-}

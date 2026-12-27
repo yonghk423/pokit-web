@@ -288,12 +288,14 @@ async function feed(native) {
   assert.doesNotMatch(html, /class="(?:village-placeholder|library-chart-sheet village-sheet)"/);
   if (native) assert.match(html, /class="street-world"/);
   const main = p.locator("main");
-  await p.locator('main[data-locale="ko"] > .room-loading').waitFor();
+  await p.locator('main[data-locale="ko"][aria-busy=true]').waitFor();
   assert.equal(await main.getAttribute("aria-busy"), "true");
   assert.equal(await main.locator("header,article,.library-chart-sheet,.village-village-title").count(), 0);
   assert.equal(await main.locator("button:not([inert] *)").count(), 0);
   assert.equal(await main.locator(".header-app-cta").count(), native ? 0 : 3);
-  const loader = main.locator("[data-book-loading]");
+  const loader = p.locator("[data-book-loading]");
+  const bounds = await p.locator('[data-book-loading="fullscreen"]').boundingBox();
+  assert.deepEqual(bounds, { x: 0, y: 0, ...p.viewportSize() });
   assert.equal(await loader.getAttribute("role"), "status");
   assert.equal(await loader.textContent(), "리뷰를 불러오는 중");
   assert.equal(await loader.locator('svg[aria-hidden="true"]').isVisible(), true);
@@ -312,7 +314,7 @@ async function feed(native) {
   await snap(p, native ? "app-loading" : "web-loading");
   release();
   await main.locator("article").waitFor();
-  assert.equal(await loader.count(), 0);
+  await loader.waitFor({ state: "detached" });
   assert.equal(await main.getAttribute("aria-busy"), "false");
   if (native) {
     await illustration.waitFor();

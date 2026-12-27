@@ -34,3 +34,15 @@ export const Decorative: Story = {
     await expect(canvas.queryByRole("status")).toBeNull();
   },
 };
+
+export const Fullscreen: Story = {
+  name: "서재와 빌리지 · 첫 화면",
+  args: { fullscreen: true },
+  parameters: { layout: "fullscreen" },
+  play: async ({ canvas }) => {
+    const screen = canvas.getByRole("status");
+    await expect(screen).toHaveStyle({ position: "fixed" });
+    await expect(screen.querySelector("svg")).toBeVisible();
+    await expect(screen.querySelectorAll("animate[attributeName=d]")).toHaveLength(2);
+  },
+};

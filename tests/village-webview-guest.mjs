@@ -72,14 +72,16 @@ try {
         if (action === "ready") {
           if (started) return;
           started = true;
-          const identity = location.search
+          const identity = location.search === "?legacy=1"
             ? { code: "guest" }
             : { guest: true };
           window.revealSkeleton = msg.payload.skeleton;
           window.connectGuest = () => reply("init", msg.requestId, {
             ...identity,
             locale: "ko",
-            features: ["social", "language", "authAck"],
+            features: location.search === "?restore=failed"
+              ? ["support", "language"]
+              : ["social", "language", "authAck"],
           });
           return;
         }
@@ -108,7 +110,7 @@ try {
     assert.deepEqual(layers.backgrounds, [paper, paper, paper, paper]);
     assert.deepEqual(layers.grain, ["none", "none"]);
   };
-  for (const suffix of ["", "?legacy=1"]) {
+  for (const suffix of ["", "?legacy=1", "?restore=failed"]) {
     calls.length = 0;
     const response = await page.goto(base.origin + "/app/village" + suffix, {
       waitUntil: "domcontentloaded",
@@ -221,6 +223,18 @@ try {
     await page.locator(".room-reading").waitFor({ state: "detached" });
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
     await login.click();
+    if (suffix === "?restore=failed") {
+      await page.getByText("로그인 상태를 확인하지 못했어요.", { exact: false }).waitFor();
+      assert.equal(await page.locator("[data-provider]").count(), 0);
+      assert.equal(await page.evaluate(() => window.provider), undefined);
+      await Promise.all([
+        page.waitForEvent("domcontentloaded"),
+        page.getByRole("button", { name: "다시 시도" }).click(),
+      ]);
+      await page.waitForFunction(() => !!window.connectGuest);
+      assert.deepEqual(errors, []);
+      continue;
+    }
     const options = await page.locator(".village-provider-row").boundingBox();
     assert(options.y + options.height <= (await page.locator(".cafe-alcove").boundingBox()).y);
     for (const provider of ["google", "apple"]) {
