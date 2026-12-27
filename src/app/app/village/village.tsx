@@ -129,10 +129,17 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
   const app = status === "ready" && visit.app;
   const member = app && visit.member;
   const [showLogin, setShowLogin] = useState(false);
+  const [loginFailed, setLoginFailed] = useState(false);
   function authenticate(provider?: "google" | "apple") {
     return perform(async () => {
-      const { result } = await visit.ask(provider ? "login" : "logout", "authResult", { provider });
-      if (result !== "ok" && result !== "cancelled") throw Error("failed");
+      setLoginFailed(false);
+      try {
+        const { result } = await visit.ask(provider ? "login" : "logout", "authResult", { provider });
+        if (result !== "ok" && result !== "cancelled") throw Error("failed");
+      } catch (error) {
+        if (!provider) throw error;
+        setLoginFailed(true);
+      }
     });
   }
   const editions = useLocalEditions(member, posts, preview?.entry);
@@ -579,7 +586,8 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
   const languagePicker = status === "ready" && (
     <VillageLanguage inline={sky} locale={locale} label={t("language")} visit={visit} onChange={setLocale} />
   );
-  // A failed session restore opens a guest feed without social actions.
+  // Even when session restore fails, the native login handler checks the
+  // previous account before starting an explicitly selected provider.
   const social = visit.has("social");
   const account = app && (!member || social) && (
     <div className="village-account flex flex-wrap items-center justify-end gap-2">
@@ -592,15 +600,15 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
           <PillButton disabled={busy} aria-expanded={showLogin} onClick={() => setShowLogin(!showLogin)}>
             {t("login")}
           </PillButton>
-          {showLogin && !social && (
+          {showLogin && loginFailed && (
             <p role="status" className="text-sm">
-              {t("loginUnavailable")}{" "}
+              {t("loginRecovery")}{" "}
               <PillButton disabled={busy} onClick={() => window.location.reload()}>
                 {t("retry")}
               </PillButton>
             </p>
           )}
-          {showLogin && social && (
+          {showLogin && (
             <div className="village-provider-row flex flex-wrap justify-end gap-2">
               <PillButton data-provider="google" disabled={busy} onClick={() => authenticate("google")}>
                 {t("google")}

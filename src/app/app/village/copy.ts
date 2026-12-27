@@ -1,11 +1,11 @@
 export type Locale = "ko" | "en" | "ja" | "zh-TW";
 const words = {
   login: ["로그인", "Sign in", "ログイン", "登入"],
-  loginUnavailable: [
-    "로그인 상태를 확인하지 못했어요.",
-    "We couldn’t check your sign-in status.",
-    "ログイン状態を確認できませんでした。",
-    "無法確認登入狀態。",
+  loginRecovery: [
+    "로그인을 완료하지 못했어요. 앱 연결을 새로고침한 뒤 다시 시도해 주세요.",
+    "Sign-in failed. Refresh the app connection and try again.",
+    "ログインできませんでした。アプリの接続を更新して、もう一度お試しください。",
+    "無法完成登入。請重新整理 App 連線後再試。",
   ],
   logout: ["로그아웃", "Sign out", "ログアウト", "登出"],
   google: ["Google로 계속하기", "Continue with Google", "Google で続ける", "使用 Google 繼續"],

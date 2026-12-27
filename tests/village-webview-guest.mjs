@@ -91,7 +91,7 @@ try {
         if (action === "login") {
           window.provider = msg.payload.provider;
           reply("authPending", msg.requestId, {});
-          reply("authResult", msg.requestId, { result: "cancelled" });
+          reply("authResult", msg.requestId, { result: window.authResult ?? "cancelled" });
         }
       },
     };
@@ -223,10 +223,17 @@ try {
     await page.locator(".room-reading").waitFor({ state: "detached" });
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
     await login.click();
+    const options = await page.locator(".village-provider-row").boundingBox();
+    assert(options.y + options.height <= (await page.locator(".cafe-alcove").boundingBox()).y);
+    for (const provider of ["google", "apple"]) {
+      await page.locator('[data-provider="' + provider + '"]').click();
+      assert.equal(await page.evaluate(() => window.provider), provider);
+    }
+    assert.equal(await page.getByText(/로그인을 완료하지 못했어요/).count(), 0);
     if (suffix === "?restore=failed") {
-      await page.getByText("로그인 상태를 확인하지 못했어요.", { exact: false }).waitFor();
-      assert.equal(await page.locator("[data-provider]").count(), 0);
-      assert.equal(await page.evaluate(() => window.provider), undefined);
+      await page.evaluate(() => { window.authResult = "failed"; });
+      await page.locator('[data-provider="google"]').click();
+      await page.getByText(/로그인을 완료하지 못했어요/).waitFor();
       await Promise.all([
         page.waitForEvent("domcontentloaded"),
         page.getByRole("button", { name: "다시 시도" }).click(),
@@ -234,12 +241,6 @@ try {
       await page.waitForFunction(() => !!window.connectGuest);
       assert.deepEqual(errors, []);
       continue;
-    }
-    const options = await page.locator(".village-provider-row").boundingBox();
-    assert(options.y + options.height <= (await page.locator(".cafe-alcove").boundingBox()).y);
-    for (const provider of ["google", "apple"]) {
-      await page.locator('[data-provider="' + provider + '"]').click();
-      assert.equal(await page.evaluate(() => window.provider), provider);
     }
     assert.deepEqual(calls, [
       ["GET", "/api/library-notes/v1/posts", false, false],

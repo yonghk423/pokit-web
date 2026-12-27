@@ -99,7 +99,7 @@ export class Visit {
   ask(action: string, type: string, payload: object, id = key()) {
     return new Promise<Reply>((resolve, reject) => {
       // An app that never receives the request must not lock the login UI for five minutes.
-      const handshake = action === "login" && this.has("authAck");
+      const handshake = action === "login" && (this.has("authAck") || !this.has("social"));
       const timeout = action === "pick" || action === "login" ? 300000 : 8000;
       let timer = window.setTimeout(() => finish(), handshake ? 8000 : timeout);
       const finish = (reply?: Reply) => {
