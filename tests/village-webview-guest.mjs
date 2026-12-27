@@ -32,13 +32,15 @@ try {
     const url = new URL(req.url());
     if (url.origin !== base.origin) return route.abort();
     if (!url.pathname.startsWith("/api/")) return route.continue();
-    if (url.pathname === "/api/library-catalog/ko") {
+    if (["/api/library-catalog/ko", "/api/library-catalog/en"].includes(url.pathname)) {
+      const lang = url.pathname.split("/").pop();
       assert.equal(await req.headerValue("cookie"), null);
       return route.fulfill({ json: {
-        messages: JSON.parse(readFileSync(new URL("../src/i18n/messages/ko/library.json", import.meta.url))),
+        messages: JSON.parse(readFileSync(new URL(`../src/i18n/messages/${lang}/library.json`, import.meta.url))),
         chart: null, shelves: [], groups: [],
       } });
     }
+    if (url.pathname === "/api/library-books") return route.fulfill({ json: { items: [] } });
     if (url.pathname === "/api/pokitstory-books") {
       assert.equal(req.method(), "GET");
       const book = { ...entry.book, coverUrl: "", publisher: "", pubDate: "", description: "책 소개" };
@@ -102,6 +104,7 @@ try {
         }
         if (msg.viewId !== viewId) throw Error("Mismatched native view");
         window.events.push(action);
+        if (action === "language") window.shopLanguage = msg.payload.locale;
         if (action === "backResult") window.backResults = [...(window.backResults ?? []), msg.payload.result];
         if (action === "login") {
           window.provider = msg.payload.provider;
@@ -238,6 +241,16 @@ try {
     assert.equal(await page.locator("main.library-page[data-bookshop]").count(), 1);
     assert.equal(await page.evaluate(() => window.events.includes("close")), false);
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
+    if (!suffix) {
+      const language = page.locator(".library-village-return select");
+      await language.selectOption("en");
+      await page.locator('main[data-locale="en"] #library-search').waitFor();
+      assert.equal(await page.evaluate(() => window.shopLanguage), "en");
+      await page.getByRole("heading", { name: "Bookshop", exact: true }).waitFor();
+      await language.selectOption("ko");
+      await search.waitFor();
+      assert.equal(await page.evaluate(() => window.shopLanguage), "ko");
+    }
     await search.fill(entry.book.title);
     await search.press("Enter");
     await page.locator("button .library-result-title").filter({ hasText: entry.book.title }).click();

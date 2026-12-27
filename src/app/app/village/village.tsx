@@ -760,6 +760,19 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
           key={locale}
           data={shop}
           locale={locale}
+          languagePicker={
+            <VillageLanguage
+              inline={false}
+              locale={locale}
+              label={t("language")}
+              visit={visit}
+              onChange={next => {
+                setLocale(next);
+                setShop(loadShop(next));
+                window.scrollTo(0, 0);
+              }}
+            />
+          }
           retry={() => setShop(loadShop(locale))}
           close={closeShop}
           previewOpen={!!preview}

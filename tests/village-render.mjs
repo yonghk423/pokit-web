@@ -120,7 +120,8 @@ async function layout(p, kind, host) {
     if (kind === "library") {
       const header = p.locator("body > header");
       assert.equal(await header.locator('[role="group"]:visible').count(), wide ? 1 : 0);
-      assert.equal(await header.locator('button[popovertarget]:visible').count(), wide ? 0 : 1);
+      assert.equal(await header.locator('button[popovertarget]:visible').count(), !wide && host === "web" ? 1 : 0);
+      assert.equal(await header.locator("select:visible").count(), !wide && host === "app" ? 1 : 0);
     }
     const selectors = kind === "library"
       ? ["body > header", ".library-main", ".library-finder", ".library-search", "#library-search", "#library-charts"]
@@ -157,10 +158,12 @@ async function website() {
   const p = await open("ja-JP");
   p.setDefaultNavigationTimeout(45000);
   const books = Promise.withResolvers();
-  await p.route("**/api/pokitstory-books?operation=chart**", async (route) => {
+  // In development React can cancel the first chart request and restart it.
+  const chart = "**/api/pokitstory-books?operation=chart**";
+  await p.route(chart, async (route) => {
     await books.promise;
     await route.fulfill({ json: { items: [book.entry.book] } });
-  }, { times: 1 });
+  });
   await p.route("**/api/library-notes/v1/posts", (r) =>
     r.fulfill({ json: { posts: [], hasMore: false, mode: "on" } }),
   );
@@ -197,6 +200,7 @@ async function website() {
   const beforeBooks = await enter.boundingBox();
   books.resolve();
   await p.locator(".guest-shelf").waitFor();
+  await p.unroute(chart);
   assert.deepEqual(await enter.boundingBox(), beforeBooks, "The book list must not move the entrance");
   await enter.click();
   await p.locator("#room-reviews").waitFor();

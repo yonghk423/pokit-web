@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useId } from "react";
 
-import { locales, type Locale } from "@/i18n/config";
+import { isLocale, locales, type Locale } from "@/i18n/config";
 import { switchLocalePath } from "@/lib/locale-path";
 import { cn } from "@/lib/cn";
 
@@ -24,6 +24,40 @@ type Props = {
   onLocaleChange?: (locale: Locale) => void;
 };
 
+function LanguageIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <svg
+        aria-hidden="true"
+        className="size-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" />
+        <path d="M3 12h18" />
+      </svg>
+      {children}
+      <svg
+        aria-hidden="true"
+        className="size-3"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      >
+        <path
+          d="m4 6 4 4 4-4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </>
+  );
+}
+
 export function LanguageSwitcher({
   locale,
   labels,
@@ -33,6 +67,32 @@ export function LanguageSwitcher({
 }: Props) {
   const pathname = usePathname();
   const menuId = useId();
+
+  if (dropdown && onLocaleChange) {
+    return (
+      <div className={cn(
+        "relative flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md text-sm font-semibold text-ink has-[:focus-visible]:outline-2",
+        className,
+      )}>
+        <LanguageIcon>
+          <span aria-hidden="true">{labels[locale]}</span>
+        </LanguageIcon>
+        <select
+          aria-label={labels.label}
+          value={locale}
+          className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
+          onChange={event => {
+            const next = event.currentTarget.value;
+            if (isLocale(next) && next !== locale) onLocaleChange(next);
+          }}
+        >
+          {locales.map(value => (
+            <option key={value} value={value} lang={value}>{labels[value]}</option>
+          ))}
+        </select>
+      </div>
+    );
+  }
 
   function optionClass(value: Locale) {
     return cn(
@@ -105,34 +165,10 @@ export function LanguageSwitcher({
           popoverTarget={menuId}
           className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm font-semibold text-ink"
         >
-          <svg
-            aria-hidden="true"
-            className="size-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <ellipse cx="12" cy="12" rx="4" ry="9" />
-            <path d="M3 12h18" />
-          </svg>
-          <span className="sr-only">{labels.label} </span>
-          <span className="max-[440px]:sr-only">{labels[locale]}</span>
-          <svg
-            aria-hidden="true"
-            className="size-3"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <path
-              d="m4 6 4 4 4-4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <LanguageIcon>
+            <span className="sr-only">{labels.label} </span>
+            <span className="max-[440px]:sr-only">{labels[locale]}</span>
+          </LanguageIcon>
         </button>
         <div
           id={menuId}

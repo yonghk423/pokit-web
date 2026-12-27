@@ -1,4 +1,4 @@
-import { Suspense, use } from "react";
+import { Suspense, use, type ReactNode } from "react";
 import { BookLoading } from "@/components/daylight-book";
 import { PillButton } from "@/components/pill-button";
 import type { Locale } from "@/i18n/config";
@@ -42,6 +42,7 @@ export async function loadShop(locale: Locale) {
 type ShopProps = {
   data: ReturnType<typeof loadShop>;
   locale: Locale;
+  languagePicker: ReactNode;
   retry: () => void;
   close: () => void;
   previewOpen: boolean;
@@ -56,13 +57,22 @@ export function VillageShop(props: ShopProps) {
   );
 }
 
-function CatalogueView({ data, locale, close, retry, previewOpen, preview }: ShopProps) {
+function CatalogueView({ data, locale, languagePicker, close, retry, previewOpen, preview }: ShopProps) {
   const catalogue = use(data);
   const t = shelf[locale];
   const back = <PillButton className="min-h-11" onClick={close} leadingIcon="←">{t.cafe}</PillButton>;
+  const header = (
+    <>
+      <div className="flex items-center gap-1">
+        <h1 className="text-lg font-semibold">{t.bookshop}</h1>
+        {languagePicker}
+      </div>
+      {back}
+    </>
+  );
   if (!catalogue) return (
     <main className="library-root village-page" data-locale={locale}>
-      {back}
+      <div className="flex flex-wrap items-center justify-between">{header}</div>
       <div role="alert" className="room-pending">
         {t.error} <PillButton onClick={retry}>{t.retry}</PillButton>
       </div>
@@ -76,7 +86,7 @@ function CatalogueView({ data, locale, close, retry, previewOpen, preview }: Sho
         cafeEnabled={false}
         hero={null}
         villageShop={{
-          header: <><h1 className="text-lg font-semibold">{t.bookshop}</h1>{back}</>,
+          header,
           previewOpen,
           onSelect: ({ itemId, title, author, link, coverUrl, totalPages }) => {
             const trigger = document.activeElement;

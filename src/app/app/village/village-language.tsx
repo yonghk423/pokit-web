@@ -1,5 +1,5 @@
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { isLocale, locales, type Locale } from "@/i18n/config";
+import { isLocale, type Locale } from "@/i18n/config";
 import type { Visit } from "./visit";
 import { language } from "./copy";
 
@@ -50,55 +50,13 @@ export function VillageLanguage({
     }
   }
 
-  if (inline) {
-    return (
-      <LanguageSwitcher
-        locale={locale}
-        labels={{ label, ...names }}
-        onLocaleChange={choose}
-        className="pointer-events-auto bg-village-paper"
-      />
-    );
-  }
-
-  // Keep the current document and its in-progress recommendation in the WebView.
   return (
-    <div className="village-language">
-      <svg
-        aria-hidden="true"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <ellipse cx="12" cy="12" rx="4" ry="9" />
-        <path d="M3 12h18" />
-      </svg>
-      <svg
-        aria-hidden="true"
-        width="12"
-        height="12"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <select
-        aria-label={label}
-        value={locale}
-        onChange={(event) => choose(event.currentTarget.value)}
-      >
-        {locales.map((value) => (
-          <option key={value} value={value} lang={value}>
-            {names[value]}
-          </option>
-        ))}
-      </select>
-    </div>
+    <LanguageSwitcher
+      locale={locale}
+      labels={{ label, ...names }}
+      onLocaleChange={choose}
+      dropdown={!inline}
+      className={inline ? "pointer-events-auto bg-village-paper" : "village-language [&>span]:hidden"}
+    />
   );
 }

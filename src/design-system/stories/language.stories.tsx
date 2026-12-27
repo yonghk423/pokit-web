@@ -30,6 +30,17 @@ export const Inline: Story = {
     );
   },
 };
+
+export const NativeSelect: Story = {
+  name: "웹뷰 · 기기 언어 선택 목록",
+  args: { dropdown: true, onLocaleChange: fn() },
+  play: async ({ canvas, args, userEvent }) => {
+    const select = canvas.getByRole("combobox", { name: labels.label });
+    await expect(select).toHaveValue("ko");
+    await userEvent.selectOptions(select, "zh-TW");
+    await expect(args.onLocaleChange).toHaveBeenCalledWith("zh-TW");
+  },
+};
 export const Menu: Story = {
   name: "드롭다운 · 닫기",
   args: { dropdown: true },

@@ -11,10 +11,10 @@ import { DaylightLinks } from "@/components/daylight-links";
 import { LanguageSwitcher, type LanguageLabels } from "@/components/language-switcher";
 import { SupportEmailLink } from "@/components/support-email-link";
 import { siteName } from "@/config/site";
-import type { Locale } from "@/i18n/config";
+import { locales, type Locale } from "@/i18n/config";
 import { isPokitAppContext } from "@/lib/pokit-bridge";
 import { yourdayFont } from "@/lib/yourday-font";
-import { withLocale } from "@/lib/locale-path";
+import { switchLocalePath, withLocale } from "@/lib/locale-path";
 import { cn, monoContainer } from "@/lib/cn";
 
 type Props = {
@@ -33,6 +33,8 @@ function pathMatches(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const libraryLanguageKey = "daylight.library.locale";
+
 // The cached library HTML has no request headers. Apply the same hints as
 // isPokitAppContext before the browser paints the header or the promotions.
 // Client navigation uses PokitAppDocumentFlag. Keep this script in the static
@@ -42,6 +44,20 @@ const libraryAppFlagHtml = { __html: `<script>
       /POKIT/i.test(navigator.userAgent) || window.POKIT_APP === true ||
       window.ReactNativeWebView?.postMessage || window.webkit?.messageHandlers?.pokit?.postMessage) {
     document.documentElement.dataset.pokitApp = "1";
+    // Each presentation starts at the app's locale. Restore a reader's choice
+    // before painting, without changing ordinary web links or the app language.
+    try {
+      const saved = localStorage.getItem("${libraryLanguageKey}");
+      const url = new URL(location.href);
+      const parts = url.pathname.split("/");
+      if (${JSON.stringify(locales)}.includes(saved) && saved !== parts[1]) {
+        parts[1] = saved;
+        url.pathname = parts.join("/");
+        location.replace(url.href);
+      }
+    } catch {
+      // Storage is optional in a WebView.
+    }
   }
 </script>` };
 
@@ -65,6 +81,18 @@ export function SiteHeaderNav({
   const appActive = pathMatches(pathname, appHref) && !libraryActive;
   const hideLibraryNav = libraryActive && inApp;
   const brandName = siteName();
+
+  function changeLibraryLanguage(next: Locale) {
+    if (next === locale) return;
+    try {
+      localStorage.setItem(libraryLanguageKey, next);
+    } catch {
+      // Still switch languages for this visit.
+    }
+    const url = new URL(window.location.href);
+    url.pathname = switchLocalePath(url.pathname, next);
+    window.location.replace(url.href);
+  }
 
   useEffect(() => {
     setInApp(initialInApp || isPokitAppContext());
@@ -158,8 +186,19 @@ export function SiteHeaderNav({
               </SupportEmailLink>
             </div>
           )}
-          <LanguageSwitcher locale={locale} labels={languageLabels} className="max-nav:hidden" />
-          <LanguageSwitcher locale={locale} labels={languageLabels} dropdown className="nav:hidden" />
+          <LanguageSwitcher
+            locale={locale}
+            labels={languageLabels}
+            onLocaleChange={hideLibraryNav ? changeLibraryLanguage : undefined}
+            className="max-nav:hidden"
+          />
+          <LanguageSwitcher
+            locale={locale}
+            labels={languageLabels}
+            onLocaleChange={hideLibraryNav ? changeLibraryLanguage : undefined}
+            dropdown
+            className="nav:hidden"
+          />
         </div>
       </div>
     </header>
