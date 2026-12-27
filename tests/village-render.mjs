@@ -173,6 +173,7 @@ async function website() {
   assert.equal(await p.locator("#village-room").innerText(), "마을");
   await p.locator(".guest-entry .village-intro").waitFor();
   assert.match(await p.locator(".guest-entry .village-intro").innerText(), /읽은 책의 감상을/);
+  await p.locator(".guest-entry").getByRole("button", { name: "로그인", exact: true }).waitFor();
   await p.locator(".street-kiosk").waitFor();
   assert.deepEqual(await p.locator(".guest-heading h2").allTextContents(), ["서점", "커뮤니티"]);
   assert.equal(
@@ -332,7 +333,9 @@ async function feed(native) {
     assert.deepEqual(await illustration.boundingBox(), loadingBounds);
   }
   assert.deepEqual(calls, [native ? "POST session" : "GET posts"]);
-  assert.equal(await main.locator(".reading-desk button.room-write").count(), native ? 1 : 0);
+  assert.deepEqual(await main.locator(".reading-desk button.room-write").allInnerTexts(), [
+    native ? "책 추천하기" : "로그인 후 리뷰 쓰기",
+  ]);
   assert.equal(await header.locator("nav button").count(), native ? 4 : 0);
   if (native) {
     assert.equal(await header.locator("[aria-current]").innerText(), "전체");
