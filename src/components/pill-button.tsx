@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentPropsWithoutRef, ComponentProps } from "react";
+import type { ComponentPropsWithoutRef, ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const pillClass =
@@ -30,9 +30,10 @@ export function PillLink({
 export function PillButton({
   children,
   className,
+  leadingIcon,
   type = "button",
   ...props
-}: ComponentPropsWithoutRef<"button">) {
+}: ComponentPropsWithoutRef<"button"> & { leadingIcon?: ReactNode }) {
   return (
     <button
       type={type}
@@ -43,7 +44,13 @@ export function PillButton({
       )}
       {...props}
     >
-      <PillDot />
+      {leadingIcon == null ? (
+        <PillDot />
+      ) : (
+        <span aria-hidden="true" className="inline-flex shrink-0">
+          {leadingIcon}
+        </span>
+      )}
       {children}
     </button>
   );

@@ -1,6 +1,9 @@
 "use client";
 import { BookLoading, useBookLoading } from "@/components/daylight-book";
 import { PillButton, PillLink } from "@/components/pill-button";
+import Image from "next/image";
+import appleLogo from "@/assets/daylight/apple.webp";
+import googleLogo from "@/assets/daylight/google.webp";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import { appStoreUrl } from "@/config/site";
@@ -41,6 +44,9 @@ type Editor = {
 function suggest(label: string) {
   return label + String(100 + Math.floor(Math.random() * 900));
 }
+const providerLogos = { google: googleLogo, apple: appleLogo };
+const providers = ["google", "apple"] as const;
+
 type Props = { previewLabels: PreviewLabels };
 
 export default function Village(props: Props) {
@@ -610,12 +616,27 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
           )}
           {showLogin && (
             <div className="village-provider-row flex flex-wrap justify-end gap-2">
-              <PillButton data-provider="google" disabled={busy} onClick={() => authenticate("google")}>
-                {t("google")}
-              </PillButton>
-              <PillButton data-provider="apple" disabled={busy} onClick={() => authenticate("apple")}>
-                {t("apple")}
-              </PillButton>
+              {providers.map((provider) => (
+                <PillButton
+                  key={provider}
+                  data-provider={provider}
+                  disabled={busy}
+                  onClick={() => authenticate(provider)}
+                  leadingIcon={
+                    <Image
+                      src={providerLogos[provider]}
+                      alt=""
+                      width={22}
+                      height={22}
+                      unoptimized
+                      loading="eager"
+                      className="village-provider-logo"
+                    />
+                  }
+                >
+                  <span>{t(provider)}</span>
+                </PillButton>
+              ))}
             </div>
           )}
         </>

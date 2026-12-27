@@ -16,7 +16,7 @@ export const references: Record<string, Reference> = {
     file: "pill-button",
     use: "검색·저장처럼 현재 화면에서 실행할 때는 PillButton, 주소가 바뀌는 ‘모두 보기’는 PillLink를 사용합니다.",
     behavior:
-      "좌우 16px, 상하 8px 여백과 6px 민트색 점이 기본입니다. 폼 제출은 type=submit을 명시합니다.",
+      "좌우 16px, 상하 8px 여백과 6px 민트색 점이 기본입니다. leadingIcon으로 점을 장식용 아이콘으로 바꿀 수 있습니다. 폼 제출은 type=submit을 명시합니다.",
     check:
       "Tab으로 외곽선을 확인합니다. 버튼은 Enter와 Space로 실행되고 비활성 버튼은 포커스 순서에서 빠져야 합니다.",
   },

@@ -10,6 +10,9 @@ html:has(.village-sky[data-night="true"]) {
   --night-muted: color-mix(in srgb, var(--night-ink) 78%, var(--night-paper));
   --night-rule: color-mix(in srgb, var(--night-ink) 32%, transparent);
   color-scheme: dark;
+  & .village-account [data-provider="apple"] .village-provider-logo {
+    @apply invert;
+  }
   background-color: var(--night-paper);
 
   & body {

@@ -28,7 +28,7 @@ const meta = {
       description: {
         component:
           catalog.PillButton[1] +
-          " 라벨에는 사용자에게 일어날 동작을 적습니다. 입력 조건을 충족할 때까지 기다리는 작업에는 비활성 상태를 사용합니다.",
+          " 라벨에는 사용자에게 일어날 동작을 적습니다. leadingIcon으로 기본 점을 장식용 아이콘으로 바꿀 수 있습니다. 입력 조건을 충족할 때까지 기다리는 작업에는 비활성 상태를 사용합니다.",
       },
     },
   },
@@ -37,6 +37,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: "기본" };
+
+export const LeadingIcon: Story = {
+  name: "앞쪽 아이콘",
+  args: { children: "보고서 다운로드", leadingIcon: <span>↓</span> },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /^보고서 다운로드$/ }),
+    ).toBeVisible();
+  },
+};
 
 export const Disabled: Story = {
   name: "비활성",

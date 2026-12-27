@@ -223,6 +223,25 @@ try {
     await page.locator(".room-reading").waitFor({ state: "detached" });
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
     await login.click();
+    for (const width of [320, 390, 1440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.locator(width < 960 ? ".cafe-alcove" : "main[data-sky]").waitFor();
+      for (const provider of ["google", "apple"]) {
+        const logo = page.locator(`[data-provider="${provider}"] img`);
+        await logo.waitFor();
+        await logo.evaluate(img => img.decode());
+        assert.equal(await logo.getAttribute("alt"), "");
+        assert.ok((await logo.getAttribute("src")).includes(provider));
+        const box = await logo.boundingBox();
+        assert(box.width >= 16 && box.height >= 16 && box.x >= 0 && box.x + box.width <= width);
+      }
+    }
+    await theme.click();
+    const apple = page.locator('[data-provider="apple"] img');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-provider="apple"] img')).filter.includes("invert"));
+    await theme.click();
+    await page.locator('.village-sky[data-night="false"]').waitFor();
+    assert.equal(await apple.evaluate(img => getComputedStyle(img).filter), "none");
     const options = await page.locator(".village-provider-row").boundingBox();
     assert(options.y + options.height <= (await page.locator(".cafe-alcove").boundingBox()).y);
     for (const provider of ["google", "apple"]) {

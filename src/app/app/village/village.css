@@ -667,6 +667,12 @@ main.village-page .village-account-bar .village-account { @apply min-w-0 flex-1;
 main.village-page .village-account > .button-pill {
   @apply min-h-11 border-none bg-transparent px-2 font-sans text-sm text-inherit shadow-none;
 }
+.village-provider-row button > span:last-child {
+  @apply min-w-0 wrap-anywhere;
+}
+.village-provider-logo {
+  @apply w-[clamp(17px,_5vw,_20px)] h-auto;
+}
 main.village-page .village-account .button-pill > span[aria-hidden]:empty { @apply hidden; }
 .village-page .village-account {
   @apply text-right [font-size:var(--label)];
