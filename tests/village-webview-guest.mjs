@@ -8,6 +8,10 @@ assert(["localhost", "127.0.0.1"].includes(base.hostname));
 const entry = JSON.parse(
   readFileSync(new URL("./village.contract.json", import.meta.url)),
 ).save.payload;
+const logos = Object.fromEntries(["google", "apple"].map(provider => {
+  const file = new URL(`../src/assets/daylight/${provider}.webp`, import.meta.url);
+  return [provider, "data:image/webp;base64," + readFileSync(file, "base64")];
+}));
 const browser = await webkit.launch();
 try {
   const page = await browser.newPage({
@@ -222,6 +226,7 @@ try {
     await room("모든 리뷰").click();
     await page.locator(".room-reading").waitFor({ state: "detached" });
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
+    for (const src of Object.values(logos)) assert.ok(html.includes(src));
     await login.click();
     for (const width of [320, 390, 1440, 390]) {
       await page.setViewportSize({ width, height: 844 });
@@ -231,7 +236,8 @@ try {
         await logo.waitFor();
         await logo.evaluate(img => img.decode());
         assert.equal(await logo.getAttribute("alt"), "");
-        assert.ok((await logo.getAttribute("src")).includes(provider));
+        assert.equal(await logo.getAttribute("src"), logos[provider]);
+        assert.equal(await logo.getAttribute("decoding"), "sync");
         const box = await logo.boundingBox();
         assert(box.width >= 16 && box.height >= 16 && box.x >= 0 && box.x + box.width <= width);
       }

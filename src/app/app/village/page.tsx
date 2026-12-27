@@ -1,4 +1,5 @@
 import Village from "./village";
+import { providerLogos } from "./provider-logos";
 import { bookPreviewLabels } from "@/app/[locale]/(site)/(pages)/app/library/book-preview-labels";
 import { getLibraryMessages } from "@/i18n/get-library-messages";
 import { translate } from "./copy";
@@ -23,5 +24,5 @@ export default async function Page() {
     preview.providers["apple-books"].attribution = source + " · Apple Books";
     return [locale, preview] as const;
   }));
-  return <Village previewLabels={Object.fromEntries(labels) as PreviewLabels} />;
+  return <Village providerLogos={providerLogos} previewLabels={Object.fromEntries(labels) as PreviewLabels} />;
 }

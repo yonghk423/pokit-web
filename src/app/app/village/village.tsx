@@ -1,9 +1,8 @@
 "use client";
+import type { ProviderLogos } from "./provider-logos";
 import { BookLoading, useBookLoading } from "@/components/daylight-book";
 import { PillButton, PillLink } from "@/components/pill-button";
 import Image from "next/image";
-import appleLogo from "@/assets/daylight/apple.webp";
-import googleLogo from "@/assets/daylight/google.webp";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import { appStoreUrl } from "@/config/site";
@@ -44,10 +43,9 @@ type Editor = {
 function suggest(label: string) {
   return label + String(100 + Math.floor(Math.random() * 900));
 }
-const providerLogos = { google: googleLogo, apple: appleLogo };
 const providers = ["google", "apple"] as const;
 
-type Props = { previewLabels: PreviewLabels };
+type Props = { previewLabels: PreviewLabels; providerLogos: ProviderLogos };
 
 export default function Village(props: Props) {
   return (
@@ -80,7 +78,7 @@ function VillageRoute(props: Props) {
   return <VillageContent key={query.toString()} {...props} cafe={cafe} />;
 }
 
-function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
+function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?: CafeStart }) {
   const sky = useVillageSky();
   const [preview, setPreview] = useState<Preview | null>(null);
   const returnFocus = useRef<HTMLButtonElement | null>(null);
@@ -630,6 +628,7 @@ function VillageContent({ previewLabels, cafe }: Props & { cafe?: CafeStart }) {
                       height={22}
                       unoptimized
                       loading="eager"
+                      decoding="sync"
                       className="village-provider-logo"
                     />
                   }
