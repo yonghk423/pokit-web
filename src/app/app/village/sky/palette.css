@@ -21,9 +21,6 @@ html:has(main.village-page, .library-canvas) {
   background-color: var(--village-cream);
   & body { background-color: var(--village-cream); }
 
-  & .village-sky [data-person] {
-    filter: url("#village-scene-print");
-  }
   & .button-pill > .bg-brand {
     background-color: currentColor;
   }

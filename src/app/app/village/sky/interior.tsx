@@ -176,8 +176,8 @@ function Readers({ id }: { id: string }) {
     <>
       <WindowSeat id={id} />
       <path d="M28 461H381L454 481H78Z" fill={`url(#${id}-dots)`} stroke="none" />
-      <g transform="translate(221 472) scale(1.96)">
-        <CafeReaders />
+      <g transform="translate(224 472) scale(2.18)">
+        <CafeReaders indoors />
       </g>
     </>
   );
@@ -203,20 +203,13 @@ function EspressoBar({ id }: { id: string }) {
           COFFEE · ROASTERS
         </text>
       </g>
-      <g transform="translate(311 221)" fill={paper} strokeWidth="2.5">
-        <path d="M-18 -18Q-31 -11 -28 2L-34 10 -28 11Q-29 20 -15 21L-12 36 6 30 1 -1Z" />
-        <path d="M-29 -10Q-26 -34 -2 -26Q24 -25 12 5L6 17 -8 9 -9 -2 -14 2 -18 -12Z" fill={ink} />
-        <path d="M-34 0h18M-32 0q0 9 7 6l2 -6" fill="none" strokeWidth="1.55" />
-        <path d="M-10 23Q-35 21 -43 48L-49 91H38L31 46Q30 28 6 23L-4 38Z" />
-        <path d="M-22 25 -15 48H9L14 25 18 29 16 87H-35L-28 52 -28 28Z" fill="var(--paint-apron)" />
-        <path d="M12 49L5 71 -29 56 -33 66Q9 98 20 82L32 54" />
-        <path
-          className="sky-steam"
-          d="M-47 54q-13 -9 -2 -22m7 18q-7 -9 1 -13"
-          fill="none"
-          strokeWidth="1.4"
-        />
-      </g>
+      <Reader person="barista" x={303} floor={319} height={157} />
+      <path
+        className="sky-steam"
+        d="M263 273q-13 -9 -2 -22m7 18q-7 -9 1 -13"
+        fill="none"
+        strokeWidth="1.4"
+      />
       <g fill={paper}>
         <path d="M361 303V211H490V303ZM358 210H493V218H358Z" fill="var(--paint-rose)" strokeWidth="3" />
         <use className="sky-wash" href={`#${id}-wash`} transform="translate(352 205) scale(1.37 .98)" fill="var(--color-pink)" />
