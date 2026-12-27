@@ -119,6 +119,7 @@ export class Visit {
   private csrf = "";
   retryAfter = 0;
   private features = new Set<string>();
+  loginRequiresUpdate = false;
   private pending = new Map<
     string,
     { type: string; finish: (reply?: Reply) => void; acknowledge?: () => void }
@@ -142,6 +143,7 @@ export class Visit {
     );
   }
   ask(action: string, type: string, payload: object, id = key()) {
+    if (action === "login" && this.loginRequiresUpdate) return Promise.reject(Error("updateRequired"));
     return new Promise<Reply>((resolve, reject) => {
       // An app that never receives the request must not lock the login UI for five minutes.
       const handshake = action === "login" && (this.has("authAck") || !this.has("social"));
@@ -187,6 +189,7 @@ export class Visit {
     this.webDoc = "";
     this.csrf = "";
     this.features.clear();
+    this.loginRequiresUpdate = false;
     const controller = this.abort;
     let ended = false;
     const id = key();
@@ -228,6 +231,9 @@ export class Visit {
         this.doc = viewId;
         opening(true, payload.locale);
         this.features = new Set(payload.features);
+        // Older apps forward the anonymous ticket sentinel but cannot handle login.
+        // A modern guest can retry even when a failed restore omits social features.
+        this.loginRequiresUpdate = payload.code === "guest" && !this.has("social") && !this.has("authAck");
         clearInterval(timer);
         try {
           const guest = payload.guest === true || payload.code === "guest";

@@ -614,6 +614,9 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   // Even when session restore fails, the native login handler checks the
   // previous account before starting an explicitly selected provider.
   const social = visit.has("social");
+  const updateRequired = app && visit.loginRequiresUpdate;
+  const loginExpanded = showLogin || updateRequired;
+  const updateHint = updateRequired ? "village-login-update" : undefined;
   const options = app ? providers : webProviders;
   const reviewLogin = web && !member && showPosts && !locked;
   const account = (web || (app && (!member || social))) && (
@@ -626,8 +629,9 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
         <>
           <PillButton
             className={reviewLogin ? "room-write" : undefined}
-            disabled={busy}
-            aria-expanded={showLogin}
+            disabled={busy || updateRequired}
+            aria-describedby={updateHint}
+            aria-expanded={loginExpanded}
             onClick={() => {
               setWebProviders(undefined);
               setLoginFailed(false);
@@ -636,7 +640,11 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
           >
             {reviewLogin ? shelf[locale].signInToReview : t("login")}
           </PillButton>
-          {showLogin && (loginFailed || options?.length === 0) && (
+          {updateRequired ? (
+            <p id={updateHint} role="status" className="w-full text-center text-base text-balance break-keep">
+              {t("loginUpdate")}
+            </p>
+          ) : showLogin && (loginFailed || options?.length === 0) && (
             <p role="status" className="text-sm">
               {t(app ? "loginRecovery" : "loginFail")}{" "}
               <PillButton disabled={busy} onClick={() => window.location.reload()}>
@@ -645,13 +653,14 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
             </p>
           )}
           {showLogin && !options && <p role="status">{t("loadingProviders")}</p>}
-          {showLogin && !!options?.length && (
+          {loginExpanded && !!options?.length && (
             <div className="village-provider-row flex flex-wrap justify-end gap-2">
               {options.map((provider) => (
                 <PillButton
                   key={provider}
                   data-provider={provider}
-                  disabled={busy}
+                  disabled={busy || updateRequired}
+                  aria-describedby={updateHint}
                   onClick={() => authenticate(provider)}
                   leadingIcon={
                     <Image

@@ -77,15 +77,17 @@ try {
           if (started) return;
           started = true;
           const identity = location.search === "?legacy=1"
-            ? { code: "guest" }
-            : { guest: true };
+            ? { code: "guest", features: ["support", "draft", "renew", "reveal", "editing", "language"] }
+            : {
+                ...(location.search === "?legacy=social" ? { code: "guest" } : { guest: true }),
+                features: location.search === "?restore=failed"
+                  ? ["support", "language"]
+                  : ["social", "language", "authAck"],
+              };
           window.revealSkeleton = msg.payload.skeleton;
           window.connectGuest = () => reply("init", msg.requestId, {
             ...identity,
             locale: "ko",
-            features: location.search === "?restore=failed"
-              ? ["support", "language"]
-              : ["social", "language", "authAck"],
           });
           return;
         }
@@ -114,7 +116,8 @@ try {
     assert.deepEqual(layers.backgrounds, [paper, paper, paper, paper]);
     assert.deepEqual(layers.grain, ["none", "none"]);
   };
-  for (const suffix of ["", "?legacy=1", "?restore=failed"]) {
+  for (const suffix of ["", "?legacy=1", "?legacy=social", "?restore=failed"]) {
+    const updateRequired = suffix === "?legacy=1";
     calls.length = 0;
     const response = await page.goto(base.origin + "/app/village" + suffix, {
       waitUntil: "domcontentloaded",
@@ -187,6 +190,13 @@ try {
     const shop = page.locator(".room-masthead button.button-pill.room-shop");
     const login = page.getByRole("button", { name: "로그인", exact: true });
     await heading.waitFor();
+    const update = page.locator("#village-login-update");
+    assert.equal(await login.isDisabled(), updateRequired);
+    assert.equal(await update.count(), updateRequired ? 1 : 0);
+    if (updateRequired) {
+      assert.match(await update.innerText(), /App Store에서 Daylight를 업데이트/);
+      assert.equal(await page.getByRole("button", { name: "다시 시도" }).count(), 0);
+    }
     assert.equal(await shop.innerText(), "서점");
     assert.equal(await page.locator(".reading-desk nav, .room-masthead [aria-current], .room-home").count(), 0);
     for (const width of [320, 390, 768, 1440, 390]) {
@@ -227,7 +237,7 @@ try {
     await page.locator(".room-reading").waitFor({ state: "detached" });
     assert.equal(page.url(), base.origin + "/app/village" + suffix);
     for (const src of Object.values(logos)) assert.ok(html.includes(src));
-    await login.click();
+    if (!updateRequired) await login.click();
     for (const width of [320, 390, 1440, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await page.locator(width < 960 ? ".cafe-alcove" : "main[data-sky]").waitFor();
@@ -249,10 +259,24 @@ try {
     await page.locator('.village-sky[data-night="false"]').waitFor();
     assert.equal(await apple.evaluate(img => getComputedStyle(img).filter), "none");
     const options = await page.locator(".village-provider-row").boundingBox();
-    assert(options.y + options.height <= (await page.locator(".cafe-alcove").boundingBox()).y);
+    const art = await page.locator(".cafe-alcove").boundingBox();
+    if (updateRequired) {
+      const notice = await update.boundingBox();
+      assert(art.y + art.height <= notice.y && notice.y + notice.height <= options.y);
+    } else {
+      assert(options.y + options.height <= art.y);
+    }
     for (const provider of ["google", "apple"]) {
-      await page.locator('[data-provider="' + provider + '"]').click();
-      assert.equal(await page.evaluate(() => window.provider), provider);
+      const button = page.locator('[data-provider="' + provider + '"]');
+      assert.equal(await button.isDisabled(), updateRequired);
+      if (updateRequired) {
+        assert.equal(await button.getAttribute("aria-describedby"), "village-login-update");
+        await button.evaluate(el => el.click());
+        assert.equal(await page.evaluate(() => window.events.includes("login")), false);
+      } else {
+        await button.click();
+        assert.equal(await page.evaluate(() => window.provider), provider);
+      }
     }
     assert.equal(await page.getByText(/로그인을 완료하지 못했어요/).count(), 0);
     if (suffix === "?restore=failed") {

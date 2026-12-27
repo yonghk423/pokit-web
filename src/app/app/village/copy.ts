@@ -1,6 +1,12 @@
 export type Locale = "ko" | "en" | "ja" | "zh-TW";
 const words = {
   login: ["로그인", "Sign in", "ログイン", "登入"],
+  loginUpdate: [
+    "로그인하려면 App Store에서 Daylight를 업데이트해 주세요.",
+    "Update Daylight in the App Store to sign in.",
+    "ログインするには、App Store で Daylight を更新してください。",
+    "請在 App Store 更新 Daylight 後再登入。",
+  ],
   loginRecovery: [
     "로그인을 완료하지 못했어요. 앱 연결을 새로고침한 뒤 다시 시도해 주세요.",
     "Sign-in failed. Refresh the app connection and try again.",

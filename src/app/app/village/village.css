@@ -681,6 +681,11 @@ main.village-page .village-account .button-pill > span[aria-hidden]:empty { @app
   @apply text-village-muted underline;
   @apply [text-underline-offset:3px];
 }
+main.village-page .village-account:has(#village-login-update) {
+  & button:disabled { @apply cursor-default no-underline shadow-none; }
+  & .village-provider-row { @apply w-full justify-center; }
+  & .village-provider-row button > span:last-child { @apply text-balance; }
+}
 
 main.village-page .guest-entry {
   @apply relative z-[2] col-start-2 row-start-3 mx-auto my-4 flex flex-col items-center justify-center gap-3;

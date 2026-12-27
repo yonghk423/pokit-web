@@ -224,4 +224,14 @@ main[data-compact="village"][data-room="cafe"] .compact-scene {
   }
   & .room-print { @apply w-[29%] shrink-0; }
   & .cafe-alcove { @apply block h-auto w-[42%] shrink-0; }
+  /* Keep the café in its loading position when an older app needs an update. */
+  &:has(#village-login-update) {
+    @apply grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-1;
+    padding-inline: var(--compact-edge);
+    & .sky-controls { @apply contents; }
+    & .compact-interior {
+      @apply col-span-full row-start-2 mx-0 max-w-none justify-self-center;
+      width: min(100vw, 624px);
+    }
+  }
 }
