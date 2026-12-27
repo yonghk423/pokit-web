@@ -73,6 +73,28 @@ try {
   assert.equal(selection.book.itemId, book.itemId);
   await reopened.close();
 
+  // The new host owns navigation. An older saved choice (ko) cannot override
+  // Village (en), and a language message must not consume a book selection.
+  const shared = await open("&reading_locale=shared#library-search");
+  await check(shared, "en", "&reading_locale=shared#library-search");
+  await shared.locator("body > header select").selectOption("ja");
+  assert.deepEqual(await shared.evaluate(() => window.selections), [
+    { type: "daylight.library.language.v1", locale: "ja", restore: false },
+  ]);
+  await shared.goto(path("ja") + suffix + "&reading_locale=shared#library-search");
+  await check(shared, "ja", "&reading_locale=shared#library-search");
+  await shared.reload({ waitUntil: "domcontentloaded" });
+  await check(shared, "ja", "&reading_locale=shared#library-search");
+  assert.deepEqual(await shared.evaluate(() => window.selections), []);
+  await shared.close();
+
+  const initial = await open("&reading_locale=initial");
+  await initial.waitForFunction(() => window.selections.length > 0);
+  assert.deepEqual(await initial.evaluate(() => window.selections), [
+    { type: "daylight.library.language.v1", locale: "ko", restore: true },
+  ]);
+  await initial.close();
+
   const web = await context.newPage();
   await web.goto(path("en"), { waitUntil: "domcontentloaded" });
   await web.locator("body > header button[popovertarget]").waitFor();

@@ -32,7 +32,7 @@ try {
     const url = new URL(req.url());
     if (url.origin !== base.origin) return route.abort();
     if (!url.pathname.startsWith("/api/")) return route.continue();
-    if (["/api/library-catalog/ko", "/api/library-catalog/en"].includes(url.pathname)) {
+    if (["/api/library-catalog/ko", "/api/library-catalog/en", "/api/library-catalog/ja"].includes(url.pathname)) {
       const lang = url.pathname.split("/").pop();
       assert.equal(await req.headerValue("cookie"), null);
       return route.fulfill({ json: {
@@ -80,6 +80,7 @@ try {
       window.dispatchEvent(new MessageEvent("message", { data }));
     };
     window.nativeBack = () => reply("back", crypto.randomUUID(), {});
+    window.resumeWith = locale => reply("resume", crypto.randomUUID(), { locale });
     window.ReactNativeWebView = {
       postMessage(raw) {
         const msg = JSON.parse(raw);
@@ -250,6 +251,16 @@ try {
       await language.selectOption("ko");
       await search.waitFor();
       assert.equal(await page.evaluate(() => window.shopLanguage), "ko");
+      await page.evaluate(() => window.resumeWith("ja"));
+      await page.locator('main[data-locale="ja"] #library-search').waitFor();
+      assert.equal(await language.inputValue(), "ja");
+      await page.evaluate(() => window.resumeWith("invalid"));
+      await page.waitForFunction(() => document.documentElement.lang === "ja");
+      assert.equal(await language.inputValue(), "ja");
+      await page.evaluate(() => window.resumeWith("ko"));
+      await search.waitFor();
+      assert.equal(await language.inputValue(), "ko");
+      assert.deepEqual(await page.evaluate(() => window.events.filter(e => e === "language")), ["language", "language"]);
     }
     await search.fill(entry.book.title);
     await search.press("Enter");

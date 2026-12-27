@@ -11,7 +11,7 @@ import { DaylightLinks } from "@/components/daylight-links";
 import { LanguageSwitcher, type LanguageLabels } from "@/components/language-switcher";
 import { SupportEmailLink } from "@/components/support-email-link";
 import { siteName } from "@/config/site";
-import { locales, type Locale } from "@/i18n/config";
+import { isLocale, locales, type Locale } from "@/i18n/config";
 import { isPokitAppContext } from "@/lib/pokit-bridge";
 import { yourdayFont } from "@/lib/yourday-font";
 import { switchLocalePath, withLocale } from "@/lib/locale-path";
@@ -35,6 +35,21 @@ function pathMatches(pathname: string, href: string) {
 
 const libraryLanguageKey = "daylight.library.locale";
 
+// A shared-language host owns the URL so the picker, section and initial
+// search are rebuilt together. Older hosts still navigate inside the WebView.
+function sendLibraryLanguage(locale: Locale, restore = false) {
+  const mode = new URLSearchParams(window.location.search).get("reading_locale");
+  const bridge = window.ReactNativeWebView;
+  if (!bridge?.postMessage || (mode !== "shared" && mode !== "initial")) return false;
+  if (restore && mode !== "initial") return false;
+  try {
+    bridge.postMessage(JSON.stringify({ type: "daylight.library.language.v1", locale, restore }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // The cached library HTML has no request headers. Apply the same hints as
 // isPokitAppContext before the browser paints the header or the promotions.
 // Client navigation uses PokitAppDocumentFlag. Keep this script in the static
@@ -44,11 +59,12 @@ const libraryAppFlagHtml = { __html: `<script>
       /POKIT/i.test(navigator.userAgent) || window.POKIT_APP === true ||
       window.ReactNativeWebView?.postMessage || window.webkit?.messageHandlers?.pokit?.postMessage) {
     document.documentElement.dataset.pokitApp = "1";
-    // Each presentation starts at the app's locale. Restore a reader's choice
-    // before painting, without changing ordinary web links or the app language.
+    // Only legacy hosts need a redirect. A saved Library choice must never
+    // override a newer language received from Village.
     try {
-      const saved = localStorage.getItem("${libraryLanguageKey}");
       const url = new URL(location.href);
+      const mode = url.searchParams.get("reading_locale");
+      const saved = mode === "shared" || mode === "initial" ? null : localStorage.getItem("${libraryLanguageKey}");
       const parts = url.pathname.split("/");
       if (${JSON.stringify(locales)}.includes(saved) && saved !== parts[1]) {
         parts[1] = saved;
@@ -82,8 +98,19 @@ export function SiteHeaderNav({
   const hideLibraryNav = libraryActive && inApp;
   const brandName = siteName();
 
+  useEffect(() => {
+    if (!libraryActive || new URLSearchParams(window.location.search).get("reading_locale") !== "initial") return;
+    // Migrate the old WebView-only preference once, if Village had no choice.
+    try {
+      const saved = localStorage.getItem(libraryLanguageKey);
+      if (saved && isLocale(saved)) sendLibraryLanguage(saved, true);
+    } catch {
+      // Private browsing may disable storage.
+    }
+  }, [libraryActive]);
+
   function changeLibraryLanguage(next: Locale) {
-    if (next === locale) return;
+    if (next === locale || sendLibraryLanguage(next)) return;
     try {
       localStorage.setItem(libraryLanguageKey, next);
     } catch {
