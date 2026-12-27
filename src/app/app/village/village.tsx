@@ -6,6 +6,8 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import { WebPicker } from "./web-picker";
+import { AppStoreQr } from "@/components/app-store-qr";
+import { appStoreUrl } from "@/config/site";
 import { DaylightLinks } from "@/components/daylight-links";
 import "@/app/[locale]/(site)/(pages)/app/library/library.css";
 import "./village.css";
@@ -1152,6 +1154,15 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
               )
             )}
           </>
+        )}
+        {surface === "web" && showPosts && !waiting && (
+          <footer className="village-download">
+            <p>{t("invite")}</p>
+            <PillLink href={appStoreUrl(locale)} prefetch={false}>
+              {t("install")} <span aria-hidden="true">↗</span>
+            </PillLink>
+            <div className="flex"><AppStoreQr locale={locale} /></div>
+          </footer>
         )}
       </main>
       {bookPreview}

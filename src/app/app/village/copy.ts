@@ -226,6 +226,18 @@ const words = {
     "まだ投稿がありません。",
     "還沒有推薦。",
   ],
+  invite: [
+    "Daylight 앱에서도 책을 추천하고 마음에 드는 리뷰에 공감할 수 있어요.",
+    "You can also recommend books and like reviews in the Daylight app.",
+    "Daylightアプリでも本をおすすめしたり、感想に共感を送ったりできます。",
+    "你也可以在 Daylight App 裡推薦書籍，為書評按愛心。",
+  ],
+  install: [
+    "App Store에서 Daylight 받기",
+    "Get Daylight on the App Store",
+    "App StoreでDaylightを入手",
+    "在 App Store 下載 Daylight",
+  ],
   more: ["더 보기", "More", "もっと見る", "載入更多"],
   loginFail: ["로그인하지 못했어요. 잠시 후 다시 시도해 주세요.", "Couldn’t sign in. Please try again.", "ログインできませんでした。もう一度お試しください。", "無法登入，請稍後再試。"],
   findBook: ["책 제목이나 저자 검색", "Search by title or author", "タイトル・著者で検索", "搜尋書名或作者"],

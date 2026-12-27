@@ -445,7 +445,16 @@ export function ReadingDesk({ state, locale, posts, reviewsPending, scope = "fee
         </h1>
         <div className="room-destinations">
           {!state.embedded && (
-            <PillLink href={state.home} prefetch={false} className="room-home">
+            <PillLink
+              href={state.home}
+              prefetch={false}
+              className="room-home"
+              onNavigate={(event) => {
+                // A direct café visit can retain the initial room query on a same-path client navigation.
+                event.preventDefault();
+                window.location.assign(state.home);
+              }}
+            >
               <span aria-hidden="true">←</span> {t.square}
             </PillLink>
           )}

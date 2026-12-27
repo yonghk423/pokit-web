@@ -707,3 +707,12 @@ main.village-page .guest-entry .button-pill > span:first-child:empty { @apply hi
 main.village-page .guest-entry :is(.village-account, .village-provider-row) {
   @apply justify-center;
 }
+
+main.village-page .village-download {
+  @apply mx-auto mt-10 flex max-w-xl flex-col items-center gap-2 text-center text-balance text-[var(--room-text)] break-keep;
+  & > .button-pill {
+    @apply min-h-11 bg-transparent p-0 text-base font-normal text-inherit underline underline-offset-4 shadow-none;
+    font-family: inherit;
+    & > span:first-child { @apply hidden; }
+  }
+}

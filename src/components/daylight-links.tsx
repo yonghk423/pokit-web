@@ -27,6 +27,8 @@ export function DaylightLinks({
     <>
       {links.map(({ id, label, href }, index) => {
         const current = active === id;
+        // Always clear the current discussion and any shared book URL when returning to the square.
+        const NavigationLink = current && id === "village" ? "a" : Link;
         return (
           <Fragment key={id}>
             {index > 0 && (
@@ -37,11 +39,9 @@ export function DaylightLinks({
                 ·
               </span>
             )}
-            <Link
+            <NavigationLink
               href={href}
-              prefetch={
-                id === "village" || active === "village" ? false : undefined
-              }
+              prefetch={(id === "village") !== (active === "village") ? false : undefined}
               aria-current={current ? "page" : undefined}
               aria-label={label}
               className={cn(
@@ -60,7 +60,7 @@ export function DaylightLinks({
               ) : (
                 label
               )}
-            </Link>
+            </NavigationLink>
           </Fragment>
         );
       })}

@@ -128,6 +128,20 @@ try {
     await page.screenshot({ path: process.env.SCREENSHOTS + "-" + name + ".png", animations: "disabled" });
   };
   await capture("square");
+  // Start with the café as the initial document, including a deep link to one edition.
+  for (const [url, label] of [
+    [cafe, "마을"],
+    [cafe + "&store=kr&book=" + entry.book.itemId + "&page=2#room-reviews", "마을"],
+    [cafe, "Village"],
+  ]) {
+    await page.goto(url);
+    await button("로그인 후 리뷰 쓰기").waitFor();
+    await page.getByRole("link", { name: label, exact: true }).click();
+    await page.locator('main[data-room="square"] .guest-entry').waitFor();
+    assert.equal(page.url(), pageURL);
+    await page.reload();
+    await page.locator('main[data-room="square"] .guest-entry').waitFor();
+  }
   await page.goto(cafe);
   await button("로그인 후 리뷰 쓰기").waitFor();
   await capture("guest");
@@ -168,8 +182,14 @@ try {
   await page.getByText(/로그인하지 못했어요/).waitFor();
   assert.equal(await page.locator("[data-provider]").count(), 0);
   await button("로그인 후 리뷰 쓰기").click();
-  // Guest in a browser should never be prompted to install the app.
-  assert.equal(await page.locator("main footer, main a[href*='apps.apple.com']").count(), 0);
+  // Browsers offer both web participation and an optional app download.
+  const download = page.locator("main footer");
+  assert.match(await download.innerText(), /Daylight 앱에서도/);
+  const store = await download.getByRole("link", { name: "App Store에서 Daylight 받기" }).getAttribute("href");
+  assert.match(store, /^https:\/\/apps\.apple\.com\/kr\/.+\/id6762331629$/);
+  const qr = download.getByRole("link", { name: /QR/ });
+  assert.equal(await qr.getAttribute("href"), store);
+  await qr.locator("svg").waitFor();
   assert.doesNotMatch(await page.locator("main").innerText(), /Daylight 앱에 로그인/);
   const unsupported = await page.request.post(api + "/auth", {
     headers,
@@ -194,6 +214,7 @@ try {
     await page.reload();
     await button("내 추천").waitFor();
     await capture("member-" + id);
+    await qr.locator("svg").waitFor();
     assert.equal(
       await page.evaluate(() => /village-access=|village-refresh=|village-pkce=/.test(document.cookie)),
       false,
