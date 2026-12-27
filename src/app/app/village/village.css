@@ -683,7 +683,7 @@ main.village-page .village-account .button-pill > span[aria-hidden]:empty { @app
 }
 
 main.village-page .guest-entry {
-  @apply relative z-[2] col-start-2 row-start-3 mx-auto my-4 flex justify-center;
+  @apply relative z-[2] col-start-2 row-start-3 mx-auto my-4 flex flex-col items-center justify-center gap-3;
 }
 main.village-page .guest-entry .button-pill {
   @apply min-h-11 rounded-full border border-current bg-[var(--village-cream)] px-5 text-[var(--village-ink)] shadow-none hover:underline hover:underline-offset-4;

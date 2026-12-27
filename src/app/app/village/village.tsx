@@ -764,6 +764,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                   <h1 id="village-room" className="sr-only">
                     {shelf[locale].square}
                   </h1>
+                  <p className="village-intro">{t("villageIntro")}</p>
                   <PillLink href={cafeUrl(locale, false)} prefetch={false}>
                     {shelf[locale].enter[1]} <span aria-hidden="true">→</span>
                   </PillLink>

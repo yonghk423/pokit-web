@@ -105,6 +105,12 @@ const words = {
   ],
 
   all: ["전체", "All", "すべて", "全部"],
+  villageIntro: [
+    "읽은 책의 감상을 나누고, 이웃의 리뷰에서 다음에 읽을 책을 발견하는 독서 마을이에요.",
+    "A village for readers to share their thoughts on books and find their next read in a neighbor’s review.",
+    "読んだ本の感想を分かち合い、村のみんなのレビューから次に読みたい本を見つける場所です。",
+    "這是一座讀書小鎮，你可以分享讀後感，也能從鄰居的書評中找到下一本想讀的書。",
+  ],
   feed: ["좋아하는 책을 마을 이웃과 나눠요", "Share books you love with neighbors", "好きな本を村のみんなに紹介しよう", "和村裡的鄰居分享你喜歡的書"],
   mine: ["내 추천", "My picks", "自分の投稿", "我的推薦"],
   bookmarks: ["북마크", "Bookmarks", "ブックマーク", "書籤"],

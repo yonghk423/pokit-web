@@ -171,6 +171,8 @@ async function website() {
   await p.waitForURL(base + "/app/village");
   await p.locator('main[data-room="square"]').waitFor();
   assert.equal(await p.locator("#village-room").innerText(), "마을");
+  await p.locator(".guest-entry .village-intro").waitFor();
+  assert.match(await p.locator(".guest-entry .village-intro").innerText(), /읽은 책의 감상을/);
   await p.locator(".street-kiosk").waitFor();
   assert.deepEqual(await p.locator(".guest-heading h2").allTextContents(), ["서점", "커뮤니티"]);
   assert.equal(

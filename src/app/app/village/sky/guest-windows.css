@@ -190,3 +190,8 @@ main[data-square] .guest-windows {
     & .guest-question { @apply py-4; }
   }
 }
+
+.village-page .village-intro {
+  @apply mx-auto my-0 text-center max-w-[36ch] px-2 text-balance text-[var(--title-ink,var(--village-ink))];
+  @apply [font:400_clamp(15px,_2vw,_17px)/1.6_var(--daylight-handwriting,system-ui),_sans-serif] break-keep;
+}
