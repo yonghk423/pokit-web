@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { PillButton } from "@/components/pill-button";
 import { site } from "@/config/site";
 import type { Word } from "./copy";
@@ -68,7 +68,16 @@ export function PostMenu({
   onEdit: () => Promise<void>;
   onHidden: (author?: string) => void;
 }) {
+  const panelId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  // Mount on first use and keep the current contents during collapse.
   const [panel, show] = useState<"menu" | "confirm">();
+
+  function close() {
+    trigger.current?.focus({ preventScroll: true });
+    setExpanded(false);
+  }
 
   function confirm() {
     void perform(async () => {
@@ -90,56 +99,65 @@ export function PostMenu({
     <div className="village-menu">
       <button
         type="button"
+        ref={trigger}
         aria-label={t("menu")}
-        aria-expanded={!!panel}
+        aria-controls={panelId}
+        aria-expanded={expanded}
         disabled={busy}
-        onClick={() => show(panel ? undefined : "menu")}
+        onClick={() => {
+          if (!expanded) show("menu");
+          setExpanded(!expanded);
+        }}
       >
         •••
       </button>
-      {panel && (
-        <div className="village-options" data-confirm={panel === "confirm" || undefined}>
-          {panel === "confirm" ? (
-            <p role="alert">{t(note.mine ? "confirm" : "blockAsk")}</p>
-          ) : note.mine ? (
-            <PillButton
-              leadingIcon={menuFrame}
-              className="village-primary"
-              disabled={busy || locked || note.moderated}
-              onClick={() => perform(onEdit)}
-            >
-              {t("edit")}
-            </PillButton>
-          ) : (
-            <PillButton
-              leadingIcon={menuFrame}
-              className="village-primary"
-              disabled={busy}
-              onClick={() =>
-                perform(async () => {
-                  await visit.run("hide", { id: note.id });
-                  onHidden();
-                })
-              }
-            >
-              {t("hide")}
-            </PillButton>
-          )}
-          {panel === "menu" && (
-            <PillButton leadingIcon={menuFrame} className="village-danger" disabled={busy} onClick={() => show("confirm")}>
-              {t(note.mine ? "remove" : "block")}
-            </PillButton>
-          )}
-          <PillButton leadingIcon={menuFrame} disabled={busy} onClick={() => show(undefined)}>
-            {t("cancel")}
-          </PillButton>
-          {panel === "confirm" && (
-            <PillButton leadingIcon={menuFrame} className="village-danger" disabled={busy} onClick={confirm}>
-              {t(note.mine ? "remove" : "block")}
-            </PillButton>
+      <div id={panelId} className="village-menu-panel" inert={!expanded} aria-hidden={!expanded}>
+        <div className="village-menu-clip">
+          {panel && (
+            <div className="village-options" data-confirm={panel === "confirm" || undefined}>
+              {panel === "confirm" ? (
+                <p role="alert">{t(note.mine ? "confirm" : "blockAsk")}</p>
+              ) : note.mine ? (
+                <PillButton
+                  leadingIcon={menuFrame}
+                  className="village-primary"
+                  disabled={busy || locked || note.moderated}
+                  onClick={() => perform(onEdit)}
+                >
+                  {t("edit")}
+                </PillButton>
+              ) : (
+                <PillButton
+                  leadingIcon={menuFrame}
+                  className="village-primary"
+                  disabled={busy}
+                  onClick={() =>
+                    perform(async () => {
+                      await visit.run("hide", { id: note.id });
+                      onHidden();
+                    })
+                  }
+                >
+                  {t("hide")}
+                </PillButton>
+              )}
+              {panel === "menu" && (
+                <PillButton leadingIcon={menuFrame} className="village-danger" disabled={busy} onClick={() => show("confirm")}>
+                  {t(note.mine ? "remove" : "block")}
+                </PillButton>
+              )}
+              <PillButton leadingIcon={menuFrame} disabled={busy} onClick={close}>
+                {t("cancel")}
+              </PillButton>
+              {panel === "confirm" && (
+                <PillButton leadingIcon={menuFrame} className="village-danger" disabled={busy} onClick={confirm}>
+                  {t(note.mine ? "remove" : "block")}
+                </PillButton>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

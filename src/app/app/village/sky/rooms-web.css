@@ -101,8 +101,11 @@ body > .village-sky[data-place] {
       @apply hidden;
     }
   }
+  & .room-filter {
+    @apply w-[clamp(12rem,21vw,18rem)];
+  }
   & .room-filter select {
-    @apply w-[clamp(12rem,21vw,24rem)] text-sm rounded-none bg-transparent text-inherit;
+    @apply text-sm rounded-none bg-transparent text-inherit;
   }
   & .room-filter option {
     @apply text-[var(--room-ink)] bg-[var(--room-surface)];

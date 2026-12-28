@@ -57,7 +57,7 @@ main.library-root[data-room="cafe"] .reading-desk {
     @apply hidden;
   }
   & .room-reviews {
-    @apply mt-3 flex-wrap gap-x-3 gap-y-1 pt-0 pb-2;
+    @apply mt-3 flex-wrap justify-end gap-x-3 gap-y-2 pt-0 pb-2;
     & h2 {
       @apply mr-auto text-xl font-semibold leading-snug;
     }
@@ -78,7 +78,14 @@ main.library-root[data-room="cafe"] .reading-desk {
     }
   }
   & .room-filter {
-    @apply min-w-0 max-w-[min(52%,18rem)];
+    @apply relative min-w-0 max-w-[min(52%,18rem)];
+    /* Keep the native picker, but let WebKit honor the 44px control height. */
+    & select {
+      @apply appearance-none pe-9;
+    }
+    &::after {
+      @apply pointer-events-none absolute end-4 top-1/2 size-2 -translate-y-2/3 rotate-45 border-r-2 border-b-2 border-current content-[""];
+    }
   }
 }
 

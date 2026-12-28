@@ -492,15 +492,36 @@ main.village-page .village-picks nav {
   @apply [grid-area:1_/_2] [align-self:start] m-[3px_3px_0_0] text-village-muted [font:400_15px_var(--hand)];
   @apply [letter-spacing:1.5px];
 }
+.village-menu-panel {
+  @apply col-span-full grid min-w-0;
+  grid-template-rows: 1fr;
+}
+.village-menu-panel[inert] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+}
+/* Move the controls with the lower edge instead of uncovering text line by line. */
+.village-menu-clip {
+  @apply flex min-h-0 flex-col justify-end overflow-hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .village-menu-panel {
+    transition: grid-template-rows 360ms cubic-bezier(.3, .08, .2, 1), opacity 200ms ease-out 130ms;
+  }
+  .village-menu-panel[inert] {
+    transition: grid-template-rows 240ms ease-in-out, opacity 135ms ease-out, visibility 0s 240ms;
+  }
+}
 .village-edition .village-options {
-  @apply col-span-full mt-3 pt-[10px];
+  @apply mt-3 pt-[10px];
 }
 .village-feed .village-reactions button {
   @apply text-[16px];
 }
 /* Keep each set of actions in one row, below any confirmation text. */
 .village-options {
-  @apply w-full flex justify-end gap-[8px] pt-[10px] [border-top:1px_solid_var(--blue-line)];
+  @apply w-full flex shrink-0 justify-end gap-[8px] pt-[10px] [border-top:1px_solid_var(--blue-line)];
 }
 .village-options[data-confirm] {
   @apply flex-wrap;

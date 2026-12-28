@@ -264,8 +264,15 @@ try {
   await ownPreview.waitFor();
   assert.equal(await ownPreview.getByRole("button", { name: /서재에 담기|책 보기/ }).count(), 0);
   await ownPreview.getByRole("button", { name: "닫기" }).tap();
+  const panel = own.locator(".village-menu-panel");
+  const settle = (card) => card.locator(".village-menu-panel").evaluate(async el => {
+    await Promise.all(el.getAnimations().map(animation => animation.finished));
+    return el.getBoundingClientRect().height;
+  });
+  assert.equal(await settle(own), 0);
   await more(own).tap();
   await own.getByRole("button", { name: "삭제" }).waitFor();
+  assert(await settle(own) >= 44);
   assert.deepEqual(await own.locator(".village-menu button").allTextContents(), ["•••", "수정", "삭제", "취소"]);
   assert.equal(await first.locator("time").innerText(), "2분 전");
   assert.deepEqual(calls, ["session"]);
@@ -325,6 +332,7 @@ try {
   await page.getByRole("button", { name: "낮으로 전환" }).click();
   await page.locator('.village-sky[data-night="false"]').waitFor();
   const checkActionRow = async (card, labels) => {
+    await settle(card);
     const boxes = await Promise.all(labels.map((name) =>
       card.getByRole("button", { name, exact: true }).boundingBox(),
     ));
@@ -383,7 +391,16 @@ try {
       assert(valid, "card overflow or overlapping targets at " + width);
     }
   }
+  await own.getByRole("button", { name: "취소" }).tap();
+  assert.equal(await own.getByRole("button", { name: "수정" }).count(), 0);
+  assert.equal(await settle(own), 0);
+  assert(await more(own).evaluate(button => button === document.activeElement));
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await more(own).tap();
+  assert.equal(await panel.evaluate(el => el.getAnimations().length), 0);
+  await more(own).tap();
+  assert.equal(await settle(own), 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   const btn = (name) => first.getByRole("button", { name });
   const textColor = (button) => button.evaluate((el) => getComputedStyle(el).color);
   const count = btn(/^공감 /);

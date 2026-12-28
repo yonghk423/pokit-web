@@ -379,9 +379,26 @@ async function feed(native) {
   assert.equal(calls[1], native ? "POST posts" : "GET posts");
   assert.equal(await main.getAttribute("aria-busy"), "false");
   if (!native) {
-    for (const width of [390, 1440]) {
+    await p.route("**/api/library-notes/v1/auth", route =>
+      route.fulfill({ json: { providers: ["google", "apple"] } }),
+    );
+    const toolbar = main.locator(".room-reviews");
+    await toolbar.getByRole("button", { name: "로그인 후 리뷰 쓰기" }).click();
+    await toolbar.locator('[data-provider="apple"]').waitFor();
+    for (const width of [320, 390, 960, 1440, 1512, 1920]) {
       await p.setViewportSize({ width, height: 844 });
-      if (width === 1440) await p.locator("main[data-sky]").waitFor();
+      await p.waitForFunction(w => !!document.querySelector("main[data-sky]") === (w >= 960), width);
+      const fits = await toolbar.evaluate(row => {
+        const bounds = row.getBoundingClientRect();
+        const controls = Array.from(row.querySelectorAll("select, button"), el => el.getBoundingClientRect());
+        return controls.length === 4 && controls.every((a, i) =>
+          a.height >= 44 && a.left >= bounds.left - 1 && a.right <= bounds.right + 1 &&
+          controls.slice(i + 1).every(b =>
+            a.right + 7 <= b.left || b.right + 7 <= a.left || a.bottom < b.top || b.bottom < a.top,
+          ),
+        );
+      });
+      assert(fits, "book filter and sign-in controls must stay separated at " + width);
       const cards = main.locator(".review-feed > article");
       const [first, second] = await cards.evaluateAll((items) =>
         items.map(item => item.getBoundingClientRect().toJSON()),
