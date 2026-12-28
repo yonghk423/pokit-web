@@ -1,3 +1,4 @@
+import { readSeat, rememberSeat } from "./cafe/seat";
 import { joinCafe, type Activity, type Room } from "./cafe/room";
 import { useEffect, useState, useEffectEvent } from "react";
 import { issuer, realtimeUrl, topic } from "@/lib/village-live.mjs";
@@ -17,10 +18,14 @@ export function useVillagePresence(
   const [sharing, setSharing] = useState("");
   const share = !!profile && sharing === profile;
   const shareName = (yes: boolean) => setSharing(yes ? profile : "");
-  const [activity, change] = useState<Activity>(() => ({
-    pose: Math.floor(Math.random() * 6),
-    drink: -1,
-  }));
+  const [activity, setActivity] = useState<Activity>(readSeat);
+  useEffect(() => {
+    if (inCafe) rememberSeat(activity);
+  }, [activity, inCafe]);
+  function change(next: Activity) {
+    setActivity(next);
+    room?.update(next);
+  }
   const current = useEffectEvent(() => activity);
   useEffect(() => {
     if (

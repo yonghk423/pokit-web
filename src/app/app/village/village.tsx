@@ -12,6 +12,7 @@ import { appStoreUrl } from "@/config/site";
 import { DaylightLinks } from "@/components/daylight-links";
 import "@/app/[locale]/(site)/(pages)/app/library/library.css";
 import "./village.css";
+import { rememberTab, restoreTab } from "./cafe/seat";
 import { Cafe } from "./cafe/cafe";
 import { labels } from "./cafe/labels";
 import { Chat } from "./cafe/chat";
@@ -548,9 +549,9 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   }, [more, fetching, scope, editor, status, mode, shop]);
 
   const tabQuery = useSearchParams().get("tab");
-  const [section, setSection] = useState<"reviews" | "cafe" | "ai">(
-    cafe && !cafe.book && tabQuery === "cafe" ? "cafe" : "reviews",
-  );
+  const allowRestore = !cafe?.book;
+  const startInCafe = allowRestore && !!cafe && tabQuery === "cafe";
+  const [section, setSection] = useState<"reviews" | "cafe" | "ai">(startInCafe ? "cafe" : "reviews");
   const [paused, setPaused] = useState(false);
   const ct = labels(locale);
   const nativeEvent = useEffectEvent(
@@ -612,6 +613,8 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
           setLoginFailed(true);
           setShowLogin(true);
         }
+        // Restore the tab after hydration, while the opening screen is still up.
+        if (allowRestore) setSection(restoreTab(startInCafe) ? "cafe" : "reviews");
         setStatus("ready");
         setLocale(initialLanguage(visit.app, lang));
         setMonth(month ?? "");
@@ -619,7 +622,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
       () => setStatus("offline"),
       (event, id, p) => nativeEvent(event, id, p),
     );
-  }, [visit]);
+  }, [visit, allowRestore, startInCafe]);
   const validReason = !!editor && validText(clean(editor.reason));
   const valid = validReason && validText(clean(editor.nickname), true);
   const canSubmit =
@@ -650,6 +653,9 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   const community = rooms.room === "cafe";
   const tab = section === "ai" && !app ? "reviews" : section;
   const showPosts = community && tab === "reviews";
+  useEffect(() => {
+    if (status === "ready" && !editor && !shop) rememberTab(community && tab === "cafe");
+  }, [status, editor, shop, community, tab]);
   const presence = useVillagePresence(
     visit,
     status === "ready" && mode !== "off",

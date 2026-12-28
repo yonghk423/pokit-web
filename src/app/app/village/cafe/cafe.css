@@ -71,38 +71,41 @@ main.library-root[data-room] .reading-desk .bc {
     border-radius: 50%;
     background: var(--color-village-leaf);
   }
+  /* A single row keeps the controls below the seats fixed through reconnects. */
   & .bc-guests {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-evenly;
-    align-items: end;
-    padding-block: 10px;
+    padding-block: 14px 10px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    overflow-anchor: none;
+    scrollbar-width: none;
     border-bottom: 1px solid var(--room-edge);
   }
-  & .bc-guests button {
-    width: 20%;
-    align-items: center;
-    justify-content: end;
-    flex-direction: column;
-    gap: 0;
-    padding: 0;
-    animation: bc-enter 0.35s ease-out;
+  & .bc-guests::-webkit-scrollbar {
+    display: none;
   }
-  & .bc-guests[data-columns="3"] button {
-    width: 33.333%;
-  }
-  & .bc-guests[data-columns="4"] button {
-    width: 25%;
+  & .bc-guests[data-scroll="true"] {
+    justify-content: flex-start;
   }
   & .bc-guests button.button-pill {
-    padding-inline: 0;
-  }
-  & .bc-guests button.button-pill:hover {
+    flex: 0 0 20%;
+    padding: 0;
+    height: calc(clamp(88px, 24vw, 122px) + 24px);
+    flex-direction: column;
+    gap: 4px;
     text-decoration: none;
+    align-items: center;
   }
-  & .bc-more {
-    display: flex;
-    margin-inline: auto;
+  & .bc-guests button.button-pill:only-child {
+    flex-basis: min(112px, 42%);
+  }
+  & .bc-guests button:focus-visible {
+    outline-offset: -2px;
+  }
+  & .bc-guests button:not(:first-child) {
+    animation: bc-enter 0.25s ease-out;
   }
   & .bc-portrait {
     position: relative;
@@ -112,12 +115,12 @@ main.library-root[data-room] .reading-desk .bc {
   }
   & .bc-portrait > svg {
     width: 100%;
-    height: clamp(76px, 22vw, 122px);
+    height: clamp(88px, 24vw, 122px);
     display: block;
     filter: grayscale(1) contrast(1.6);
   }
-  & .bc-guests[data-many="true"] .bc-portrait > svg {
-    height: 74px;
+  html:has(.village-sky[data-night="true"]) & .bc-portrait > svg {
+    filter: grayscale(1) invert(1);
   }
   & .bc-cup,
   & .bc-wave {
@@ -138,25 +141,70 @@ main.library-root[data-room] .reading-desk .bc {
     max-width: 100%;
   }
   & .bc-share {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    padding: 14px 8px 14px 0;
+  }
+  & .bc-share small {
     display: block;
-    padding-block: 12px;
-    font: 13px/1.6 system-ui;
+    margin-top: 3px;
+    font: 13px/1.5 system-ui;
+    color: var(--room-text);
+  }
+  & .bc-share input[role="switch"] {
+    appearance: none;
+    display: grid;
+    align-items: center;
+    flex: none;
+    width: 42px;
+    height: 25px;
+    border: 1px solid var(--room-edge);
+    border-radius: 20px;
+    padding: 3px;
+    background: transparent;
+    color: var(--room-text);
     cursor: pointer;
   }
-  & input[type="checkbox"] {
-    appearance: auto;
-    width: 16px;
-    height: 16px;
-    vertical-align: middle;
-    accent-color: var(--color-village-terracotta);
+  & .bc-share input[role="switch"]::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    background: currentColor;
+    border-radius: 50%;
+  }
+  & .bc-share input[role="switch"]:checked {
+    background: var(--color-village-terracotta);
+    color: var(--color-village-parchment);
+  }
+  & .bc-share input[role="switch"]:checked::before {
+    justify-self: end;
+  }
+  @media (forced-colors: active) {
+    & .bc-share input[role="switch"] {
+      appearance: auto;
+    }
+    & .bc-share input[role="switch"]::before {
+      content: none;
+    }
+  }
+  & .bc-share input:focus-visible {
+    outline: 2px solid var(--room-text);
+    outline-offset: 3px;
+  }
+  & .bc-suggest {
+    margin-inline-start: auto;
+    font: 13px/1.5 system-ui;
   }
   & dialog {
     margin: auto;
     width: min(90vw, 400px);
     max-height: 72dvh;
     overflow-y: auto;
-    background: var(--color-village-parchment);
-    color: var(--color-village-ink);
+    background: var(--room-surface);
+    color: var(--room-text);
     padding: 12px 18px 24px;
     border: 1px solid var(--village-edge);
     border-radius: 16px;
@@ -165,13 +213,19 @@ main.library-root[data-room] .reading-desk .bc {
   & dialog::backdrop {
     background: color-mix(in srgb, var(--color-village-ink) 36%, transparent);
   }
-  & dialog > button {
+  & dialog > button.button-pill {
     width: 100%;
     justify-content: flex-start;
     min-height: 52px;
   }
   & dialog p {
     margin-block: 12px;
+  }
+  & dialog > button > span > svg {
+    filter: grayscale(1);
+  }
+  html:has(.village-sky[data-night="true"]) & dialog > button > span > svg {
+    filter: grayscale(1) invert(1);
   }
   & .bc-person .bc-portrait {
     width: 54px;
@@ -180,8 +234,7 @@ main.library-root[data-room] .reading-desk .bc {
     height: 60px;
   }
   & .bc-person[data-selected="true"] {
-    background: var(--color-village-sheet);
-    color: var(--color-village-ink);
+    background: color-mix(in srgb, var(--room-text) 8%, transparent);
   }
   & .bc-person small {
     margin-left: auto;
