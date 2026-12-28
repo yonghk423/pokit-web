@@ -11,9 +11,7 @@ import { sanitizeBookText } from "@/lib/library-book-text";
 import type { LibraryBook } from "@/lib/library-shelves";
 import { appleCountry, artwork } from "../book-store";
 import type { Entry, Note } from "../types";
-import { type CafeStart, cafeUrl, shelf, shopUrl, villageUrl } from "./shelf";
-import { CafeAudio } from "./cafe-audio";
-import { cafeCopy } from "./cafe-copy";
+import { type CafeStart, shelf, shopUrl, villageUrl } from "./shelf";
 import "./rooms.css";
 import "./cafe.css";
 import "./rooms-web.css";
@@ -279,39 +277,6 @@ function ReviewAction({ locale, entry, write, picker, reviewAccess, disabled }:
   );
 }
 
-function ReadingInvite({ href, locale }: { href: string; locale: Locale }) {
-  const t = cafeCopy[locale];
-  const [copied, setCopied] = useState(false);
-  const [manual, setManual] = useState("");
-
-  async function copy() {
-    const url = new URL(href, window.location.origin).href;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setManual("");
-    } catch {
-      setManual(url);
-    }
-  }
-  return (
-    <>
-      <PillButton onClick={copy} aria-live="polite">
-        {copied ? t.copied : t.invite}
-      </PillButton>
-      {manual && (
-        <input
-          className="w-full border p-2"
-          aria-label={t.invite}
-          value={manual}
-          readOnly
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      )}
-    </>
-  );
-}
-
 // An edition keeps its original storefront even when the interface language changes.
 export function editionLocale(entry: Entry): Locale | undefined {
   if (entry.source === "yes24") return "ko";
@@ -344,9 +309,6 @@ function CafeBook({
   const bookLocale = editionLocale(entry);
   const pages = paragraphs(sanitizeBookText(detail?.description ?? "") || t.missing, bookLocale ?? locale);
   const page = Math.min(state.page, pages.length - 1);
-  const invite = !state.embedded && detail && bookLocale
-    ? cafeUrl(bookLocale, false, entry.book.itemId, page)
-    : undefined;
   return (
     <>
       <div className="room-reading">
@@ -401,14 +363,13 @@ function CafeBook({
           {state.embedded ? (
             <PillButton onClick={() => state.go("shop")}>{t.another}</PillButton>
           ) : <a href={state.shop}>{t.another}</a>}
-          {invite && <ReadingInvite key={invite} locale={locale} href={invite} />}
         </div>
       </div>
       <div className="room-reviews">
         <h2 id="room-reviews" tabIndex={-1}>
           {t.readers}
         </h2>
-        <PillButton onClick={state.clearBook}>{cafeCopy[locale].all}</PillButton>
+        <PillButton onClick={state.clearBook}>{t.allReviews}</PillButton>
         <ReviewAction locale={locale} entry={selected} write={write} reviewAccess={reviewAccess} disabled={disabled} />
       </div>
     </>
@@ -525,11 +486,6 @@ export function ReadingDesk({ state, locale, posts, reviewsPending, scope = "fee
                 <ReviewAction locale={locale} picker={picker} reviewAccess={reviewAccess} disabled={disabled} />
               </div>
             )}
-            <CafeAudio
-              locale={locale}
-              reviews={reviews}
-              onJoin={book ? undefined : (entry) => go("cafe", entry)}
-            />
             {!reviewsPending && scope === "feed" && !reviews.length && (
               <p className="room-hint">{book ? t.empty : t.noReviews}</p>
             )}

@@ -1,5 +1,6 @@
 // Run against a local dev server. No reader accounts, writes or third-party images.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { chromium } from "playwright";
 
 const base = new URL(process.argv[2] || "http://127.0.0.1:3198").origin;
@@ -100,6 +101,7 @@ try {
       },
     };
   });
+  const translations = [];
   const calls = [];
   const hold = {};
   let hidden = false;
@@ -119,6 +121,12 @@ try {
     if (!url.pathname.startsWith("/api/")) return route.continue();
     if (!url.pathname.startsWith("/api/library-notes/v1/"))
       return route.abort();
+    if (url.pathname === "/api/library-notes/v1/translate") {
+      const body = request.postDataJSON();
+      translations.push(body);
+      if (body.target === "ja") return route.fulfill({ status: 429, json: {} });
+      return route.fulfill({ json: { text: "Translated " + body.target } });
+    }
     const { action, data } = request.postDataJSON();
     calls.push(action || "session");
     if (action === "publish") {
@@ -197,6 +205,31 @@ try {
     own = items.nth(2);
   await first.waitFor();
   assert.equal(await items.count(), 3);
+  assert.equal(await page.locator(".cafe-audio").count(), 0);
+  const target = first.getByRole("combobox", { name: "번역할 언어" });
+  assert.equal(await target.inputValue(), "ko");
+  assert.deepEqual(await target.locator("option").evaluateAll(opts => opts.map(o => o.value)), ["ko", "en", "ja", "zh-TW"]);
+  assert.deepEqual(translations, []);
+  const original = first.getByRole("button", { name: "원문 보기" });
+  await first.getByRole("button", { name: "번역하기" }).tap();
+  await original.waitFor();
+  assert.deepEqual(translations, [{
+    id: posts[0].id, target: "ko", hash: createHash("sha256").update(posts[0].reason).digest("hex"),
+  }]);
+  await target.selectOption("en");
+  await first.locator('p[lang="en"]').waitFor();
+  assert.equal(await first.locator(".village-reason").innerText(), "Translated en");
+  await original.tap();
+  assert.equal(await first.locator(".village-reason").innerText(), posts[0].reason);
+  await target.selectOption("ja");
+  await first.getByText(/지금은 번역 요청이 많아요/).waitFor();
+  assert.equal(await first.locator(".village-reason").innerText(), posts[0].reason);
+  await target.selectOption("zh-TW");
+  await first.getByText("Translated zh-TW").waitFor();
+  await target.selectOption("ko");
+  await first.getByText("Translated ko").waitFor();
+  await original.tap();
+  assert.equal(translations.length, 4);
   assert.equal(await first.locator("bdi").textContent(), "한서윤");
   assert.equal(await items.locator('button[aria-haspopup="dialog"]').count(), 3);
   assert.equal(await items.getByRole("link").count(), 0);
@@ -225,7 +258,7 @@ try {
   await ownPreview.getByRole("button", { name: "닫기" }).tap();
   await more(own).tap();
   await own.getByRole("button", { name: "삭제" }).waitFor();
-  assert.deepEqual(await own.locator('button:not([aria-haspopup="dialog"])').allTextContents(), ["•••", "수정", "삭제", "취소"]);
+  assert.deepEqual(await own.locator(".village-menu button").allTextContents(), ["•••", "수정", "삭제", "취소"]);
   assert.equal(await first.locator("time").innerText(), "2분 전");
   assert.deepEqual(calls, ["session"]);
   if (process.env.VILLAGE_SHOTS) {
@@ -255,6 +288,8 @@ try {
         const bg = luminance(style.backgroundColor);
         return {
           color: style.color, label: button.innerText,
+          frame: button.querySelector("svg").getBoundingClientRect().height,
+          radius: style.borderRadius,
           overlay: getComputedStyle(button, "::before").content,
           ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
         };
@@ -262,7 +297,9 @@ try {
     });
     assert(colors.length >= 2);
     assert.equal(new Set(colors.map(item => item.color)).size, colors.length);
-    for (const { label, overlay, ratio } of colors) {
+    for (const { label, overlay, ratio, radius, frame } of colors) {
+      assert.equal(radius, "0px");
+      assert.equal(frame, 32);
       assert.equal(overlay, "none", label + " must not be covered by a frame");
       assert(ratio >= 4.5, label + " contrast " + ratio.toFixed(2));
     }

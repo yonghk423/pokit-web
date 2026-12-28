@@ -508,24 +508,32 @@ main.village-page .village-picks nav {
 .village-options p {
   @apply basis-full [font:400_var(--label)/1.5_var(--hand)] m-0;
 }
-/* Use a real border. A masked overlay can paint over the label in WebKit. */
+/* A compact 32px ink frame inside a 44px touch target. */
 .village-menu .village-options button {
-  @apply min-h-11 min-w-[60px] justify-center rounded-lg border px-3 py-2 text-balance;
-  font: 600 16px/1.375 var(--hand);
+  @apply relative min-h-11 min-w-[60px] justify-center gap-0 rounded-none px-3 py-0 tracking-normal shadow-none transition-none;
+  font: 600 16px/1.25 var(--hand);
   color: var(--village-ink);
-  background: var(--village-cream);
-  border-color: color-mix(in srgb, currentColor 50%, transparent);
+  border: solid transparent;
+  border-width: 6px 0;
+  background-color: var(--village-cream);
+  background-clip: padding-box;
+}
+.village-menu .village-options button > span[aria-hidden] {
+  @apply absolute inset-0 pointer-events-none;
+}
+.village-menu .village-options svg {
+  @apply w-full h-full;
 }
 .village-menu .village-options .village-primary {
   color: color-mix(in srgb, var(--color-village-leaf) 44%, var(--village-ink));
-  background: color-mix(in srgb, var(--color-village-leaf) 18%, var(--village-cream));
+  background-color: color-mix(in srgb, var(--color-village-leaf) 18%, var(--village-cream));
 }
 .village-menu .village-options .village-danger {
   color: color-mix(in srgb, var(--color-village-red) 76%, var(--village-ink));
-  background: color-mix(in srgb, var(--color-village-red) 9%, var(--village-cream));
+  background-color: color-mix(in srgb, var(--color-village-red) 9%, var(--village-cream));
 }
 .village-menu .village-options button:enabled:active {
-  @apply border-current;
+  @apply translate-y-px;
 }
 .village-reactions {
   @apply min-h-[48px] flex items-center flex-wrap gap-[0_12px] text-[16px];

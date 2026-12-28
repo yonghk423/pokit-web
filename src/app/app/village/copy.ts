@@ -111,6 +111,14 @@ const words = {
   ],
 
   all: ["전체", "All", "すべて", "全部"],
+  translatePost: ["번역하기", "Translate", "翻訳する", "翻譯"],
+  translationLanguage: ["번역할 언어", "Translate into", "翻訳先の言語", "翻譯語言"],
+  translating: ["번역 중…", "Translating…", "翻訳中…", "翻譯中…"],
+  original: ["원문 보기", "Show original", "原文を見る", "查看原文"],
+  translated: ["AI 번역", "AI translation", "AI翻訳", "AI 翻譯"],
+  translationFailed: ["번역을 불러오지 못했어요. 다시 시도해 주세요.", "Couldn’t translate this post. Please try again.", "翻訳できませんでした。もう一度お試しください。", "翻譯失敗，請再試一次。"],
+  translationWait: ["지금은 번역 요청이 많아요. 잠시 후 다시 시도해 주세요.", "Please try translating again later.", "しばらくしてからもう一度翻訳してください。", "目前翻譯請求較多，請稍後再試。"],
+  translationMissing: ["글이 변경되었거나 더 이상 공개되지 않아요.", "This post has changed or is no longer public.", "投稿が変更されたか、非公開になりました。", "這篇貼文已變更或不再公開。"],
   villageIntro: [
     "읽은 책의 감상을 나누고, 이웃의 리뷰에서 다음에 읽을 책을 발견하는 독서 마을이에요.",
     "A village for readers to share their thoughts on books and find their next read in a neighbor’s review.",

@@ -50,20 +50,6 @@
 }
 
 main.library-root[data-room="cafe"] .reading-desk {
-  & .cafe-audio {
-    @apply mx-auto grid w-full min-w-0 gap-1 border-b border-[var(--room-edge)] py-1 text-left text-sm;
-    font-family: var(--daylight-handwriting, system-ui), sans-serif;
-    & > div {
-      @apply mx-auto w-full max-w-[46rem] flex-wrap gap-x-3 gap-y-0;
-    }
-  }
-  & .cafe-audio select {
-    @apply h-11 w-0 min-w-24 flex-1 cursor-pointer truncate rounded-none border-none bg-transparent px-1 text-sm font-medium text-inherit;
-    font-family: inherit;
-  }
-  & .cafe-audio option {
-    @apply bg-[var(--room-surface)] text-[var(--room-ink)];
-  }
   & .button-pill {
     @apply shrink-0 gap-1.5 whitespace-nowrap tracking-normal shadow-none hover:underline hover:underline-offset-4;
   }
@@ -93,12 +79,6 @@ main.library-root[data-room="cafe"] .reading-desk {
   }
   & .room-filter {
     @apply min-w-0 max-w-[min(52%,18rem)];
-  }
-  & .cafe-audio [role="alert"] {
-    @apply py-1 text-sm;
-  }
-  & .cafe-audio select:focus-visible {
-    @apply outline-2 outline-offset-2;
   }
 }
 
@@ -179,7 +159,7 @@ main.library-root[data-room="cafe"] {
       @apply m-0 self-auto p-0 text-sm leading-6 whitespace-nowrap text-inherit underline underline-offset-4;
     }
   }
-  & .review-feed > article > p[dir] + :is(button, div) {
+  & .review-feed > article > .village-edition {
     @apply mb-2 rounded-none border-t border-[var(--room-edge)] bg-transparent pt-3;
   }
 }

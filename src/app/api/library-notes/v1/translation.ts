@@ -4,7 +4,7 @@ import { headers, target } from "./rpc";
 const failure = (status: number) => Response.json({ error: "unavailable" }, { status, headers });
 
 export async function translatePost(req: Request, operator = false) {
-  if (process.env.NEXT_PUBLIC_VILLAGE_TRANSLATION !== "1") return failure(404);
+  if (process.env.NEXT_PUBLIC_VILLAGE_TRANSLATION === "0") return failure(404);
   const server = target(req, operator);
   if (!server) return failure(403);
   if (Number(req.headers.get("content-length")) > 256) return failure(413);

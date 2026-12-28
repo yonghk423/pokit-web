@@ -273,10 +273,13 @@ try {
     assert.equal(await page.evaluate(() => window.events.includes("close")), false);
     assert.equal(await page.getByRole("searchbox").count(), 0);
     assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
-    await room("같이 읽기").click();
+    assert.equal(await room("같이 읽기").count(), 0);
+    await page.locator(".room-filter select").selectOption({ index: 1 });
     await page.locator(".room-reading").waitFor();
     assert.equal(await page.locator("main").getAttribute("data-room"), "cafe");
-    await room("리뷰 듣기").waitFor();
+    assert.equal(await room("리뷰 듣기").count(), 0);
+    assert.equal(await room("같이 읽기 링크 복사").count(), 0);
+    await page.locator("article .post-text-tools").first().waitFor();
     assert.equal(await page.locator("main audio, main [role=timer]").count(), 0);
     assert.equal(await room("15분 같이 읽기").count(), 0);
     assert.equal(await page.getByRole("combobox", { name: "배경음악" }).count(), 0);

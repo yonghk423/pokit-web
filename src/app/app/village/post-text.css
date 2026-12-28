@@ -1,0 +1,35 @@
+@reference "../../globals.css";
+
+.post-text-tools {
+  @apply flex flex-wrap items-center gap-[0_12px] m-[-10px_0_6px] text-[15px] [line-height:1.35];
+  @apply text-village-muted;
+}
+
+.village-post .post-text-tools button,
+.post-text-target {
+  @apply inline-flex items-center min-h-[44px] p-0 [font:inherit] text-village-ink cursor-pointer;
+}
+
+.village-post .post-text-tools button {
+  @apply gap-0 rounded-none bg-transparent shadow-none tracking-normal underline underline-offset-4;
+}
+.post-text-tools button > span[aria-hidden] {
+  @apply hidden;
+}
+.post-text-tools button:disabled {
+  @apply cursor-progress;
+}
+.post-text-target {
+  @apply relative gap-[4px] text-inherit;
+}
+.post-text-target select {
+  @apply absolute inset-0 w-full h-full opacity-0 text-[16px] cursor-pointer;
+}
+.post-text-target:has(select:focus-visible),
+.post-text-tools button:focus-visible {
+  @apply [outline:2px_solid_currentColor];
+  @apply outline-offset-2;
+}
+.post-text-error.post-text-error {
+  @apply m-[0_0_12px] text-village-ink text-[15px] [line-height:1.45];
+}

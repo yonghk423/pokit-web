@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PillButton } from "@/components/pill-button";
 import { site } from "@/config/site";
 import type { Word } from "./copy";
 import { key, type Visit as Session } from "./visit";
@@ -39,6 +40,18 @@ export function Rules({ visit, t, naming }: { visit: Visit; t: Translate; naming
     </details>
   );
 }
+
+// Draw only the ink. An opaque mask fallback can cover the label in WebKit.
+const menuFrame = (
+  <svg viewBox="0 0 64 32" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor">
+    <path
+      d="M.7 1.7Q18 .1 37 1.2L62.9 .8Q62 16 63.1 30.8L39 30.5Q21 31.6 1 30.6L1.4 14Z"
+      strokeWidth="1.35"
+      vectorEffect="non-scaling-stroke"
+    />
+    <path d="M2 2.8 21 1M43 31.5l20-2" opacity=".55" vectorEffect="non-scaling-stroke" />
+  </svg>
+);
 
 export function PostMenu({
   note,
@@ -89,15 +102,17 @@ export function PostMenu({
           {panel === "confirm" ? (
             <p role="alert">{t(note.mine ? "confirm" : "blockAsk")}</p>
           ) : note.mine ? (
-            <button
+            <PillButton
+              leadingIcon={menuFrame}
               className="village-primary"
               disabled={busy || locked || note.moderated}
               onClick={() => perform(onEdit)}
             >
               {t("edit")}
-            </button>
+            </PillButton>
           ) : (
-            <button
+            <PillButton
+              leadingIcon={menuFrame}
               className="village-primary"
               disabled={busy}
               onClick={() =>
@@ -108,20 +123,20 @@ export function PostMenu({
               }
             >
               {t("hide")}
-            </button>
+            </PillButton>
           )}
           {panel === "menu" && (
-            <button className="village-danger" disabled={busy} onClick={() => show("confirm")}>
+            <PillButton leadingIcon={menuFrame} className="village-danger" disabled={busy} onClick={() => show("confirm")}>
               {t(note.mine ? "remove" : "block")}
-            </button>
+            </PillButton>
           )}
-          <button disabled={busy} onClick={() => show(undefined)}>
+          <PillButton leadingIcon={menuFrame} disabled={busy} onClick={() => show(undefined)}>
             {t("cancel")}
-          </button>
+          </PillButton>
           {panel === "confirm" && (
-            <button className="village-danger" disabled={busy} onClick={confirm}>
+            <PillButton leadingIcon={menuFrame} className="village-danger" disabled={busy} onClick={confirm}>
               {t(note.mine ? "remove" : "block")}
-            </button>
+            </PillButton>
           )}
         </div>
       )}

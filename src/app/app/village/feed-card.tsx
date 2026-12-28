@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { PostText } from "./post-text";
 import { translate, type Locale } from "./copy";
 import { type Note } from "./types";
 import { BookButton, type BookDetails, type LibraryAction } from "./book-preview";
@@ -64,7 +65,7 @@ export function FeedCard({
         <bdi>{nickname}</bdi>
         <time dateTime={note.createdAt}>{timeLabel(note.createdAt, locale, now)}</time>
       </div>
-      <p className="village-reason" dir="auto">{note.reason}</p>
+      <PostText note={note} locale={locale} hidden={hidden} />
       <div className="village-edition">
         <BookButton entry={note.entry} mine={note.mine} details={details} placement="feed" />
         {!hidden && children}
