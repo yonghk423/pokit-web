@@ -19,6 +19,8 @@ const roles: Record<Color, string> = {
   "village-leaf": "마을 화분의 잎사귀와 리뷰 수정 버튼",
   "village-red": "리뷰 공감 하트와 삭제 버튼",
   "village-rose": "야간 모드의 리뷰 공감 하트와 삭제 버튼",
+  "village-terracotta": "독서 커뮤니티 리뷰 작성 버튼 배경",
+  "village-cream": "독서 커뮤니티 리뷰 작성 버튼 글자",
   "village-apricot": "마을 창가의 주황색 수채화",
   "library-surface": "서재 책장의 밝은 바탕",
   "village-ink": "마을 간판과 거리 선화",

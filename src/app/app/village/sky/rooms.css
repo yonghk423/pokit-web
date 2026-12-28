@@ -108,6 +108,11 @@ main.library-root[data-room] .reading-desk .room-masthead .room-heading {
   letter-spacing: -.02em;
   text-align: start;
 }
+main.library-root[data-room="cafe"] .reading-desk .room-masthead .room-heading {
+  font-size: clamp(1.0625rem, 2.8vw, 1.25rem);
+  font-weight: 400;
+  font-synthesis: none;
+}
 main[data-room] .room-destinations .button-pill > span:first-child {
   display: none;
 }
@@ -322,19 +327,6 @@ main[data-room] .room-pages [aria-disabled="true"] {
   justify-content: space-evenly;
   margin-top: 12px;
 }
-.room-filter select {
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--room-edge);
-  border-radius: 0;
-  color: var(--color-village-ink);
-  background: var(--color-village-surface);
-  font:
-    500 15px/1.5 var(--daylight-handwriting, system-ui),
-    sans-serif;
-  padding: 6px 12px;
-  text-overflow: ellipsis;
-}
 main[data-room] .reading-desk :is(a, button, select, summary):focus-visible {
   outline: 3px solid var(--room-text);
   outline-offset: 4px;
@@ -419,8 +411,15 @@ main[data-sky] .village-identity .village-account:has(button) {
 main[data-room] .reading-desk :is(.room-neighbors, .room-reviews) h2 {
   margin: 0;
   color: inherit;
-  font: 600 17px/1.5 var(--room-font);
+  font: var(--room-subheading-weight, 600) var(--room-subheading-size, 17px)/1.5 var(--room-font);
   letter-spacing: 0.01em;
+}
+main[data-room="cafe"] .reading-desk .room-reviews {
+  --room-subheading-size: 0.9375rem;
+  --room-subheading-weight: 400;
+}
+main[data-room="cafe"] .reading-desk .room-reviews h2 {
+  font-synthesis: none;
 }
 main[data-room] .reading-desk .room-neighbors h2 {
   padding-bottom: 10px;

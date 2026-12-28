@@ -1026,7 +1026,7 @@ function LibraryContent({
 
   return (
     <>
-      {showBookLoading && <BookLoading fullscreen label={t("책을 불러오고 있어요…")} />}
+      {showBookLoading && <BookLoading fullscreen phase={embedded === undefined ? "content" : "layout"} label={t("책을 불러오고 있어요…")} />}
       {sky && scene}
       <main data-compact={compact ? "library" : undefined} className="library-root library-page" data-locale={locale} data-sky={sky || undefined} data-bookshop={shop || undefined}>
         {content}

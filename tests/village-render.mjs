@@ -316,6 +316,15 @@ async function feed(native) {
   assert.equal(await loader.getAttribute("role"), "status");
   assert.equal(await loader.textContent(), "리뷰를 불러오는 중");
   assert.equal(await loader.locator('svg[aria-hidden="true"]').isVisible(), true);
+  const loadingBook = loader.locator(".daylight-loader > svg:first-child");
+  const meter = loader.locator(".daylight-meter");
+  assert.equal((await loadingBook.boundingBox()).width, 96);
+  assert.equal((await meter.boundingBox()).height, 6);
+  assert.equal(await meter.evaluate(el => getComputedStyle(el).color), "rgb(21, 18, 14)");
+  assert.equal(await loader.locator(".daylight-loader").getAttribute("data-phase"), "content");
+  const percent = loader.locator(".daylight-percent");
+  assert.equal(await percent.isVisible(), true);
+  assert.equal(await percent.evaluate(el => getComputedStyle(el).counterReset), "daylight-progress 80");
   assert.equal(await main.locator(".room-hint").count(), 0);
   await p.evaluate(() => document.fonts.ready);
   const header = main.locator(native ? "header" : ".village-site-links");
@@ -382,7 +391,8 @@ async function feed(native) {
     await p.route("**/api/library-notes/v1/auth", route =>
       route.fulfill({ json: { providers: ["google", "apple"] } }),
     );
-    const toolbar = main.locator(".room-reviews");
+    const toolbar = main.locator(".room-review-list");
+    assert.equal(await toolbar.locator("select").count(), 0);
     await toolbar.getByRole("button", { name: "로그인 후 리뷰 쓰기" }).click();
     await toolbar.locator('[data-provider="apple"]').waitFor();
     for (const width of [320, 390, 960, 1440, 1512, 1920]) {
@@ -391,14 +401,14 @@ async function feed(native) {
       const fits = await toolbar.evaluate(row => {
         const bounds = row.getBoundingClientRect();
         const controls = Array.from(row.querySelectorAll("select, button"), el => el.getBoundingClientRect());
-        return controls.length === 4 && controls.every((a, i) =>
+        return controls.length === 3 && controls.every((a, i) =>
           a.height >= 44 && a.left >= bounds.left - 1 && a.right <= bounds.right + 1 &&
           controls.slice(i + 1).every(b =>
             a.right + 7 <= b.left || b.right + 7 <= a.left || a.bottom < b.top || b.bottom < a.top,
           ),
         );
       });
-      assert(fits, "book filter and sign-in controls must stay separated at " + width);
+      assert(fits, "review and sign-in controls must stay separated at " + width);
       const cards = main.locator(".review-feed > article");
       const [first, second] = await cards.evaluateAll((items) =>
         items.map(item => item.getBoundingClientRect().toJSON()),

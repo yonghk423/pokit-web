@@ -784,7 +784,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   }
   return (
     <>
-      {showBookLoading && <BookLoading fullscreen label={t(showPosts ? "loadingReviews" : "loading")} />}
+      {showBookLoading && <BookLoading fullscreen phase={waiting ? "content" : "layout"} label={t(showPosts ? "loadingReviews" : "loading")} />}
       {sky && scene}
       <main
         data-sky={sky || undefined}

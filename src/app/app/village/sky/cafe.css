@@ -59,7 +59,7 @@ main.library-root[data-room="cafe"] .reading-desk {
   & .room-reviews {
     @apply mt-3 flex-wrap justify-end gap-x-3 gap-y-2 pt-0 pb-2;
     & h2 {
-      @apply mr-auto text-xl font-semibold leading-snug;
+      @apply mr-auto leading-snug;
     }
   }
   & .room-reviews .room-write.button-pill {
@@ -77,14 +77,10 @@ main.library-root[data-room="cafe"] .reading-desk {
       @apply min-h-11 rounded-full px-3 bg-transparent border border-[var(--room-edge)] text-inherit shadow-none;
     }
   }
-  & .room-filter {
-    @apply relative min-w-0 max-w-[min(52%,18rem)];
-    /* Keep the native picker, but let WebKit honor the 44px control height. */
-    & select {
-      @apply appearance-none pe-9;
-    }
-    &::after {
-      @apply pointer-events-none absolute end-4 top-1/2 size-2 -translate-y-2/3 rotate-45 border-r-2 border-b-2 border-current content-[""];
+  & .room-review-list {
+    @apply gap-y-1 pb-1;
+    & .room-write.button-pill {
+      @apply rounded-[10px] bg-village-terracotta text-village-cream;
     }
   }
 }

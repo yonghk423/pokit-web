@@ -170,8 +170,54 @@ export const Book = memo(function Book({ open, paused, icon = false }: { open: b
   );
 });
 
-// Use the same page projection as the reading table, with fewer lines at icon size.
-export function BookLoading({ label, className, fullscreen = false }: { label?: string; className?: string; fullscreen?: boolean }) {
+// These are stage estimates, not byte counts. Never hold up the page for the meter.
+type LoadingPhase = "route" | "content" | "layout";
+const meterStyles = `
+  @property --daylight-book-percent {
+    syntax: "<integer>";
+    inherits: true;
+    initial-value: 12;
+  }
+  [data-book-loading="fullscreen"] .daylight-loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(206px, 80%);
+    color: var(--color-village-ink);
+    --daylight-book-percent: 12;
+  }
+  .daylight-loader > svg:first-child { width: 96px; }
+  .daylight-loader[data-phase="content"] { --daylight-book-percent: 80; }
+  .daylight-loader[data-phase="layout"] { --daylight-book-percent: 96; }
+  .daylight-meter { width: 100%; height: 6px; margin-top: 26px; }
+  .daylight-meter > path:first-child {
+    clip-path: inset(0 calc(100% - var(--daylight-book-percent) * 1%) 0 0);
+  }
+  .daylight-percent {
+    margin-top: 10px;
+    font: 500 12px/16px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .2px;
+    /* WebKit interpolates fractional values. calc() rounds them for the CSS counter. */
+    counter-reset: daylight-progress calc(var(--daylight-book-percent));
+  }
+  .daylight-percent::after { content: counter(daylight-progress) "%"; }
+  @media (prefers-reduced-motion: no-preference) {
+    .daylight-loader { transition: --daylight-book-percent 180ms ease-out; }
+    .daylight-loader[data-phase="content"] { transition-duration: 900ms; }
+    @starting-style {
+      .daylight-loader[data-phase] { --daylight-book-percent: 12; }
+    }
+  }
+`;
+const track = "M1 1.2Q133 .7 279 1.15l-.2 3.65Q145 5.3 1.2 4.8Z";
+
+export function BookLoading({ label, className, fullscreen = false, phase = "route" }: {
+  label?: string;
+  className?: string;
+  fullscreen?: boolean;
+  phase?: LoadingPhase;
+}) {
   return (
     <div
       className={fullscreen ? "fixed inset-0 z-[100] grid place-items-center bg-village-paper [@media(scripting:none)]:hidden" : className}
@@ -180,9 +226,18 @@ export function BookLoading({ label, className, fullscreen = false }: { label?: 
       aria-hidden={!label || undefined}
     >
       <style href="daylight-book-turn" precedence="default">{turnStyles}</style>
+      {fullscreen && <style href="daylight-book-meter" precedence="default">{meterStyles}</style>}
       {label && <span className="sr-only">{label}</span>}
-      <span className="flex justify-center text-village-ink">
+      <span className={fullscreen ? "daylight-loader" : "flex justify-center text-village-ink"}
+        data-phase={fullscreen ? phase : undefined} aria-hidden="true">
         <Book open={false} paused icon />
+        {fullscreen && <>
+          <svg className="daylight-meter" viewBox="0 0 280 6" preserveAspectRatio="none" fill="none">
+            <path d={track} fill="currentColor" />
+            <path d={track} stroke="currentColor" strokeWidth=".65" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <span className="daylight-percent" />
+        </>}
       </span>
     </div>
   );

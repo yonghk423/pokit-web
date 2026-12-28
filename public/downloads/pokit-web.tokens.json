@@ -130,6 +130,32 @@
         "hex": "#554E45"
       }
     },
+    "village-terracotta": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.6392156862745098,
+          0.27058823529411763,
+          0.1803921568627451
+        ],
+        "alpha": 1,
+        "hex": "#A3452E"
+      }
+    },
+    "village-cream": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9803921568627451,
+          0.9647058823529412,
+          0.9254901960784314
+        ],
+        "alpha": 1,
+        "hex": "#FAF6EC"
+      }
+    },
     "village-apricot": {
       "$type": "color",
       "$value": {

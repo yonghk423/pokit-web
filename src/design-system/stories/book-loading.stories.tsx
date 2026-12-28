@@ -43,6 +43,8 @@ export const Fullscreen: Story = {
     const screen = canvas.getByRole("status");
     await expect(screen).toHaveStyle({ position: "fixed" });
     await expect(screen.querySelector("svg")).toBeVisible();
+    await expect(screen.querySelector(".daylight-meter")).toBeVisible();
+    await expect(screen.querySelector(".daylight-percent")).toBeVisible();
     await expect(screen.querySelectorAll("animate[attributeName=d]")).toHaveLength(2);
   },
 };

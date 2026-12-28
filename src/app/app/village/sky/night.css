@@ -140,7 +140,7 @@ html:has(.village-sky[data-night="true"]) {
     --review-ink: var(--night-ink);
     --review-paper: var(--night-panel);
   }
-  & main.library-root :is(.library-search, .room-filter select) {
+  & main.library-root .library-search {
     background: var(--night-panel);
     color: var(--night-ink);
     border-color: var(--night-rule);

@@ -87,7 +87,9 @@ body > .village-sky[data-place] {
     @apply flex flex-wrap items-center justify-end gap-x-5 gap-y-1 border-b border-[var(--room-edge)] pt-0 pb-2 mt-8 text-start;
   }
   & .reading-desk :is(.room-rail-header, .room-reviews, .room-neighbors) h2 {
-    @apply m-0 mr-auto font-semibold text-[clamp(1.25rem,1.55vw,1.55rem)] leading-snug text-inherit [font-family:var(--room-font)];
+    @apply m-0 mr-auto leading-snug text-inherit [font-family:var(--room-font)];
+    font-size: var(--room-subheading-size, clamp(1.25rem, 1.55vw, 1.55rem));
+    font-weight: var(--room-subheading-weight, 600);
   }
   & .reading-desk .room-find {
     @apply bg-transparent text-inherit p-0 m-0 text-[15px] font-semibold;
@@ -100,15 +102,6 @@ body > .village-sky[data-place] {
     & > span {
       @apply hidden;
     }
-  }
-  & .room-filter {
-    @apply w-[clamp(12rem,21vw,18rem)];
-  }
-  & .room-filter select {
-    @apply text-sm rounded-none bg-transparent text-inherit;
-  }
-  & .room-filter option {
-    @apply text-[var(--room-ink)] bg-[var(--room-surface)];
   }
   & .book-rail {
     @apply grid grid-flow-col [grid-auto-columns:calc(100%/var(--book-count))] justify-start overflow-x-auto overscroll-x-contain snap-x snap-mandatory motion-safe:scroll-smooth gap-0 pt-5 pb-3 px-0 border-0;

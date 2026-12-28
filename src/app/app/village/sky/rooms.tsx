@@ -460,33 +460,14 @@ export function ReadingDesk({ state, locale, posts, reviewsPending, scope = "fee
                 reviewAccess={reviewAccess}
               />
             ) : (
-              <div className="room-reviews">
+              <div className="room-reviews room-review-list">
                 <h2 id="room-reviews" tabIndex={-1}>
                   {t.nearby}
                 </h2>
-                {editions.size > 0 && (
-                  <div className="room-filter">
-                    <select
-                      aria-label={t.filter}
-                      value=""
-                      onChange={(event) => {
-                        const entry = editions.get(event.currentTarget.value);
-                        if (entry) go("cafe", entry);
-                      }}
-                    >
-                      <option value="">{t.all}</option>
-                      {Array.from(editions, ([id, entry]) => (
-                        <option key={id} value={id}>
-                          {entry.book.title} · {entry.book.author}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
                 <ReviewAction locale={locale} picker={picker} reviewAccess={reviewAccess} disabled={disabled} />
               </div>
             )}
-            {!reviewsPending && scope === "feed" && !reviews.length && (
+            {!reviewsPending && scope === "feed" && !reviews.length && (book || !picker?.expanded) && (
               <p className="room-hint">{book ? t.empty : t.noReviews}</p>
             )}
           </>
