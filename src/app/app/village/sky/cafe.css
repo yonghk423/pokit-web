@@ -166,17 +166,17 @@ main.library-root[data-room="cafe"] {
       @apply w-8 self-center;
     }
     & > span:last-child {
-      @apply flex min-w-0 flex-row flex-wrap items-baseline gap-x-2 gap-y-0 p-0 text-sm leading-6 text-inherit;
+      @apply flex min-w-0 flex-row flex-wrap items-baseline gap-x-2 p-0 text-sm leading-6 text-inherit;
       font-family: var(--daylight-handwriting, system-ui), sans-serif;
     }
     & b {
-      @apply m-0 text-[15px] font-semibold leading-6 text-inherit;
+      @apply m-0 line-clamp-2 min-w-0 text-[15px] font-semibold leading-6 text-inherit;
     }
-    & span[dir] {
-      @apply text-sm text-inherit opacity-80;
+    & .village-details > span[dir] {
+      @apply line-clamp-1 min-w-0 text-sm leading-6 text-inherit opacity-80;
     }
-    & > span:last-child > span:last-child {
-      @apply mt-0 text-xs text-inherit underline underline-offset-4;
+    & .village-detail-hint {
+      @apply m-0 self-auto p-0 text-sm leading-6 whitespace-nowrap text-inherit underline underline-offset-4;
     }
   }
   & .review-feed > article > p[dir] + :is(button, div) {

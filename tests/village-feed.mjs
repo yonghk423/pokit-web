@@ -64,7 +64,7 @@ try {
     ...n,
     id: String(i + 1),
     mine: i === 2,
-    likes: 12,
+    likes: i === 2 ? 0 : 12,
     liked: i === 1,
     version: 1,
     createdAt: new Date(Date.now() - 120000).toISOString(),
@@ -207,7 +207,9 @@ try {
     const reason = item.locator(":scope > p");
     assert.equal(await name.evaluate((el) => el.previousElementSibling === null), true);
     assert.equal((await name.boundingBox()).x, (await reason.boundingBox()).x);
-    assert.equal((await item.locator("time").boundingBox()).x, (await reason.boundingBox()).x);
+    const time = await item.locator("time").boundingBox();
+    const byline = await name.boundingBox();
+    assert(time.x >= byline.x + byline.width || time.y >= byline.y + byline.height);
   }
   assert.equal(await own.locator("bdi").textContent(), "익명 독자");
   assert.equal(
@@ -234,6 +236,49 @@ try {
       path: process.env.VILLAGE_SHOTS + "/owner-actions.png",
     });
   }
+  const checkMenu = async (card) => {
+    const colors = await card.locator(".village-options button").evaluateAll(buttons => {
+      // Resolve color-mix and RGB to the same sRGB coordinates in both engines.
+      const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const luminance = color => {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, n => {
+          const v = n / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return buttons.map(button => {
+        const style = getComputedStyle(button);
+        const fg = luminance(style.color);
+        const bg = luminance(style.backgroundColor);
+        return {
+          color: style.color, label: button.innerText,
+          overlay: getComputedStyle(button, "::before").content,
+          ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
+        };
+      });
+    });
+    assert(colors.length >= 2);
+    assert.equal(new Set(colors.map(item => item.color)).size, colors.length);
+    for (const { label, overlay, ratio } of colors) {
+      assert.equal(overlay, "none", label + " must not be covered by a frame");
+      assert(ratio >= 4.5, label + " contrast " + ratio.toFixed(2));
+    }
+  };
+  const heartColor = (card, property) => card.locator(".village-like-count svg")
+    .evaluate((icon, name) => getComputedStyle(icon)[name], property);
+  await checkMenu(own);
+  assert.equal(await heartColor(own, "fill"), "rgb(201, 43, 57)");
+  assert.equal(await heartColor(first, "stroke"), "rgb(201, 43, 57)");
+  await page.getByRole("button", { name: "밤으로 전환" }).click();
+  await page.locator('.village-sky[data-night="true"]').waitFor();
+  await checkMenu(own);
+  assert.equal(await heartColor(own, "fill"), "rgb(255, 133, 139)");
+  assert.equal(await heartColor(first, "stroke"), "rgb(255, 133, 139)");
+  await page.getByRole("button", { name: "낮으로 전환" }).click();
+  await page.locator('.village-sky[data-night="false"]').waitFor();
   const checkActionRow = async (card, labels) => {
     const boxes = await Promise.all(labels.map((name) =>
       card.getByRole("button", { name, exact: true }).boundingBox(),
@@ -247,6 +292,15 @@ try {
   for (const width of [320, 375, 390, 430, 744]) {
     await page.setViewportSize({ width, height: 844 });
     await checkActionRow(own, ["수정", "삭제", "취소"]);
+    const details = first.locator(".village-details");
+    const author = await details.locator("span[dir]").boundingBox();
+    const hint = await details.locator(".village-detail-hint").boundingBox();
+    assert.equal(author.height, hint.height);
+    // At 320px the whole link can wrap to the next line, never half a line.
+    const offset = hint.y - author.y;
+    assert(Math.abs(offset) <= 1 || (width === 320 && Math.abs(offset - author.height) <= 1));
+    assert.equal(await details.locator(".village-detail-hint").evaluate(el => getComputedStyle(el).paddingTop), "0px");
+    assert((await own.locator(".village-details").boundingBox()).height <= 100);
     const bookmark = await first.getByRole("button", { name: "북마크 추가" }).boundingBox();
     const heart = await first.getByRole("button", { name: "공감 12" }).boundingBox();
     assert.equal(bookmark.y, heart.y);
@@ -297,14 +351,14 @@ try {
   await btn("공감 13").waitFor();
   assert.equal(await count.innerText(), "13");
   assert.equal(await count.getAttribute("aria-pressed"), "true");
-  assert.equal(await count.locator("svg").evaluate(el => getComputedStyle(el).fill), "rgb(238, 131, 133)");
+  assert.equal(await count.locator("svg").evaluate(el => getComputedStyle(el).fill), "rgb(201, 43, 57)");
   await count.tap({ position: { x: 30, y: 22 } });
   await btn("공감 12").waitFor();
   assert.equal(await count.innerText(), "12");
   if (process.env.NEXT_PUBLIC_VILLAGE_LIBRARY_SAVE !== "0") {
-    assert.equal(await textColor(btn(/서재에 담기/)), "rgb(0, 0, 0)");
+    assert.equal(await textColor(btn(/서재에 담기/)), "rgb(21, 18, 14)");
     await btn(/서재에 담기/).tap();
-    assert.equal(await textColor(btn("책 보기")), "rgb(0, 0, 0)");
+    assert.equal(await textColor(btn("책 보기")), "rgb(21, 18, 14)");
     const reveal = await btn("책 보기").boundingBox();
     const bookmark = await btn("북마크 추가").boundingBox();
     assert.equal(reveal.x + reveal.width, bookmark.x);
@@ -321,9 +375,7 @@ try {
   await btn("더보기").tap();
   await btn("작성자 차단").waitFor();
   await btn("이 글 숨기기").waitFor();
-  assert.equal(await textColor(btn("이 글 숨기기")), "rgb(32, 61, 51)");
-  assert.equal(await textColor(btn("작성자 차단")), "rgb(152, 61, 53)");
-  assert.equal(await textColor(btn("취소")), "rgb(57, 54, 49)");
+  await checkMenu(first);
   assert.equal(await btn(/수정|삭제|신고/).count(), 0);
   for (const width of [320, 375, 390, 430, 744]) {
     await page.setViewportSize({ width, height: 844 });
@@ -370,7 +422,7 @@ try {
     assert.equal(await reason.inputValue(), "");
     assert(await publish.isDisabled());
     const emptyColors = await publishColors();
-    assert.deepEqual(emptyColors, ["1", "rgb(57, 55, 52)", "rgb(255, 251, 242)"]);
+    assert.deepEqual(emptyColors, ["1", "rgb(21, 18, 14)", "rgb(250, 247, 239)"]);
     await reason.fill("가".repeat(121));
     assert(await publish.isDisabled());
     await reason.fill("다시 읽고 싶은 한 권이에요.");
@@ -418,6 +470,7 @@ try {
   await remove.tap();
   await edited.getByText(/서재의 책은 남아요/).waitFor();
   await checkActionRow(edited, ["취소", "삭제"]);
+  await checkMenu(edited);
   await edited.getByRole("button", { name: "취소" }).tap();
   assert.deepEqual(calls.slice(12), ["list"]);
   await more(edited).tap();
@@ -477,8 +530,7 @@ try {
   assert.equal(await page.locator("main [role=alert]").count(), 0);
   assert.equal(await page.evaluate(() => window.out.some(m => m.type === "daylight.notes.draft.v1")), false);
   await btn("더보기").tap();
-  assert.match(await btn("이 글 숨기기").evaluate(el =>
-    getComputedStyle(el, "::before").getPropertyValue("--border-image")), /data:image\/webp/);
+  await checkMenu(first);
   await btn("이 글 숨기기").tap();
   const tab = name => page.getByRole("button", {name, exact:true});
   await tab("숨긴 글").tap();

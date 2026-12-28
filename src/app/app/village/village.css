@@ -493,7 +493,7 @@ main.village-page .village-picks nav {
   @apply [letter-spacing:1.5px];
 }
 .village-edition .village-options {
-  @apply col-span-full p-[10px];
+  @apply col-span-full mt-3 pt-[10px];
 }
 .village-feed .village-reactions button {
   @apply text-[16px];
@@ -508,38 +508,24 @@ main.village-page .village-picks nav {
 .village-options p {
   @apply basis-full [font:400_var(--label)/1.5_var(--hand)] m-0;
 }
+/* Use a real border. A masked overlay can paint over the label in WebKit. */
 .village-menu .village-options button {
-  @apply relative justify-center min-w-[60px] text-balance p-[8px_10px] text-village-ink;
-  @apply [font:400_15px/22px_var(--hand)];
-}
-.village-menu .village-options button::before {
-  /* Inline the original frame so opening the menu never waits for a mask request. */
-  --border-image: url("./button-border.webp");
-  @apply [content:""] absolute inset-0 pointer-events-none [background:var(--frame,_currentColor)];
-  @apply [mask:var(--border-image)_center_/_100%_100%_no-repeat] opacity-[.78];
-}
-/* Preserve the native frame's 18px corners on short labels in the WebView. */
-@supports (-webkit-mask-box-image: none) {
-  .village-menu .village-options button::before {
-    @apply [mask:none] [-webkit-mask-box-image:var(--border-image)_18_/_4px_stretch];
-  }
-}
-.village-menu .village-options .village-primary,
-.village-menu .village-options .village-danger {
-  --paper-image: url("../../../assets/daylight/clean-paper.webp");
-  @apply [background-image:var(--paper-image)];
-  @apply bg-cover;
-  @apply bg-blend-multiply;
+  @apply min-h-11 min-w-[60px] justify-center rounded-lg border px-3 py-2 text-balance;
+  font: 600 16px/1.375 var(--hand);
+  color: var(--village-ink);
+  background: var(--village-cream);
+  border-color: color-mix(in srgb, currentColor 50%, transparent);
 }
 .village-menu .village-options .village-primary {
-  --frame: var(--village-ink);
-  @apply bg-[var(--village-tint)] text-[var(--village-ink)];
+  color: color-mix(in srgb, var(--color-village-leaf) 44%, var(--village-ink));
+  background: color-mix(in srgb, var(--color-village-leaf) 18%, var(--village-cream));
 }
 .village-menu .village-options .village-danger {
-  @apply bg-[var(--village-ink)] text-[var(--village-cream)] font-semibold;
+  color: color-mix(in srgb, var(--color-village-red) 76%, var(--village-ink));
+  background: color-mix(in srgb, var(--color-village-red) 9%, var(--village-cream));
 }
 .village-menu .village-options button:enabled:active {
-  @apply opacity-[.7];
+  @apply border-current;
 }
 .village-reactions {
   @apply min-h-[48px] flex items-center flex-wrap gap-[0_12px] text-[16px];
@@ -550,6 +536,7 @@ main.village-page .village-picks nav {
   @apply min-h-[44px] p-0 text-village-ink;
 }
 .village-like-count svg {
+  color: var(--color-village-red);
   @apply w-[19px] h-[19px] [stroke:currentColor];
   @apply [stroke-width:1.6] [fill:currentColor];
 }

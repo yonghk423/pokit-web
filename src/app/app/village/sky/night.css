@@ -26,6 +26,7 @@ html:has(.village-sky[data-night="true"]) {
     --village-tint: var(--night-raised);
     --color-village-muted: var(--night-muted);
     --color-village-ink: var(--night-ink);
+    --color-village-red: var(--color-village-rose);
     --color-library-surface: var(--night-panel);
     --color-village-blue: var(--night-ink);
     --color-village-surface: var(--night-panel);
