@@ -3,7 +3,7 @@ import type { Locale } from "../copy";
 const words = {
   reviews: ["독자 리뷰", "Reviews", "おすすめ", "推薦文"],
   cafe: ["북카페", "Book café", "ブックカフェ", "閱讀咖啡館"],
-  ai: ["AI 대화", "AI chat", "AIと話す", "AI 對話"],
+  ai: ["나나와 책 이야기", "Book Talk with Nana", "ナナと本の話", "和娜娜聊書"],
   here: ["지금 북카페", "In the café", "今のカフェ", "咖啡館裡"],
   all: ["모두 보기", "View all", "全員を見る", "查看全部"],
   count: ["명", " here", "人", " 人"],
@@ -65,11 +65,11 @@ const words = {
   break: ["쉬는 중", "On a break", "休憩中", "休息中"],
   mood: ["내 모습", "My activity", "今の気分", "我的狀態"],
   close: ["닫기", "Close", "閉じる", "關閉"],
-  bori: [
-    "카페지기 보리 · AI",
-    "Bori · AI host",
-    "カフェのボリ · AI",
-    "咖啡館店長波利 · AI",
+  nana: [
+    "카페지기 나나 · AI",
+    "Nana · AI host",
+    "カフェのナナ · AI",
+    "咖啡館店長娜娜 · AI",
   ],
   intro: [
     "어서 오세요. 오늘은 어떤 이야기부터 할까요?",
@@ -96,7 +96,7 @@ const words = {
     "閱讀時無法專心",
   ],
   casual: ["그냥 수다 떨자", "Let’s just chat", "おしゃべりしよう", "隨便聊聊"],
-  ask: ["보리에게 말 걸기", "Message Bori", "ボリに話しかける", "和波利聊天"],
+  ask: ["나나에게 말 걸기", "Message Nana", "ナナに話しかける", "和娜娜聊天"],
   send: ["전송", "Send", "送信", "傳送"],
   clear: ["대화 지우기", "Clear chat", "会話を消去", "清除對話"],
   login: [
@@ -150,12 +150,12 @@ const words = {
     "もう一度ログインしてください。",
     "請重新登入。",
   ],
-  consent: ["AI 대화 시작", "Start AI chat", "AIと話す", "開始 AI 對話"],
+  consent: ["나나와 대화 시작", "Chat with Nana", "ナナと話す", "開始和娜娜聊天"],
   typing: [
-    "보리가 답변을 쓰고 있어요…",
-    "Bori is typing…",
+    "나나가 답변을 쓰고 있어요…",
+    "Nana is typing…",
     "返事を書いています…",
-    "波利正在回覆…",
+    "娜娜正在回覆…",
   ],
 };
 export type Label = keyof typeof words;

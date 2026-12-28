@@ -1,3 +1,5 @@
+import Image from "next/image";
+import wave from "@/assets/daylight/library-wave.webp";
 import { useState, useEffect, useRef } from "react";
 import type { Visit } from "../visit";
 import type { Preview } from "../book-preview";
@@ -111,7 +113,10 @@ export function Chat({
   return (
     <section className="bc-content" aria-label={t("ai")}>
       <div className="bc-line">
-        <b>🐶　{t("bori")}</b>
+        <b className="bc-host">
+          <Image src={wave} alt="" width={56} />
+          {t("nana")}
+        </b>
         {!!history.length && (
           <PillButton
             leadingIcon={false}
