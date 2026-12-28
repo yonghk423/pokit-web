@@ -239,6 +239,8 @@ function paragraphs(text: string, locale: Locale) {
 }
 
 type DeskProps = {
+  tools?: ReactNode;
+  hideReviews?: boolean;
   state: Rooms;
   locale: Locale;
   posts: Note[];
@@ -376,7 +378,7 @@ function CafeBook({
   );
 }
 
-export function ReadingDesk({ state, locale, posts, reviewsPending, scope = "feed", picker, write, reviewAccess, disabled }: DeskProps) {
+export function ReadingDesk({ tools, hideReviews, state, locale, posts, reviewsPending, scope = "feed", picker, write, reviewAccess, disabled }: DeskProps) {
   const t = shelf[locale];
   const { room, book, go } = state;
   useEffect(() => {
@@ -426,7 +428,8 @@ export function ReadingDesk({ state, locale, posts, reviewsPending, scope = "fee
           )}
         </div>
       </div>
-      <div key={room} className="room-content">
+      {tools}
+      <div key={room} className="room-content" hidden={hideReviews}>
         {room === "square" && (
           <>
             <BookWindow state={state} key={locale} locale={locale} />
@@ -447,7 +450,7 @@ export function ReadingDesk({ state, locale, posts, reviewsPending, scope = "fee
             )}
           </>
         )}
-        {room === "cafe" && (
+        {room === "cafe" && !hideReviews && (
           <>
             {book ? (
               <CafeBook

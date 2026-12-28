@@ -12,6 +12,10 @@ import { appStoreUrl } from "@/config/site";
 import { DaylightLinks } from "@/components/daylight-links";
 import "@/app/[locale]/(site)/(pages)/app/library/library.css";
 import "./village.css";
+import { Cafe } from "./cafe/cafe";
+import { labels } from "./cafe/labels";
+import { Chat } from "./cafe/chat";
+import "./cafe/cafe.css";
 import { useVillagePresence } from "./use-village-presence";
 import { VillageMonitor } from "./village-monitor";
 import { FeedCard } from "./feed-card";
@@ -543,10 +547,16 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
     return () => observer.disconnect();
   }, [more, fetching, scope, editor, status, mode, shop]);
 
-  const setPaused = useVillagePresence(visit, status === "ready" && mode !== "off", profile);
+  const tabQuery = useSearchParams().get("tab");
+  const [section, setSection] = useState<"reviews" | "cafe" | "ai">(
+    cafe && !cafe.book && tabQuery === "cafe" ? "cafe" : "reviews",
+  );
+  const [paused, setPaused] = useState(false);
+  const ct = labels(locale);
   const nativeEvent = useEffectEvent(
     (event: string, id: string, p: { selection?: Entry; month?: string; loginRequired?: boolean }) => {
       if (event === "pause" || event === "resume") setPaused(event === "pause");
+      if (event === "resume" && (p.selection || p.loginRequired)) setSection("reviews");
       if (event === "resume") {
         if (p.month) setMonth(p.month);
         if (shop && (p.selection || p.loginRequired)) {
@@ -569,6 +579,13 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
         }
         if (shop) {
           closeShop();
+          visit.post("backResult", { result: "handled" }, id);
+          return;
+        }
+        if (!editor && section !== "reviews") {
+          const dialog = document.querySelector<HTMLDialogElement>(".bc dialog[open]");
+          if (dialog) dialog.close();
+          else setSection("reviews");
           visit.post("backResult", { result: "handled" }, id);
           return;
         }
@@ -630,7 +647,69 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
     onOpenLibrary: openShop,
   });
   const square = rooms.room === "square" || (waiting && !embedded && !cafe);
-  const showPosts = rooms.room === "cafe";
+  const community = rooms.room === "cafe";
+  const tab = section === "ai" && !app ? "reviews" : section;
+  const showPosts = community && tab === "reviews";
+  const presence = useVillagePresence(
+    visit,
+    status === "ready" && mode !== "off",
+    profile,
+    community && tab === "cafe" && !shop,
+    paused,
+  );
+  const communityTools = community && !waiting && !editor && (
+    <>
+      <div className="bc">
+        <div className="bc-tabs" role="group" aria-label={shelf[locale].cafe}>
+          {(["reviews", "cafe", "ai"] as const).map((item) =>
+            item === "ai" && !app ? null : (
+              <PillButton
+                leadingIcon={false}
+                key={item}
+                aria-pressed={tab === item}
+                disabled={busy}
+                onClick={() => {
+                  setPicking(false);
+                  setSection(item);
+                }}
+              >
+                {ct(item)}
+              </PillButton>
+            ),
+          )}
+        </div>
+        {tab === "cafe" && (
+          <Cafe
+            locale={locale}
+            {...presence}
+            profile={member ? profile : ""}
+            locked={locked || nameLimited}
+          />
+        )}
+        {tab === "ai" &&
+          app &&
+          (member && profile && !locked && !nameLimited ? (
+            <Chat key={profile} visit={visit} locale={locale} preview={setPreview} />
+          ) : (
+            !locked &&
+            !nameLimited && (
+              <div className="bc-line">
+                <span className="bc-note">{ct("login")}</span>
+                <PillButton
+                  leadingIcon={false}
+                  onClick={() => {
+                    setSection("reviews");
+                    if (!member) setShowLogin(true);
+                  }}
+                >
+                  {t(member ? "nick" : "login")} ›
+                </PillButton>
+              </div>
+            )
+          ))}
+      </div>
+    </>
+  );
   const reviews = member
     ? posts
     : posts.filter((post) => !post.moderated && post.entry?.book?.title && post.reason?.trim());
@@ -721,6 +800,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
           disabled={busy || naming}
           onClick={() => {
             revision.current++;
+            setSection("reviews");
             changeName(profile);
             window.scrollTo(0, 0);
           }}
@@ -731,7 +811,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
       {account}
     </div>
   );
-  const compactGuest = !sky && showPosts && !identity;
+  const compactGuest = !sky && community && !identity;
   const scene = (
     <VillageSky
       locale={locale}
@@ -883,8 +963,10 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                 <GuestWindows key={locale} locale={locale} shop={rooms.shop} posts={reviews} />
               </>
             )}
-            {showPosts && (
+            {community && (
               <ReadingDesk
+                tools={communityTools}
+                hideReviews={!showPosts}
                 state={rooms}
                 locale={locale}
                 reviewsPending={!!fetching}
@@ -920,7 +1002,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                 })}
               />
             )}
-            {naming && (
+            {naming && showPosts && (
               <section className="village-naming">
                 <form
                   onSubmit={(e) => {

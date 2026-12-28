@@ -117,6 +117,38 @@ export class Visit {
     return Date.now() < this.refreshAfter;
   }
   private csrf = "";
+  async renewSession() {
+    if (!this.member || this.changed) throw Error("expired");
+    if (!this.app) {
+      this.renewed ??= this.browserSession().then(() => {}).finally(() => { this.renewed = undefined; });
+    } else if (this.has("renew")) {
+      this.renewed ??= this.ask("renew", "ticket", {})
+        .then(async (p) => {
+          await this.exchange(p.code);
+        })
+        .finally(() => {
+          this.renewed = undefined;
+        });
+    } else throw Error("expired");
+    await this.renewed;
+  }
+  async chat(body: object, signal: AbortSignal, retry = true): Promise<Response> {
+    if (!this.app || !this.member) throw Error("expired");
+    const res = await fetch(root + "/ai", {
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      credentials: "same-origin",
+      signal,
+      headers: { "Content-Type": "application/json", ...this.presenceHeaders() },
+      body: JSON.stringify(body),
+    });
+    if (res.status === 401 && retry && this.has("renew") && !signal.aborted) {
+      await this.renewSession();
+      return this.chat(body, signal, false);
+    }
+    return res;
+  }
   presenceHeaders(): Record<string,string> {
     return this.csrf ? { "x-village-csrf": this.csrf, "x-village-view": this.doc || this.webDoc } : {};
   }
@@ -335,20 +367,8 @@ export class Visit {
           }
         : {}),
     });
-    if (this.member && r.status === 401 && retry && !this.app && !this.changed) {
-      this.renewed ??= this.browserSession().then(() => {}).finally(() => { this.renewed = undefined; });
-      await this.renewed;
-      return this.run(action, data, false);
-    }
-    if (this.member && r.status === 401 && retry && this.has("renew")) {
-      this.renewed ??= this.ask("renew", "ticket", {})
-        .then(async (p) => {
-          await this.exchange(p.code);
-        })
-        .finally(() => {
-          this.renewed = undefined;
-        });
-      await this.renewed;
+    if (this.member && r.status === 401 && retry && (!this.app || this.has("renew"))) {
+      await this.renewSession();
       return this.run(action, data, false);
     }
     const result: Result = await r.json();

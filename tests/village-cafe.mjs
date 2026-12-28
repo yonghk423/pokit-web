@@ -1,0 +1,278 @@
+// node --import tsx --test tests/village-cafe.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const root = "../src/app/api/library-notes/v1/";
+const rpc = require.resolve(root + "rpc.ts");
+const origin = "https://www.pokitstory.com";
+const feed = { posts: [], nickname: "바람", mode: "on" };
+const rpcCalls = [];
+require.cache[rpc] = {
+  id: rpc,
+  loaded: true,
+  exports: {
+    headers: { "Cache-Control": "private, no-store" },
+    target: () => ({
+      local: false,
+      rpc: async (name) => {
+        rpcCalls.push(name);
+        return name === "exchange_village_ticket" ? true : feed;
+      },
+    }),
+  },
+};
+Object.assign(process.env, {
+  NODE_ENV: "production",
+  VERCEL_ENV: "production",
+  VILLAGE_OBSERVER_KEY: randomBytes(32).toString("hex"),
+  VILLAGE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+  VILLAGE_AI_KEY: "mock-ai",
+});
+const { NextRequest } = require("next/server");
+const { POST: session } = require(root + "session/route.ts");
+const { POST: live } = require(root + "live/route.ts");
+const { POST: visitors } = require(root + "live/visitors/route.ts");
+const { POST: chat } = require(root + "ai/route.ts");
+const { exchange } = require(root + "exchange.ts");
+const { authorized } = require(root + "ai/guard.ts");
+const { bookRequest, payload, charge, consume } = require(root + "ai/model.ts");
+function post(path, input, extra = {}) {
+  const body = JSON.stringify(input);
+  return new NextRequest(origin + "/api/library-notes/v1/" + path, {
+    method: "POST",
+    body,
+    headers: {
+      origin,
+      host: "www.pokitstory.com",
+      "content-type": "application/json",
+      "content-length": String(Buffer.byteLength(body)),
+      ...extra,
+    },
+  });
+}
+const viewId = randomUUID();
+const auth = {
+  "x-village-view": viewId,
+  "x-village-csrf": "csrf",
+  cookie: "village=web",
+};
+
+test("anonymous by default, opt-in verified name, no observer badge disclosure", async () => {
+  const get = async (option) =>
+    (await live(post("live", {}, { ...auth, "x-cafe": option }))).json();
+  const a = await get("anonymous"),
+    b = await get("share");
+  assert.ok(a.card && a.card !== b.card);
+  const list = await (
+    await visitors(post("live/visitors", [a.card, b.card, b.badge, "invalid"]))
+  ).json();
+  assert.equal(list[0].name, undefined);
+  assert.equal(list[1].name, feed.nickname);
+  assert.deepEqual(list.slice(2), [null, null]);
+  assert.equal(
+    (await visitors(post("live/visitors", Array(65).fill(a.card)))).status,
+    400,
+  );
+});
+test("only ticket exchange issues the session-bound chat cookie. Rejected requests never reach OpenAI", async (t) => {
+  const { target } = require(root + "rpc.ts");
+  const code = randomUUID() + randomUUID();
+  const web = await exchange(target(), viewId, code);
+  assert.equal(web.cookies.has("village-app-chat"), false);
+  const app = await session(post("session", { viewId, code }));
+  const token = app.cookies.get("village").value;
+  const pass = app.cookies.get("village-app-chat");
+  assert.ok(pass.secure && pass.httpOnly && pass.path.endsWith("/ai"));
+  assert.ok(authorized(token, pass.value));
+  assert.ok(!authorized("wrong", pass.value));
+  const input = { action: "chat", locale: "ko", text: "안녕" };
+  const calls = [];
+  let deny = true;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.ok(String(url).endsWith("/rpc/village_cafe_ai"));
+    const body = JSON.parse(opts.body);
+    calls.push(body.operation);
+    assert.ok(!JSON.stringify(body).includes(token));
+    return Response.json(deny ? null : { error: "limit" });
+  });
+  assert.equal((await chat(post("ai", input, auth))).status, 401);
+  assert.deepEqual(calls, []);
+  const headers = {
+    ...auth,
+    cookie: "village=" + token + "; village-app-chat=" + pass.value,
+  };
+  assert.equal(
+    (await chat(post("ai", { ...input, text: "a".repeat(501) }, headers)))
+      .status,
+    400,
+  );
+  assert.equal((await chat(post("ai", input, headers))).status, 401);
+  deny = false;
+  assert.equal((await chat(post("ai", input, headers))).status, 429);
+  assert.deepEqual(calls, ["reserve", "reserve"]);
+});
+test("catalogue stream boundaries, verified indices, truncated output and conservative billing", async () => {
+  for (const text of [
+    "책 추천해 줘",
+    "Find me a book",
+    "おすすめの本",
+    "推薦一本書",
+  ])
+    assert.ok(bookRequest(text));
+  const books = [{ book: { title: "모순", author: "양귀자" } }];
+  const context = Array(10).fill({ question: "Q", answer: "A" });
+  const request = payload("gpt-5.4-mini", "ko", "책 추천", context, "", books);
+  assert.equal(request.messages.length, 11);
+  assert.equal(request.store, false);
+  const stream = (index, stop = true) =>
+    new ReadableStream({
+      start(controller) {
+        const events = [
+          { delta: { content: index } },
+          { delta: { content: "\n한글" } },
+          { finish_reason: stop ? "stop" : "length" },
+        ];
+        const s =
+          events
+            .map((c) => "data: " + JSON.stringify({ choices: [c] }) + "\n\n")
+            .join("") + "data: [DONE]\n\n";
+        for (const b of new TextEncoder().encode(s))
+          controller.enqueue(Uint8Array.of(b));
+        controller.close();
+      },
+    });
+  let seen = "";
+  const result = await consume(stream("0"), books, (d) => (seen += d));
+  assert.equal(seen, "한글");
+  assert.equal(result.entry, books[0]);
+  await assert.rejects(consume(stream("3"), books, () => {}));
+  await assert.rejects(consume(stream("0", false), books, () => {}));
+  assert.equal(charge("gpt-5.4-mini"), 25000);
+  assert.equal(
+    charge("gpt-5.4-mini", { prompt_tokens: 1000, completion_tokens: 100 }),
+    1200,
+  );
+  assert.equal(
+    charge("gpt-5.4-nano", { prompt_tokens: 1000, completion_tokens: 100 }),
+    325,
+  );
+});
+
+test("authorized chat streams replies after a reservation and stores the completed exchange", async (t) => {
+  const app = await session(
+    post("session", { viewId, code: randomUUID() + randomUUID() }),
+  );
+  const cookie = ["village", "village-app-chat"]
+    .map((name) => name + "=" + app.cookies.get(name).value)
+    .join("; ");
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    const data = JSON.parse(opts.body);
+    if (String(url).includes("api.openai.com")) {
+      calls.push("openai");
+      assert.equal(data.model, "gpt-5.4-nano");
+      assert.equal(data.store, false);
+      assert.ok(!opts.body.includes(feed.nickname));
+      return new Response(
+        'data: {"choices":[{"delta":{"content":"반가워요."},"finish_reason":"stop"}]}\n\ndata: {"usage":{"prompt_tokens":100,"completion_tokens":20}}\n\ndata: [DONE]\n\n',
+      );
+    }
+    calls.push(data.operation);
+    if (data.operation === "reserve")
+      return Response.json({
+        history: [],
+        preference: "",
+        reservation: "r",
+        generation: "g",
+      });
+    assert.equal(data.data.reservation, "r");
+    assert.equal(data.data.micro, 45);
+    assert.equal(data.data.item.answer, "반가워요.");
+    return Response.json({ ok: true });
+  });
+  const r = await chat(
+    post(
+      "ai",
+      { action: "chat", text: "안녕하세요", locale: "ko" },
+      { ...auth, cookie },
+    ),
+  );
+  assert.equal(r.status, 200);
+  assert.deepEqual(
+    (await r.text())
+      .trim()
+      .split("\n")
+      .map((s) => JSON.parse(s)),
+    [{ delta: "반가워요." }, { done: true }],
+  );
+  assert.deepEqual(calls, ["reserve", "openai", "finish"]);
+});
+
+test("café resolves only issued cards, batches 50 guests and removes departed guests", async (t) => {
+  const { joinCafe } = require("../src/app/app/village/cafe/room.ts");
+  const events = {},
+    waves = [],
+    tracked = [];
+  const state = Array.from({ length: 50 }, (_, i) => ({
+    ticket: "guest" + i,
+    pose: 1,
+    drink: -1,
+  }));
+  state.push({ ticket: "invalid", pose: 1, drink: -1 });
+  let result;
+  const fake = {
+    on: (_, filter, cb) => {
+      events[filter.event] = cb;
+      return fake;
+    },
+    subscribe: (cb) => cb("SUBSCRIBED"),
+    presenceState: () => ({ a: state }),
+    track: async (data) => {
+      tracked.push(data);
+      return "ok";
+    },
+    send: async (data) => {
+      events.hello(data);
+      return "ok";
+    },
+  };
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.equal(url, "/api/library-notes/v1/live/visitors");
+    const list = JSON.parse(opts.body);
+    return Response.json(
+      list.map((id) =>
+        id === "invalid" ? null : { id, expires: Date.now() / 1000 + 60 },
+      ),
+    );
+  });
+  globalThis.window = globalThis;
+  const leave = joinCafe(
+    { channel: () => fake },
+    "guest2",
+    () => ({ pose: 1, drink: -1 }),
+    (value) => (result = value),
+    (...args) => waves.push(args),
+  );
+  try {
+    events.sync();
+    await new Promise(setImmediate);
+    assert.equal(result.visitors.length, 50);
+    assert.equal(result.visitors[0].id, "guest2");
+    result.update({ pose: 2, drink: 1 });
+    assert.deepEqual(tracked.at(-1), { ticket: "guest2", pose: 2, drink: 1 });
+    assert.equal(await result.react(0), true);
+    assert.equal(await result.react(1), false);
+    events.hello({ payload: { ticket: "invalid", code: 0 } });
+    assert.deepEqual(waves, [["guest2", 0]]);
+    state.shift();
+    events.sync();
+    await new Promise(setImmediate);
+    assert.equal(result.visitors.length, 49);
+  } finally {
+    leave();
+    delete globalThis.window;
+  }
+});
