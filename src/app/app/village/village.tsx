@@ -12,6 +12,8 @@ import { appStoreUrl } from "@/config/site";
 import { DaylightLinks } from "@/components/daylight-links";
 import "@/app/[locale]/(site)/(pages)/app/library/library.css";
 import "./village.css";
+import { useVillagePresence } from "./use-village-presence";
+import { VillageMonitor } from "./village-monitor";
 import { FeedCard } from "./feed-card";
 import { Rules, PostMenu, Contact } from "./safety";
 import { Visit, key, storeId, type Provider } from "./visit";
@@ -541,8 +543,10 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
     return () => observer.disconnect();
   }, [more, fetching, scope, editor, status, mode, shop]);
 
+  const setPaused = useVillagePresence(visit, status === "ready" && mode !== "off", profile);
   const nativeEvent = useEffectEvent(
     (event: string, id: string, p: { selection?: Entry; month?: string; loginRequired?: boolean }) => {
+      if (event === "pause" || event === "resume") setPaused(event === "pause");
       if (event === "resume") {
         if (p.month) setMonth(p.month);
         if (shop && (p.selection || p.loginRequired)) {
@@ -807,6 +811,17 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
           <div className="village-site-links" role="navigation" aria-label="Daylight">
             <DaylightLinks locale={locale} active="village" />
           </div>
+        )}
+        {process.env.NODE_ENV === "development" && web && location.origin === "http://localhost:3000" && (
+          <VillageMonitor refresh={async () => {
+            if (editor || busy || scope !== "feed") return true;
+            try {
+              const result = await visit.run("list", { scope });
+              setPosts(result.posts);
+              setMore(result.hasMore);
+              return true;
+            } catch { return false; }
+          }} />
         )}
         {!sky && square && scene}
         {editor ? (

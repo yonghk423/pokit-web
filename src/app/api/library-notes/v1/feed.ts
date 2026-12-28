@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { target, headers } from "./rpc";
+import { notifyReaders } from "./live-server";
 import { catalogue } from "./catalogue";
 import { clean, validText } from "@/app/app/village/validation";
 const fail = (status: number, error = "unavailable") =>
@@ -102,6 +103,7 @@ export async function feed(req: NextRequest, operator?: { token: string; csrf: s
     }
     const result = await run(action, data);
     if (!result) return fail(401);
+    if (!read && !result.error && !result.pending && !result.retryAfter) notifyReaders(req,action);
     // Only the anonymous first page has a bounded, shared cache key.
     const cacheable = read && !req.nextUrl.search && Array.isArray(result.posts) &&
       !result.error && !result.erased && !result.retryAfter && result.mode !== "off";

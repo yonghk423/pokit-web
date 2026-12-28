@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/dev.mjs",
     "build": "npm run design:check && npm run i18n:check && npm run test:plugin && npm run build:catalog && next build --webpack",
     "start": "next start",
     "lint": "eslint .",
@@ -35,6 +35,7 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@sanity/image-url": "^2.1.1",
     "@sanity/vision": "^5.31.1",
+    "@supabase/realtime-js": "2.116.0",
     "@supabase/supabase-js": "2.116.0",
     "@tailwindcss/typography": "^0.5.20",
     "@vercel/oidc": "4.0.9",
@@ -51,6 +52,7 @@
     "sanity": "^5.31.1",
     "styled-components": "^6.4.2",
     "tailwind-merge": "^3.6.0",
+    "ws": "8.21.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

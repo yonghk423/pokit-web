@@ -117,6 +117,9 @@ export class Visit {
     return Date.now() < this.refreshAfter;
   }
   private csrf = "";
+  presenceHeaders(): Record<string,string> {
+    return this.csrf ? { "x-village-csrf": this.csrf, "x-village-view": this.doc || this.webDoc } : {};
+  }
   retryAfter = 0;
   private features = new Set<string>();
   loginRequiresUpdate = false;
