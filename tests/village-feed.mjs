@@ -35,7 +35,7 @@ try {
     },
     {
       nickname: "🧑‍🎨오후의책갈피와고양이",
-      reason: "오랜만에 다시 펼친 책이에요.",
+      reason: "A book I picked up again after a long time.",
       entry: {
         source: "apple-books",
         book: {
@@ -125,7 +125,8 @@ try {
       const body = request.postDataJSON();
       translations.push(body);
       if (body.target === "ja") return route.fulfill({ status: 429, json: {} });
-      return route.fulfill({ json: { text: "Translated " + body.target } });
+      const text = { ko: "오랜만에 다시 펼친 책이에요.", en: "Translated en", "zh-TW": "翻譯的書評" };
+      return route.fulfill({ json: { text: text[body.target] } });
     }
     const { action, data } = request.postDataJSON();
     calls.push(action || "session");
@@ -212,10 +213,15 @@ try {
   assert.deepEqual(translations, []);
   const original = first.getByRole("button", { name: "원문 보기" });
   await first.getByRole("button", { name: "번역하기" }).tap();
-  await original.waitFor();
+  await first.getByText("원문과 같아요").waitFor();
+  assert.equal(await first.locator(".village-reason").innerText(), posts[0].reason);
+  assert.deepEqual(translations, []);
+  await second.getByRole("button", { name: "번역하기" }).tap();
+  await second.getByText("오랜만에 다시 펼친 책이에요.").waitFor();
   assert.deepEqual(translations, [{
-    id: posts[0].id, target: "ko", hash: createHash("sha256").update(posts[0].reason).digest("hex"),
+    id: posts[1].id, target: "ko", hash: createHash("sha256").update(posts[1].reason).digest("hex"),
   }]);
+  await second.getByRole("button", { name: "원문 보기" }).tap();
   await target.selectOption("en");
   await first.locator('p[lang="en"]').waitFor();
   assert.equal(await first.locator(".village-reason").innerText(), "Translated en");
@@ -225,9 +231,11 @@ try {
   await first.getByText(/지금은 번역 요청이 많아요/).waitFor();
   assert.equal(await first.locator(".village-reason").innerText(), posts[0].reason);
   await target.selectOption("zh-TW");
-  await first.getByText("Translated zh-TW").waitFor();
+  await first.getByText("翻譯的書評").waitFor();
   await target.selectOption("ko");
-  await first.getByText("Translated ko").waitFor();
+  await first.getByText("원문과 같아요").waitFor();
+  await target.selectOption("en");
+  await first.getByText("Translated en").waitFor();
   await original.tap();
   assert.equal(translations.length, 4);
   assert.equal(await first.locator("bdi").textContent(), "한서윤");

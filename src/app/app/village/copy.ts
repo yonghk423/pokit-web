@@ -115,6 +115,7 @@ const words = {
   translationLanguage: ["번역할 언어", "Translate into", "翻訳先の言語", "翻譯語言"],
   translating: ["번역 중…", "Translating…", "翻訳中…", "翻譯中…"],
   original: ["원문 보기", "Show original", "原文を見る", "查看原文"],
+  unchanged: ["원문과 같아요", "Same as original", "原文と同じです", "與原文相同"],
   translated: ["AI 번역", "AI translation", "AI翻訳", "AI 翻譯"],
   translationFailed: ["번역을 불러오지 못했어요. 다시 시도해 주세요.", "Couldn’t translate this post. Please try again.", "翻訳できませんでした。もう一度お試しください。", "翻譯失敗，請再試一次。"],
   translationWait: ["지금은 번역 요청이 많아요. 잠시 후 다시 시도해 주세요.", "Please try translating again later.", "しばらくしてからもう一度翻訳してください。", "目前翻譯請求較多，請稍後再試。"],

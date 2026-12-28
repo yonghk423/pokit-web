@@ -1,6 +1,14 @@
 import { isLocale } from "@/i18n/config";
 import { headers, target } from "./rpc";
 
+// A model or cache hit can return a fluent answer entirely in the wrong script.
+const targetScript = {
+  ko: /\p{Script=Hangul}/u,
+  en: /\p{Script=Latin}/u,
+  ja: /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u,
+  "zh-TW": /\p{Script=Han}/u,
+};
+
 const failure = (status: number) => Response.json({ error: "unavailable" }, { status, headers });
 
 export async function translatePost(req: Request, operator = false) {
@@ -41,6 +49,8 @@ export async function translatePost(req: Request, operator = false) {
     if (result?.error === "limited") return failure(429);
     if (result?.error === "pending") return failure(409);
     if (typeof result?.text !== "string" || !result.text || result.text.length > 1200)
+      return failure(503);
+    if (/\p{Letter}/u.test(result.text) && !targetScript[language].test(result.text))
       return failure(503);
     return Response.json({ text: result.text }, { headers });
   } catch {

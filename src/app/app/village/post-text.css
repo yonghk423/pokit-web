@@ -16,7 +16,10 @@
 .post-text-tools button > span[aria-hidden] {
   @apply hidden;
 }
-.post-text-tools button:disabled {
+.village-post .post-text-tools button:disabled:not([aria-busy="true"]) {
+  @apply opacity-100 no-underline cursor-default;
+}
+.post-text-tools button[aria-busy="true"] {
   @apply cursor-progress;
 }
 .post-text-target {

@@ -22,6 +22,18 @@ export function PostText(props: Props) {
   return <TranslatableText key={JSON.stringify([note.id, note.reason, locale])} {...props} />;
 }
 
+// Don't send a clearly Korean or Japanese review back through the model
+// for its own language. Leave mixed scripts and ambiguous cases to the translator.
+function alreadyInLanguage(text: string, target: Locale) {
+  const letters = text.replace(/\P{Letter}/gu, "");
+  if (target === "ko") return /^\p{Script=Hangul}+$/u.test(letters);
+  if (target === "ja") {
+    return /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(letters) &&
+      /^[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}ー]+$/u.test(letters);
+  }
+  return false;
+}
+
 type Failure = "translationFailed" | "translationWait" | "translationMissing";
 
 function TranslatableText({ note, locale }: Props) {
@@ -41,7 +53,7 @@ function TranslatableText({ note, locale }: Props) {
   async function show(language: Locale) {
     request.current?.abort();
     request.current = null;
-    const saved = translations.current.get(language);
+    const saved = alreadyInLanguage(note.reason, language) ? note.reason : translations.current.get(language);
     setResult(saved);
     setError(undefined);
     setPending(!saved);
@@ -82,14 +94,15 @@ function TranslatableText({ note, locale }: Props) {
     }
   }
 
+  const unchanged = result === note.reason;
   return (
     <>
       <p className="village-reason" dir="auto" lang={result ? localeToHtmlLang(target) : undefined}
         aria-live="polite">{result ?? note.reason}</p>
       <div className="post-text-tools">
-        <PillButton leadingIcon={false} aria-busy={pending} disabled={pending}
+        <PillButton leadingIcon={false} aria-busy={pending} disabled={pending || unchanged} aria-live="polite"
           onClick={() => result ? setResult(undefined) : void show(target)}>
-          {pending ? t("translating") : result ? t("original") : t("translatePost")}
+          {pending ? t("translating") : unchanged ? t("unchanged") : result ? t("original") : t("translatePost")}
         </PillButton>
         <label className="post-text-target">
           {names[target]}
@@ -106,7 +119,7 @@ function TranslatableText({ note, locale }: Props) {
             {locales.map(l => <option key={l} value={l} lang={localeToHtmlLang(l)}>{names[l]}</option>)}
           </select>
         </label>
-        {result && <span>{t("translated")}</span>}
+        {result && !unchanged && <span>{t("translated")}</span>}
       </div>
       {error && <small role="status" className="post-text-error">{t(error)}</small>}
     </>
