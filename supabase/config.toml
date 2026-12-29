@@ -6,7 +6,3 @@ verify_jwt = false
 [functions.daylight-chat]
 # Requests require a verified Slack signature or server-only chat key.
 verify_jwt = false
-
-[functions.pokit-metrics]
-# The function verifies the server-only web credential before reading any body.
-verify_jwt = false
