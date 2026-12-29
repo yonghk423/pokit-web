@@ -515,3 +515,30 @@ test("Public requests cannot start a paid strategy evaluation", async () => {
       401,
     );
 });
+
+import {
+  groundPlan,
+  measuredPlan,
+} from "../src/lib/analytics/growth/strategy.ts";
+test("First evaluation has no prior strategy or unsupported attribution", () => {
+  const data = {
+    previous: null,
+    geo: [{}, { now: { measured: 42, yes: 0 } }],
+    week: {
+      now: { clicks: 9, impressions: 494 },
+      prev: { clicks: 5, impressions: 425 },
+    },
+    opportunities: [],
+    published: 6,
+    evidence: [{ verdict: "작업 겹침" }],
+  };
+  const decision = measuredPlan(data);
+  const plan = groundPlan({
+    ...data,
+    decision: { ...decision, change: "지난 전략과 동일", assessment: "성공" },
+  });
+  assert.match(plan.decision.change, /첫 평가/);
+  assert.match(plan.decision.assessment, /근거는 아직 부족/);
+  assert.equal(decision.choice, -1);
+  assert.equal(decision.tactic, "measure");
+});

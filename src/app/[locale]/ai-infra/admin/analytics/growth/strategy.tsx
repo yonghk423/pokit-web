@@ -83,7 +83,7 @@ function Gaps({ plan }: { plan: Plan }) {
         {list.map((o, i) => (
           <option key={i} value={i}>
             {o.label}
-            {i === plan.decision.choice ? " · AI 선택" : ""}
+            {i === plan.decision.choice ? " · 우선 후보" : ""}
           </option>
         ))}
       </select>
@@ -181,7 +181,7 @@ export function Strategy({
   return (
     <section aria-label="AI 성과 평가" className={s.root}>
       <div className={s.header}>
-        <h3>AI 성과 평가와 다음 전략</h3>
+        <h3>{p.mode === "ai" ? "AI" : "규칙 기반"} 성과 평가와 다음 전략</h3>
         <select
           aria-label="전략 이력"
           value={p.date}
@@ -264,7 +264,9 @@ export function Strategy({
                 ? "ChatGPT"
                 : "별도 질문"}{" "}
             · 추천 / 측정　
-            {row.prev.measured ? row.prev.yes + "/" + row.prev.measured : "—"} →{" "}
+            {row.prev.measured
+              ? row.prev.yes + "/" + row.prev.measured
+              : "—"} →{" "}
             {row.now.measured ? row.now.yes + "/" + row.now.measured : "—"}
           </p>
         ))}
@@ -320,7 +322,7 @@ export function Strategy({
         <PillButton type="submit">기록에 질문</PillButton>
       </form>
       <small>
-        저장된 AI 분석과 실측값에서 검색어·성과·원인·내일 계획을 찾아요.
+        저장된 분석과 실측값에서 검색어·성과·원인·내일 계획을 찾아요.
       </small>
       {answer && <p role="status">{answer}</p>}
     </section>

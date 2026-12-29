@@ -5,7 +5,13 @@ import { acquire, records } from "../sanity";
 import { dateIn, shift, metrics } from "../model";
 import { dashboard } from "../service";
 import { loadGrowth } from "./feed";
-import { evaluate, findGaps, type Plan } from "./strategy";
+import {
+  evaluate,
+  findGaps,
+  groundPlan,
+  measuredPlan,
+  type Plan,
+} from "./strategy";
 
 const shape = z.strictObject({
   tactic: z.enum(["title", "answer", "links", "measure"]),
@@ -21,7 +27,7 @@ const shape = z.strictObject({
 });
 const schema = z.toJSONSchema(shape, { target: "draft-7" });
 delete schema.$schema;
-const instructions = `POKIT Story 검색 분석가다. 모든 입력은 관측값이다. 한국어로 각 항목 한두 문장씩 작성한다. 숫자와 날짜를 지어내지 말고 인과관계나 설치를 단정하지 않는다.
+const instructions = `POKIT Story 검색 분석가다. 모든 입력은 관측값이다. previous가 비어 있으면 첫 평가로 이전 전략이 없다고 표시한다. topic은 일반론이 아닌 구체적인 사용자 질문 한 가지로 작성한다. 한국어로 각 항목 한두 문장씩 작성한다. 숫자와 날짜를 지어내지 말고 인과관계나 설치를 단정하지 않는다.
 assessment: 작업 전후 7일·28일 클릭 평가. site는 사이트 참고치다. 개별 페이지 자료가 부족하거나 겹치면 판단 보류. hypothesis: 이상 징후의 검증 가능한 가설. change: 지난 전략과 실행 상태를 검토하고 유지 또는 전환 이유. 선택 근거가 부족하면 measure로 재측정.
 choice: 검색 기회 배열의 index 중 하나, 비었으면 -1. tactic은 title 제목 점검, answer 첫 문단 답변, links 관련 가이드 연결, measure 추가 관찰. seo는 내일 검색어와 페이지의 분석 우선순위, geo는 기존 콘텐츠 보강 방법, extra는 고정 질문을 바꾸지 않고 추천과 인용을 확인할 방법이다. topic은 사진 일기나 독서 기록의 구체적 콘텐츠 주제 가설. weekly는 최근 7일간 실제 작업과 검색 증감, 다음 주 우선순위와 검증 기준을 정리한다. 공개용 문장만 쓰고 URL, 계정, 명령어, 코드, 비밀정보는 쓰지 않는다. 개인별 행동을 추정하지 않는다.`;
 export async function review() {
@@ -35,8 +41,10 @@ export async function review() {
       { from: "strategy:" + shift(date, -7) },
     );
     if (recent.some((r) => r.id === id)) return "existing";
-    const key = process.env.WORKSPACE_OPENAI_KEY;
-    if (!key) throw Error("AI unavailable");
+    const key =
+      process.env.INFRA_STRATEGY_AI === "enabled"
+        ? process.env.WORKSPACE_OPENAI_KEY
+        : undefined;
     const [board, g] = await Promise.all([dashboard("view"), loadGrowth()]);
     const { end, week, month, geo, results } = evaluate(g);
     if (!g.searchLive || end < shift(date, -6) || !week.now || !week.prev)
@@ -50,7 +58,14 @@ export async function review() {
     const opportunities = findGaps(raw);
     const prior = recent.map((r) => r.payload as Plan);
     const alerts = (board.reports[0]?.alerts ?? []).map(
-      (f) => metrics[f.id][1] + " " + f.previous + " → " + f.value,
+      (f) =>
+        metrics[f.id][0] +
+        " · " +
+        metrics[f.id][1] +
+        " " +
+        f.previous +
+        " → " +
+        f.value,
     );
     const totals: Parameters<typeof evaluate>[1] = {};
     for (const plan of prior)
@@ -128,26 +143,43 @@ export async function review() {
       })),
       evidence: evidence.map((r) => ({ ...r, slug: !!r.slug })),
     };
-    const decision = shape.parse(
-      await generate(
-        JSON.stringify(input),
-        key,
-        instructions,
-        "daily_strategy",
-        schema,
-        1800,
-        30000,
-      ),
-    );
-    if (decision.choice < 0 || decision.choice >= opportunities.length)
-      decision.choice = opportunities.length ? 0 : -1;
-    for (const v of Object.values(decision))
-      if (
-        typeof v === "string" &&
-        (!v.trim() || v.length > 550 || /https?:|[<>@\x60]/i.test(v))
-      )
-        throw Error("Invalid summary");
+    let decision = measuredPlan({
+      week,
+      geo,
+      evidence,
+      opportunities,
+      previous: prior[0],
+      published,
+    });
+    let mode: Plan["mode"] = "rules";
+    if (key)
+      try {
+        const suggestion = shape.parse(
+          await generate(
+            JSON.stringify(input),
+            key,
+            instructions,
+            "daily_strategy",
+            schema,
+            1800,
+            30000,
+          ),
+        );
+        if (suggestion.choice < 0 || suggestion.choice >= opportunities.length)
+          suggestion.choice = opportunities.length ? 0 : -1;
+        for (const v of Object.values(suggestion))
+          if (
+            typeof v === "string" &&
+            (!v.trim() || v.length > 550 || /https?:|[<>@\x60]/i.test(v))
+          )
+            throw Error("Invalid summary");
+        decision = suggestion;
+        mode = "ai";
+      } catch {
+        console.warn("Daily strategy: using measured fallback");
+      }
     const plan: Plan = {
+      mode,
       date,
       target: shift(date, 1),
       decision,
@@ -162,7 +194,7 @@ export async function review() {
       end,
       previous: prior[0]?.date ?? null,
     };
-    await finish([{ id, payload: plan }]);
+    await finish([{ id, payload: groundPlan(plan) }]);
     saved = true;
     return "created";
   } finally {
