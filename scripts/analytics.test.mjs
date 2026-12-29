@@ -626,3 +626,126 @@ test("SEO needs dated keyword and page evidence and probes need seven separate o
   sample.rows[0].question = "changed";
   assert.equal(verifyExtra(sample, date, qs).result, "different");
 });
+
+import {
+  allowedPath,
+  inspect,
+  maps,
+} from "../src/lib/analytics/growth/inspection.ts";
+import {
+  outcomes,
+  shouldPause,
+  pathsFor,
+  summarize,
+} from "../src/lib/analytics/growth/agent.ts";
+import { parseTools } from "../src/lib/analytics/growth/orchestrate.ts";
+import { infraModel } from "../src/lib/ai/openai.ts";
+
+test("Agent tools are bounded and neither inspection nor sitemap access accepts arbitrary destinations", async (t) => {
+  assert.equal(infraModel, "gpt-6.2-sol");
+  assert.deepEqual(
+    parseTools(
+      JSON.stringify({
+        tools: [
+          "webCountry",
+          "webCountry",
+          "appDevice",
+          "appVersion",
+          "searchCountry",
+        ],
+      }),
+    ),
+    ["webCountry", "appDevice", "appVersion"],
+  );
+  assert.throws(() => parseTools('{"tools":["publish"]}'));
+  for (const bad of [
+    "//evil.example",
+    "/ko/app?x",
+    "/studio",
+    "/ko/articles/../infra",
+    "/ko/articles/%2F",
+  ])
+    assert.equal(allowedPath(bad), false);
+  const paths = pathsFor("2026-12-30", ["daylight-example", "../bad"]);
+  assert.ok(paths.every(allowedPath));
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    if (opts.method === "POST") {
+      assert.equal(
+        JSON.parse(opts.body).inspectionUrl,
+        "https://www.pokitstory.com/ko/app",
+      );
+      return Response.json({
+        inspectionResult: {
+          indexStatusResult: {
+            verdict: "PASS",
+            googleCanonical: "https://www.pokitstory.com/ko/app",
+          },
+        },
+      });
+    }
+    return Response.json({
+      sitemap: [
+        { path: "https://www.pokitstory.com/sitemap.xml", errors: "1" },
+        { path: "https://other.example/sitemap.xml" },
+      ],
+    });
+  });
+  assert.equal((await inspect("test", "/ko/app")).canonical, true);
+  const r = await maps("test");
+  assert.equal(r.length, 1);
+  assert.equal(r[0].errors, 1);
+});
+test("AI payload excludes raw URLs and group names and approval requires an admin", async () => {
+  const sample = summarize({
+    decision: {},
+    metrics: [],
+    checks: [{ path: "/hidden", status: "PASS" }],
+    traces: [
+      {
+        tool: "searchPages",
+        rows: [{ label: "private", value: 1, before: 0 }],
+      },
+    ],
+  });
+  assert.doesNotMatch(JSON.stringify(sample), /hidden|private/);
+  const api = await import("../src/app/api/analytics/agent/route.ts");
+  for (const action of ["run", "inspect", "targets", "vote"])
+    assert.equal(
+      (
+        await api.POST(
+          new Request("https://www.pokitstory.com/api/analytics/agent", {
+            method: "POST",
+            body: JSON.stringify({ action }),
+          }),
+        )
+      ).status,
+      401,
+    );
+});
+test("Two independent verified declines can pause an experiment, missing evidence cannot", () => {
+  const rows = ["2026-12-01", "2026-12-12"].map((target) => ({
+    target,
+    decision: { action: "refresh" },
+  }));
+  const g = {
+    audits: {},
+    receipts: {},
+    plans: [
+      {
+        evidence: rows.map((r) => ({
+          date: r.target,
+          days: 7,
+          verdict: "클릭 감소",
+          delta: -1,
+        })),
+      },
+    ],
+  };
+  for (const r of rows) {
+    g.audits["audit-geo:" + r.target] = { result: "confirmed" };
+    g.receipts["receipt-geo:" + r.target] = "applied";
+  }
+  assert.equal(shouldPause(outcomes(g, rows), "refresh"), true);
+  delete g.audits["audit-geo:2026-12-01"];
+  assert.equal(shouldPause(outcomes(g, rows), "refresh"), false);
+});

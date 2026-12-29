@@ -1,3 +1,4 @@
+import { summarize, type Run } from "./agent";
 import { z } from "zod";
 import { generate } from "../../ai/openai";
 import { accessToken, guideTotals, strategyMetrics } from "../google";
@@ -27,7 +28,7 @@ const shape = z.strictObject({
 });
 const schema = z.toJSONSchema(shape, { target: "draft-7" });
 delete schema.$schema;
-const instructions = `POKIT Story 검색 분석가다. 모든 입력은 관측값이다. selfReported는 자체 보고다. evidenceStatus는 자료 대조 결과다. confirmed도 측정 항목만 일치한다. different 또는 unknown이면 해당 실행을 성공으로 간주하지 않는다. previous가 비어 있으면 첫 평가로 이전 전략이 없다고 표시한다. topic은 일반론이 아닌 구체적인 사용자 질문 한 가지로 작성한다. 한국어로 각 항목 한두 문장씩 작성한다. 숫자와 날짜를 지어내지 말고 인과관계나 설치를 단정하지 않는다.
+const instructions = `POKIT Story 검색 분석가다. agent에 성장 목표와 추가 조사 결과가 있으면 decision의 실험과 중단 조건을 오늘 전략에 반영한다. hold면 추가 수정 보류, repair면 기술 점검만 하고 tactic은 measure로 지정한다. 모든 입력은 관측값이다. selfReported는 자체 보고다. evidenceStatus는 자료 대조 결과다. confirmed도 측정 항목만 일치한다. different 또는 unknown이면 해당 실행을 성공으로 간주하지 않는다. previous가 비어 있으면 첫 평가로 이전 전략이 없다고 표시한다. topic은 일반론이 아닌 구체적인 사용자 질문 한 가지로 작성한다. 한국어로 각 항목 한두 문장씩 작성한다. 숫자와 날짜를 지어내지 말고 인과관계나 설치를 단정하지 않는다.
 assessment: 작업 전후 7일·28일 클릭 평가. site는 사이트 참고치다. 개별 페이지 자료가 부족하거나 겹치면 판단 보류. hypothesis: 이상 징후의 검증 가능한 가설. change: 지난 전략과 실행 상태를 검토하고 유지 또는 전환 이유. 선택 근거가 부족하면 measure로 재측정.
 choice: 검색 기회 배열의 index 중 하나, 비었으면 -1. tactic은 title 제목 점검, answer 첫 문단 답변, links 관련 가이드 연결, measure 추가 관찰. seo는 내일 검색어와 페이지의 분석 우선순위, geo는 기존 콘텐츠 보강 방법, extra는 고정 질문을 바꾸지 않고 추천과 인용을 확인할 방법이다. topic은 사진 일기나 독서 기록의 구체적 콘텐츠 주제 가설. weekly는 최근 7일간 실제 작업과 검색 증감, 다음 주 우선순위와 검증 기준을 정리한다. 공개용 문장만 쓰고 URL, 계정, 명령어, 코드, 비밀정보는 쓰지 않는다. 개인별 행동을 추정하지 않는다.`;
 export async function review() {
@@ -100,7 +101,10 @@ export async function review() {
     const published = g.work.filter(
       (w) => w.published && w.date >= shift(date, -6) && w.date <= date,
     ).length;
+    const agent = (await records("slot==$slot", { slot: "agent:" + date }))[0]
+      ?.payload as Run | undefined;
     const input = {
+      agent: agent ? { ...summarize(agent), decision: agent.decision } : null,
       date,
       end,
       week,
@@ -182,6 +186,10 @@ export async function review() {
       } catch {
         console.warn("Daily strategy: using measured fallback");
       }
+    if (agent && ["hold", "repair"].includes(agent.decision.action)) {
+      decision.tactic = "measure";
+      decision.geo = "새 편집은 보류하고 기존 콘텐츠와 색인 상태를 점검해요.";
+    }
     const plan: Plan = {
       mode,
       date,

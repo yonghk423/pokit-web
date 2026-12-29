@@ -26,7 +26,12 @@ const date = args.find((v) => !v.startsWith("--")) ?? dateIn("Asia/Seoul");
 const receipt = "receipt-" + job + ":" + date;
 async function strategy() {
   const slot = "strategy:" + shift(date, -1);
-  const rows = await records("slot in $keys", { keys: [slot, receipt] });
+  const day = shift(date, -1);
+  const rows = await records("slot in $keys", {
+    keys: [slot, receipt, "agent:" + day, "vote:" + day],
+  });
+  const agent = rows.find((r) => r.id === "agent:" + day)?.payload;
+  const vote = rows.find((r) => r.id === "vote:" + day)?.payload;
   const plan = nextPlan(
     rows.filter((r) => r.id === slot).map((r) => r.payload),
     date,
@@ -39,6 +44,20 @@ async function strategy() {
     criterion: d.tactic,
     keyword: plan.opportunities[d.choice]?.label ?? null,
     focus: d[job],
+    growth:
+      agent?.target === date
+        ? {
+            priority: agent.decision.priority,
+            action: agent.decision.action,
+            experiment: agent.decision.experiment,
+            stop: agent.decision.stop,
+            approval: vote ?? "pending",
+            approvedReview: vote === "approve" ? agent.decision.request : null,
+            inspection: agent.checks
+              .filter((c) => c.status === "FAIL" || c.status === "PARTIAL")
+              .map((c) => c.path),
+          }
+        : null,
     topic: d.topic,
     weekly: d.weekly,
     receipt: rows.find((r) => r.id === receipt)?.payload,

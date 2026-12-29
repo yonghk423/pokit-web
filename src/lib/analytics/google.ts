@@ -721,3 +721,50 @@ export async function guideTotals(
   ]);
   return before && after ? { before, after } : null;
 }
+
+export async function investigate(
+  token: string,
+  board: import("./model").Board,
+  tool: import("./growth/agent").Tool,
+) {
+  const source = tool.startsWith("search")
+    ? "search"
+    : tool.startsWith("web")
+      ? "web"
+      : "app";
+  const s = board.snapshots[source];
+  if (!s?.end || s.error || s.warning) throw Error("Missing series");
+  const dimension =
+    tool === "searchPages"
+      ? "page"
+      : tool.endsWith("Country")
+        ? "country"
+        : tool === "appVersion"
+          ? "appVersion"
+          : "deviceCategory";
+  const id =
+    source === "search"
+      ? "clicks"
+      : source === "web"
+        ? "webActive"
+        : "appActive";
+  const [now, prev] = await Promise.all(
+    [s, { ...s, end: shift(s.end, -7) }].map((snapshot) =>
+      drilldown(token, snapshot, id, dimension),
+    ),
+  );
+  return (now?.rows ?? [])
+    .filter(
+      (r) =>
+        dimension !== "page" ||
+        /^https:\/\/www[.]pokitstory[.]com\/(ko|ja|en|zh-TW)(\/articles\/[^/?#]+|\/app|\/articles)?\/?$/.test(
+          r.label,
+        ),
+    )
+    .slice(0, 5)
+    .map((row) => ({
+      label: row.label.replace("https://www.pokitstory.com", ""),
+      value: row.value,
+      before: prev?.rows.find((r) => r.label === row.label)?.value ?? null,
+    }));
+}
