@@ -210,7 +210,6 @@ export async function deliverNotification() {
     !item.review_target.startsWith("brief-") &&
     item.suggestion;
   const plain = (text: string) => ({ type: "plain_text", text, emoji: false });
-  const admin = "https://www.pokitstory.com/ko/ai-infra/admin";
   const [pinHash, ...summary] =
     item.review_target === uiReviewTarget && share
       ? String(item.document ?? "").split("\n")
@@ -276,20 +275,8 @@ export async function deliverNotification() {
             "/5 · " +
             item.role +
             " · " +
-            item.mode) +
-        "\n<https://www.pokitstory.com/ko/ai-infra/admin|관리자 화면 열기>",
-      ...(share && {
-        blocks: [
-          ...feedbackBlocks,
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "<" + admin + "|관리자 화면에서 처리하기>",
-            },
-          },
-        ],
-      }),
+            item.mode),
+      ...(share && { blocks: feedbackBlocks }),
       unfurl_links: false,
       unfurl_media: false,
     }),

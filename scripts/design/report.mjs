@@ -3,7 +3,6 @@ import { references } from "../../src/design-system/references.ts";
 import { tokenImpact } from "../../src/design-system/impact.ts";
 import { referenceFor, storyPath } from "../../src/design-system/reuse.ts";
 
-const site = "https://www.pokitstory.com";
 const design = "https://github.com/yonghk423/pokit-web/blob/develop/src/design-system/adoption.json";
 const code = (value) =>
   "`" +
@@ -195,9 +194,7 @@ export function markdown(report, sha) {
     "",
     "[사용 현황](" +
       design +
-      ") · [관리자 Slack 전송 승인](" +
-      site +
-      "/ko/ai-infra/admin#design-review) · 브라우저 접근성 결과는 Storybook 검사에서 확인하세요.",
+      ") · 브라우저 접근성 결과는 Storybook 검사에서 확인하세요.",
   );
   if (sha) {
     if (!/^[a-f0-9]{40}$/.test(sha)) throw Error("Invalid PR head");

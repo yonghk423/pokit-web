@@ -25,8 +25,6 @@ export const adminInput = z.discriminatedUnion("action", [
   }),
 ]);
 
-export type AdminAction = z.input<typeof adminInput>;
-
 // Both API routes authenticate the caller before dispatching an admin action.
 export async function adminResponse(data: z.infer<typeof adminInput>) {
   const config = workspaceConfig();

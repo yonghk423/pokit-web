@@ -48,46 +48,22 @@ try {
   assert.ok(
     (await zip.body()).equals(readFileSync("public/downloads/web-brief.zip")),
   );
-  // Exercise dashboard rendering without credentials, telemetry writes or real feedback.
-  let connected = true;
-  const feedback = {
-    id: "feedback",
-    kind: "feedback",
-    rating: 4,
-    role: "기획",
-    mode: "shared",
-    created_at: "2026-01-01T00:00:00Z",
-  };
-  await page.route(origin + "/api/analytics/admin", (route) => {
-    const request = route.request();
-    assert.equal(request.headers().authorization, undefined);
-    if (!connected) return route.fulfill({ status: 401, json: {} });
-    const { action, status } = request.postDataJSON();
-    if (action === "design-list")
-      return route.fulfill({ json: { reviews: [], slack: false } });
-    if (action === "status") feedback.review_status = status;
-    else assert.equal(action, "stats");
-    return route.fulfill({ json: { events: [feedback] } });
-  });
-  await navigate("/ko/ai-infra/admin");
-  await page.getByText(/공유 문서에 제출된 의견 1건/).waitFor();
-  assert.equal(await page.locator('input[type="password"]').count(), 0);
-  assert.equal(await page.locator('a[href="/ko/ai-infra"]').count(), 0);
+  for (const prefix of ["", "/ko", "/en", "/ja", "/zh-TW"]) {
+    for (const suffix of ["/ai/admin", "/ai-infra/admin"]) {
+      const path = prefix + suffix;
+      const response = await context.request.get(path, { maxRedirects: 0 });
+      assert.equal(response.status(), 410, path);
+    }
+  }
+  const retiredAdmin = await context.request.post("/api/analytics/admin", { data: { action: "stats" } });
+  assert.equal(retiredAdmin.status(), 404);
+  await navigate("/infra");
+  await page.getByRole("button", { name: "지표 편집" }).waitFor();
+  assert.equal(await page.locator('a[href="/ko/ai-infra/admin"]').count(), 0);
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
-  await page.getByRole("button", { name: "최신 리뷰 조회" }).click();
-  await page.getByText("Slack 연결이 필요합니다.").waitFor();
-  const status = page.getByLabel("처리 상태", { exact: true });
-  await status.selectOption("reviewing");
-  await page.locator('select[aria-label="처리 상태"]:enabled option[value="reviewing"]:checked').waitFor({ state: "attached" });
-  assert.equal(await page.getByRole("button", { name: "기기 연결 해제" }).count(), 0);
-  assert.equal(await page.getByRole("link", { name: "POKIT 통합 대시보드" }).getAttribute("href"), "/infra");
-  connected = false;
-  await page.reload();
-  await page.getByText(/전용 링크를 먼저 열어/).waitFor();
-  assert.equal(await page.locator('input[type="password"], main article').count(), 0);
   for (const route of ["/storybook", "/storybook/index.html", "/storybook/index.json", "/storybook/iframe.html"]) {
     const response = await context.request.get(route, { maxRedirects: 0 });
     assert.equal(response.status(), 410, route);

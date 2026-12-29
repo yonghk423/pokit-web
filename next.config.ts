@@ -31,13 +31,6 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      {
-        source: "/:locale(ko|en|ja|zh-TW)/ai/admin",
-        destination: "/:locale/ai-infra/admin",
-        permanent: true,
-      },
-      { source: "/ai/admin", destination: "/ko/ai-infra/admin", permanent: true },
-      { source: "/ai-infra/admin", destination: "/ko/ai-infra/admin", permanent: true },
       { source: "/:locale(ko|en|ja|zh-TW)/web", destination: "/:locale/yourday-web", permanent: true },
       { source: "/web", destination: "/yourday-web", permanent: true },
       {

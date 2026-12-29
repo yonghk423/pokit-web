@@ -85,6 +85,7 @@ export function middleware(request: NextRequest) {
   }
   // Retired public tools and their legacy aliases must not enter locale routing.
   if (
+    /^\/(?:(?:ko|en|ja|zh-TW)\/)?ai(?:-infra)?\/admin\/?$/.test(pathname) ||
     /^\/storybook(?:\/|$)/.test(pathname) ||
     /^\/(?:(?:ko|en|ja|zh-TW)\/)?ai(?:-infra)?(?:\/(?:design-system|marketplace|review)(?:\/.*)?)?\/?$/.test(pathname)
   ) {

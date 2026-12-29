@@ -2,11 +2,9 @@
 
 공개 기획서, UI 피드백, 디자인 시스템과 마켓플레이스 페이지는 운영을 종료했다. 아래 생성과 알림 관련 내용은 기존 연동을 위한 기록이다.
 
-## 관리자 화면
+## 통합 대시보드
 
-처음 사용하는 브라우저에서는 통합 대시보드 전용 링크를 열고 ‘관리’를 누른다. 연결한 브라우저에서는 `/ko/ai-infra/admin`을 바로 열 수 있다. 최근 활동 최대 500건 안에서 AI 성공 건, 예시와 템플릿 생성 건, 피드백 개수와 평균 평점을 표시한다. 웹에 접속한 고유 인원이나 절약한 시간은 측정하지 않는다.
-
-전용 링크로 통합 대시보드와 관리자 화면의 조회, 변경, 디자인 리뷰 전송 승인 권한을 얻을 수 있다. 링크는 공유하지 않는다. 브라우저 연결은 180일 동안 유지된다. 통합 대시보드 주소는 `/infra`다. 관리자 연결 없이도 공개 지표를 조회할 수 있다. 링크가 노출되면 서버의 `ANALYTICS_LINK_HASH`를 교체해 기존 링크와 모든 연결을 무효화한다.
+기획서 관리 화면과 해당 화면의 브라우저 전용 API는 종료했다. `/infra`에서는 공개 지표와 기존 브리핑을 볼 수 있다. 운영 설정 저장과 유료 분석에는 관리자 연결이 필요하다. 관리자 전용 링크는 공유하지 않는다.
 
 ## 작성 방식
 
@@ -21,7 +19,7 @@
 
 | 환경 변수 | 용도 |
 | --- | --- |
-| ANALYTICS_LINK_HASH | 통합 대시보드와 관리자 화면 전용 링크 검증에 사용하는 서버 비밀 값 |
+| ANALYTICS_LINK_HASH | 통합 대시보드 관리자 전용 링크 검증에 사용하는 서버 비밀 값 |
 | WORKSPACE_ADMIN_TOKEN | 스크립트의 관리자 API 호출용 토큰. 24자 이상 |
 | WORKSPACE_SUPABASE_URL | 이 기능에 사용할 별도 Supabase 프로젝트의 기본 URL |
 | WORKSPACE_SUPABASE_SERVICE_KEY | 같은 프로젝트의 서버용 secret 또는 service_role JWT |
@@ -43,7 +41,7 @@
 
 생성 요청은 서버가 `gpt-4.1-mini`로 직접 전송한다. 결과는 JSON Schema와 컴포넌트 허용 목록으로 확인한다. 서버가 요청문을 통계에 남기지 않으며 모델 호출 시 `store: false`를 지정한다.
 
-공유 안내가 표시된 건의 폼에서 제출하면 서버가 Slack 비공개 채널로 대상, 직군, 건의 본문과 관리자 링크를 보낸다. 기존 기록과 기획서 검토 의견은 본문을 보내지 않는다. 웹 DB에 202612130003_suggestion_slack.sql과 202612130004_suggestion_document.sql을 순서대로 적용한다. 새 폼의 건의는 OpenAI로 정리한 후 원문과 함께 저장한다. 일일 한도와 API 오류 시 원문만 대기열에 넣는다. [최초 게시 및 재시도 워크플로](../automation/n8n/workspace-retry.json)는 5분 간격으로 `/api/ai/notify`에 POST한다. Header Auth 이름은 `Authorization`, 값은 `Bearer <WORKSPACE_RETRY_TOKEN>`이다. n8n은 재전송 여부만 받으며 DB 키, Slack 주소, 의견 본문을 받지 않는다. 서버가 DB에서 한 건씩 예약하고 Slack 성공 응답 후 처리 완료로 표시한다. 총 5번까지 시도한다. 전송 성공 직후 DB 기록만 실패하면 같은 알림이 반복될 수 있다. Mac이 꺼져 있으면 최초 전송과 재시도가 모두 지연된다.
+공유 안내가 표시된 건의 폼에서 제출하면 서버가 Slack 비공개 채널로 대상, 직군, 건의 본문을 보낸다. 기존 기록과 기획서 검토 의견은 본문을 보내지 않는다. 웹 DB에 202612130003_suggestion_slack.sql과 202612130004_suggestion_document.sql을 순서대로 적용한다. 새 폼의 건의는 OpenAI로 정리한 후 원문과 함께 저장한다. 일일 한도와 API 오류 시 원문만 대기열에 넣는다. [최초 게시 및 재시도 워크플로](../automation/n8n/workspace-retry.json)는 5분 간격으로 `/api/ai/notify`에 POST한다. Header Auth 이름은 `Authorization`, 값은 `Bearer <WORKSPACE_RETRY_TOKEN>`이다. n8n은 재전송 여부만 받으며 DB 키, Slack 주소, 의견 본문을 받지 않는다. 서버가 DB에서 한 건씩 예약하고 Slack 성공 응답 후 처리 완료로 표시한다. 총 5번까지 시도한다. 전송 성공 직후 DB 기록만 실패하면 같은 알림이 반복될 수 있다. Mac이 꺼져 있으면 최초 전송과 재시도가 모두 지연된다.
 
 ### 대체 구성 · 공개 HTTPS n8n 서버 사용 시
 
@@ -53,7 +51,7 @@
 
 1. 각 Workspace 노드에 Header Auth 자격 증명을 연결한다. 이름은 `X-Workspace-Token`, 값은 서버의 `WORKSPACE_N8N_TOKEN`과 동일하다.
 2. 생성 워크플로의 Create brief에는 별도 Header Auth를 사용한다. 이름은 `Authorization`, 값은 `Bearer <OpenAI API 키>`다. 기본 요청은 Responses API에 `gpt-4.1-mini`로 보낸다. API 프로젝트에서 사용 가능한 모델과 한도를 확인한다. 웹 요청문이 n8n과 모델 제공자에게 전달된다. 별도 API 비용이 발생할 수 있다. 다른 모델 제공자로 교체할 때도 마지막 노드는 `{"plan": ...}` 객체를 반환해야 한다. 예시는 [JSON 문서](../plugins/web-brief/skills/web-brief/references/example.json)를 참조한다.
-3. 의견 알림의 Notify Slack 노드에서 기존 Slack 자격 증명과 수신 채널을 직접 선택해 `CHOOSE_CHANNEL_ID`를 교체한다. OAuth를 사용하면 인증 방식도 맞춘다. 댓글 내용과 문서를 보내지 않는다. 알림이 실패해도 이미 저장한 의견은 관리자 화면에서 확인할 수 있다.
+3. 의견 알림의 Notify Slack 노드에서 기존 Slack 자격 증명과 수신 채널을 직접 선택해 `CHOOSE_CHANNEL_ID`를 교체한다. OAuth를 사용하면 인증 방식도 맞춘다. 댓글 내용과 문서를 보내지 않는다.
 4. 준비된 워크플로만 활성화하고 각 Production URL을 서버에 넣는다. 실제 서비스 알림 전에 별도 테스트 채널에서 검증한다. 외부 배포 서버에서 개인 컴퓨터의 localhost로 연결할 수 없다.
 
 ## 개발자 배포와 검사
@@ -72,4 +70,4 @@ npm run build
 
 ## 배포 확인
 
-`PLAYWRIGHT_CHANNEL=chrome npm run test:distribution -- https://www.pokitstory.com`으로 공개 경로 종료, 푸터, 배포 ZIP과 관리자 화면을 확인한다. 테스트는 관리자 API 응답을 모의 처리한다.
+`PLAYWRIGHT_CHANNEL=chrome npm run test:distribution -- https://www.pokitstory.com`으로 공개 경로 종료, 푸터, 배포 ZIP과 통합 대시보드를 확인한다.
