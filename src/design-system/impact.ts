@@ -13,33 +13,8 @@ export const searchRoles = {
   muted: "검색 레이블",
 };
 export type SearchColor = keyof typeof searchRoles;
-export type Proposal = { token: SearchColor; hex: string };
 export function isSearchColor(value: string): value is SearchColor {
   return Object.hasOwn(searchRoles, value);
-}
-
-export function proposalFor(name: unknown, hex: unknown): Proposal | null {
-  if (
-    typeof name !== "string" ||
-    !isSearchColor(name) ||
-    typeof hex !== "string" ||
-    !/^[a-f\d]{6}$/i.test(hex)
-  )
-    return null;
-  return { token: name, hex: "#" + hex.toUpperCase() };
-}
-
-export function designPath(token: Color, hex?: string) {
-  const params = new URLSearchParams({ token });
-  if (hex) params.set("hex", hex.slice(1));
-  return "/ko/ai-infra/design-system?" + params;
-}
-
-export function proposalParams(proposal: Proposal) {
-  return new URLSearchParams({
-    token: proposal.token,
-    hex: proposal.hex.slice(1),
-  });
 }
 
 // Walk reverse imports breadth-first. Keep a shortest path for each component,

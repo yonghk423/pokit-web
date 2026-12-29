@@ -204,7 +204,7 @@ export function Overview() {
             토큰 JSON ↗
           </a>
           <a
-            href="https://www.pokitstory.com/ko/ai-infra/marketplace"
+            href="https://github.com/yonghk423/pokit-web/blob/develop/docs/web-brief-install.md"
             target="_blank"
             rel="noreferrer"
           >

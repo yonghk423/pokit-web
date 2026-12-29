@@ -15,7 +15,6 @@ if (process.env.NODE_ENV === "production" && localCatalog) {
 }
 
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_LOCAL_STORYBOOK: localCatalog ? "1" : "0" },
   // next-i18next/server imports next/root-params even when we pass lng explicitly.
   experimental: { rootParams: true },
   allowedDevOrigins: ["172.29.75.150"],
@@ -33,12 +32,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: "/:locale(ko|en|ja|zh-TW)/ai/:path*",
-        destination: "/:locale/ai-infra/:path*",
+        source: "/:locale(ko|en|ja|zh-TW)/ai/admin",
+        destination: "/:locale/ai-infra/admin",
         permanent: true,
       },
-      { source: "/ai/:path*", destination: "/ko/ai-infra/:path*", permanent: true },
-      { source: "/ai-infra/:path*", destination: "/ko/ai-infra/:path*", permanent: true },
+      { source: "/ai/admin", destination: "/ko/ai-infra/admin", permanent: true },
+      { source: "/ai-infra/admin", destination: "/ko/ai-infra/admin", permanent: true },
       { source: "/:locale(ko|en|ja|zh-TW)/web", destination: "/:locale/yourday-web", permanent: true },
       { source: "/web", destination: "/yourday-web", permanent: true },
       {

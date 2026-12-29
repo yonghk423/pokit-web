@@ -34,9 +34,9 @@
 
 ## 웹 기획 도구
 
-[AI Infra](https://www.pokitstory.com/ko/ai-infra)에서 기획서를 작성하고 공유 링크로 검토 의견을 받을 수 있습니다. 컴포넌트 예제는 로컬에서 `npm run storybook`으로 확인하세요.
+컴포넌트 예제는 로컬에서 `npm run storybook`으로 확인하세요.
 
-[Web Brief 설치 안내](https://www.pokitstory.com/ko/ai-infra/marketplace) · [버전 및 업데이트](docs/web-brief-install.md) · [운영과 n8n 연동](docs/ai-workspace.md)
+[Web Brief 설치 및 업데이트](docs/web-brief-install.md) · [운영과 n8n 연동](docs/ai-workspace.md)
 
 ```sh
 codex plugin marketplace add https://github.com/yonghk423/pokit-web.git --ref develop --sparse .agents/plugins --sparse plugins/web-brief

@@ -8,7 +8,6 @@ import { catalog } from "@/design-system/catalog";
 import {
   colors,
   colorNames,
-  designPath,
   isSearchColor,
   moduleCount,
   searchContrast,
@@ -23,12 +22,12 @@ import designTokens from "../../../../../public/downloads/pokit-web.tokens.json"
 export const runtime = "nodejs";
 export const maxDuration = 10;
 
-const guideUrl = site.siteUrl + "/ko/ai-infra/design-system";
+const guideUrl = "https://github.com/yonghk423/pokit-web/blob/develop/src/design-system/catalog.ts";
 const components = Object.entries(catalog).map(([id, [name, usage]]) => ({
   id,
   name,
   usage,
-  guideUrl: guideUrl + "#" + id,
+  guideUrl,
 }));
 const annotations = {
   readOnlyHint: true,
@@ -42,7 +41,7 @@ function createServer() {
     { name: "pokit-web-design-system", version: "1.1.0" },
     {
       instructions:
-        "Use these tools for the public POKIT Web design system and archive search reviews. For an archive review, lead with the live pinned feedback link. Report the manual checks as steps to perform.",
+        "Use these tools for the public POKIT Web design system and archive search reviews. For an archive review, lead with the live archive link. Report the manual checks as steps to perform.",
     },
   );
 
@@ -112,7 +111,7 @@ function createServer() {
     {
       title: "Trace a POKIT color through the design system",
       description:
-        "Use before changing a POKIT Web color. Finds documented component modules that reference the color or import a consumer, with a shortest dependency path, source file and QA check for each. Static analysis covers recognized classes, CSS variable references and imports in the indexed TSX files. Conditional variants may differ. For button-surface, brand, ink and muted, a proposed hex opens an isolated search preview. No production styles are changed.",
+        "Use before changing a POKIT Web color. Finds documented component modules that reference the color or import a consumer, with a shortest dependency path, source file and QA check for each. Static analysis covers recognized classes, CSS variable references and imports in the indexed TSX files. Conditional variants may differ. For button-surface, brand, ink and muted, a proposed hex is used to calculate contrast. No production styles are changed.",
       inputSchema: z.strictObject({
         token: z
           .enum(colorNames)
@@ -154,7 +153,7 @@ function createServer() {
           token,
           proposedHex?.toUpperCase() ?? colors[token].$value.hex,
         ),
-        designSystemUrl: site.siteUrl + designPath(token, proposedHex),
+        designSystemUrl: guideUrl,
         scope:
           "Static references and imports in documented component modules. A match is a review candidate. Other stylesheets, dynamic classes and unindexed modules are outside this analysis.",
         affected,
@@ -168,9 +167,9 @@ function createServer() {
   server.registerTool(
     "open_pokit_archive_review",
     {
-      title: "Open a pinned POKIT archive search review",
+      title: "Open a POKIT archive search review",
       description:
-        "Prepare a pinned review of POKIT's Korean archive search. Returns the live review URL, expected state and manual QA steps at the requested width. No checks run and no feedback is sent.",
+        "Prepare a live review of POKIT's Korean archive search. Returns the live review URL, expected state and manual QA steps at the requested width. No checks run and no feedback is sent.",
       inputSchema: archiveReviewSchema,
       annotations,
     },

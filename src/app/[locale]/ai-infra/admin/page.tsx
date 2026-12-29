@@ -15,7 +15,7 @@ export default function Page() {
     >
       <div className="mx-auto max-w-4xl">
         <Link
-          href="/ko/ai-infra"
+          href="/ko"
           className="inline-flex items-center gap-2 text-sm font-semibold"
         >
           <Image
@@ -25,7 +25,7 @@ export default function Page() {
             height={28}
             className="rounded-lg"
           />
-          POKIT AI Infra
+          POKIT
         </Link>
         <h1 className="mt-12 mb-3 text-[clamp(1.4rem,3vw,2rem)] font-semibold tracking-[-0.04em]">
           기획서 생성 현황 및 검토 의견

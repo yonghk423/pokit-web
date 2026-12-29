@@ -1,10 +1,10 @@
 import { metrics, rules } from "./audit.mjs";
 import { references } from "../../src/design-system/references.ts";
-import { tokenImpact, isSearchColor } from "../../src/design-system/impact.ts";
+import { tokenImpact } from "../../src/design-system/impact.ts";
 import { referenceFor, storyPath } from "../../src/design-system/reuse.ts";
 
 const site = "https://www.pokitstory.com";
-const design = site + "/ko/ai-infra/design-system";
+const design = "https://github.com/yonghk423/pokit-web/blob/develop/src/design-system/adoption.json";
 const code = (value) =>
   "`" +
   String(value)
@@ -142,15 +142,7 @@ export function markdown(report, sha) {
   }
   if (tokens.length) {
     lines.push("", "### 토큰 변경");
-    for (const { name, color, before, after, impact } of tokens.slice(0, 20)) {
-      const hex = /^#[a-f0-9]{6}$/i.test(after) ? after.slice(1) : null;
-      const params =
-        color && hex
-          ? "?token=" +
-            encodeURIComponent(color) +
-            (isSearchColor(color) ? "&hex=" + hex : "")
-          : "";
-      const links = params ? " · [영향 보기](" + design + params + ")" : "";
+    for (const { name, before, after, impact } of tokens.slice(0, 20)) {
       lines.push(
         "- " +
           code(name) +
@@ -158,12 +150,11 @@ export function markdown(report, sha) {
           code(before ?? "추가") +
           " → " +
           code(after ?? "삭제") +
-          (impact.length ? " · " + impact.map(code).join(", ") : "") +
-          links,
+          (impact.length ? " · " + impact.map(code).join(", ") : ""),
       );
     }
     lines.push(
-      "단일 색상 시안은 운영 화면 기준입니다. 아래 명암비는 모든 변경을 함께 반영합니다.",
+      "아래 명암비는 모든 변경을 함께 반영합니다.",
     );
   }
   if (reused.length)
@@ -204,7 +195,7 @@ export function markdown(report, sha) {
     "",
     "[사용 현황](" +
       design +
-      "#adoption) · [관리자 Slack 전송 승인](" +
+      ") · [관리자 Slack 전송 승인](" +
       site +
       "/ko/ai-infra/admin#design-review) · 브라우저 접근성 결과는 Storybook 검사에서 확인하세요.",
   );

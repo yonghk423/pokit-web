@@ -109,7 +109,7 @@ test("a pre-existing issue moving by a line is ignored, a repeated occurrence is
   assert.equal(compare(sample(first), sample()).resolved, 1);
 });
 
-test("simultaneous token changes use the final pair, with indirect impact and live comparison", () => {
+test("simultaneous token changes use the final pair and show indirect impact", () => {
   const theme = (ink, bg) =>
     `@theme static {--color-ink: ${ink};--color-button-surface: ${bg};}`;
   const report = compare(
@@ -121,7 +121,8 @@ test("simultaneous token changes use the final pair, with indirect impact and li
   assert.ok(report.affected.includes("WellnessNewsDigest"));
   const body = markdown(report, sha);
   assert.match(body, /21\.00 → 1\.00/);
-  assert.match(body, /design-system\?token=button-surface&hex=334455/);
+  assert.doesNotMatch(body, /ai-infra\/design-system/);
+  assert.match(body, /adoption\.json/);
   assert.match(body, /127\.0\.0\.1:6006\/index\.html/);
 });
 

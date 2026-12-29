@@ -14,8 +14,8 @@ const root = resolve("plugins/web-brief");
 const source = JSON.parse(
   readFileSync(join(root, ".codex-plugin/plugin.json"), "utf8"),
 );
-const website = source.homepage;
-const origin = new URL(website).origin;
+const website = source.repository + "/blob/develop/docs/web-brief-review.md";
+const origin = "https://www.pokitstory.com";
 const version = "1.1.0";
 const subtitle = "Trace POKIT token changes";
 if (subtitle.length > 30) throw new Error("Plugin subtitle exceeds 30 characters.");
@@ -46,14 +46,14 @@ try {
     skill,
     `---
 name: web-brief
-description: Trace proposed POKIT Web design token changes through published components, review contrast, and prepare a reproducible comparison of the Korean archive search in production and Storybook.
+description: Trace proposed POKIT Web design token changes through published components, review contrast, and prepare a live Korean archive search review.
 ---
 
 For a POKIT Web color change, use trace_pokit_color_impact. Use a published token name and only supply proposedHex for button-surface, brand, ink or muted. Present the design system link and identify direct and indirect consumers using the returned paths. Treat the paths as review candidates, including conditional variants. Give any returned text contrast results for the named pairs. A decorative dot has no text contrast score.
 
-For a POKIT archive review, use open_pokit_archive_review with the requested viewport in CSS pixels (390 by default). Use empty_query for focus, filtered_search for filter retention and special_characters for escaping. Lead with the comparison link and provide both pinned feedback links. Describe the browser checks as steps until someone opens the comparison. The archive uses published content and Storybook uses fixtures.
+For a POKIT archive review, use open_pokit_archive_review with the requested viewport in CSS pixels (390 by default). Use empty_query for focus, filtered_search for filter retention and special_characters for escaping. Give the live archive URL and the manual checks at the requested browser width.
 
-Use find_pokit_components for catalog examples and get_pokit_design_tokens for exact published values. For a requested design brief, organize the evidence by token, component, implementation path, review step and open decision. Use the requester's language. Distinguish proposed values from production values. Users can review and confirm optional Slack feedback on POKIT.
+Use find_pokit_components for catalog examples and get_pokit_design_tokens for exact published values. For a requested design brief, organize the evidence by token, component, implementation path, review step and open decision. Use the requester's language. Distinguish proposed values from production values.
 `,
   );
   writeFileSync(
@@ -62,7 +62,7 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
       "interface:",
       '  display_name: "Web Brief for POKIT"',
       "  short_description: " + JSON.stringify(subtitle),
-      '  default_prompt: "Trace POKIT button-surface through the design system and preview #A8DADC."',
+      '  default_prompt: "Trace POKIT button-surface through the design system and check contrast for #A8DADC."',
       "",
     ].join("\n"),
   );
@@ -80,23 +80,23 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
     ...source,
     name: "web-brief-design-system",
     version,
-    homepage: origin + "/ko/ai-infra/design-system",
+    homepage: website,
     keywords: ["design-tokens", "storybook", "design-system", "accessibility"],
     description:
-      "Trace POKIT color tokens to component source files and Storybook examples, check contrast and compare proposed styles with the live archive.",
+      "Trace POKIT color tokens to component source files, check contrast and review the live archive.",
     mcpServers: "./.mcp.json",
     interface: {
       ...source.interface,
       displayName: "Web Brief for POKIT",
       category: "Developer Tools",
-      websiteURL: origin + "/ko/ai-infra/design-system",
+      websiteURL: website,
       shortDescription: subtitle,
       longDescription:
-        "Follow a color change through the POKIT Web design system. See which documented components use the token, inspect their dependency paths and check text contrast. Preview four search colors in Storybook alongside the live Korean archive. Compare measured styles, filters and layout, copy a QA report or review pinned feedback on POKIT.",
-      privacyPolicyURL: website + "/privacy",
-      termsOfServiceURL: website + "/terms",
+        "Follow a color change through the POKIT Web design system. See which documented components use the token, inspect their dependency paths and check text contrast. Review the live Korean archive using the returned link and manual checks.",
+      privacyPolicyURL: website + "#privacy",
+      termsOfServiceURL: website + "#terms",
       defaultPrompt: [
-        "Trace POKIT button-surface through the design system and preview #A8DADC.",
+        "Trace POKIT button-surface through the design system and check contrast for #A8DADC.",
         "Show me how to review the empty POKIT search field for keyboard focus at 320 px.",
         "Open the POKIT archive search review for ampersands and plus signs at 768 px.",
       ],
@@ -112,19 +112,19 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
                 "Trace a button surface change to archive search",
                 "Which POKIT components could be affected if button-surface becomes #181A2E? Check the search button contrast and show the proposal.",
                 "trace_pokit_color_impact",
-                "Returns PillButton as a direct consumer and ArticlesArchiveSearch through PillButton. The proposed button text contrast is 1:1. Open the design system link, select the mint swatch, then open the comparison. The Storybook button changes while the live button keeps its published color.",
+                "Returns PillButton as a direct consumer and ArticlesArchiveSearch through PillButton. The proposed button text contrast is 1:1.",
               ),
               positive(
                 "Trace a nested component chain",
-                "Show the dependency path for the POKIT brand color in RelatedArticles and link its Storybook documentation.",
+                "Show the dependency path for the POKIT brand color in RelatedArticles and link the catalog.",
                 "trace_pokit_color_impact",
                 "Returns the path ArticleDisplayTitle to ArticleCard to ArticleSectionCarousel to RelatedArticles as a possible usage path. Includes the documentation link.",
               ),
               positive(
                 "Review filtered search on mobile",
-                "Open POKIT archive search at 390 px with a selected category and oldest-first sort. Give me the live and Storybook review links.",
+                "Open POKIT archive search at 390 px with a selected category and oldest-first sort. Give me the live archive link.",
                 "open_pokit_archive_review",
-                "Returns both links. Each opens a 390 px preview with a pin on the search field, 독서 in the field, Routine selected, and oldest-first sort. Lists the steps for submitting and clearing a query while preserving those filters.",
+                "Returns a live link with 독서 in the field, Routine selected, and oldest-first sort. Lists the steps for submitting and clearing a query while preserving those filters.",
               ),
               positive(
                 "Look up colors",
@@ -134,9 +134,9 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
               ),
               positive(
                 "Look up the archive search component",
-                "Find the POKIT Web 검색창 and show its Storybook example.",
+                "Find the POKIT Web 검색창 and show its catalog entry.",
                 "find_pokit_components",
-                "Identifies ArticlesArchiveSearch and links to its Storybook example.",
+                "Identifies ArticlesArchiveSearch and links to its catalog entry.",
               ),
             ],
             negative: [
@@ -148,7 +148,7 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
               negative(
                 "Slack submission request",
                 "Send my archive search review to the POKIT Slack channel for me.",
-                "Makes no send attempt and explains that users can explicitly confirm submission on the POKIT review page.",
+                "Makes no send attempt and explains that these tools do not send messages.",
               ),
               negative(
                 "Private data request",
@@ -160,7 +160,7 @@ Use find_pokit_components for catalog examples and get_pokit_design_tokens for e
         },
         publication: {
           release_notes:
-            "Adds source-based token impact analysis and text contrast checks. Review a proposed color in a live Storybook comparison, inspect measured differences, and reopen the same proposal from a feedback pin.",
+            "Adds source-based token impact analysis and text contrast checks.",
         },
       },
     },

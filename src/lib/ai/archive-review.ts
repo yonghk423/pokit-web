@@ -1,9 +1,6 @@
 import { z } from "zod";
 import { site } from "@/config/site";
 import { articlesArchiveHref } from "@/sanity/lib/articles";
-import { uiPinPath } from "./ui-pin";
-import { proposalParams, type Proposal } from "@/design-system/impact";
-
 const scenarios = {
   empty_query: {
     query: "",
@@ -44,10 +41,7 @@ export const archiveReviewSchema = z.strictObject({
 
 export type ArchiveReview = z.infer<typeof archiveReviewSchema>;
 
-export function archiveReviewTargets(
-  { scenario, viewportWidth }: ArchiveReview,
-  proposal: Proposal | null = null,
-) {
+export function openArchiveReview({ scenario, viewportWidth }: ArchiveReview) {
   const { query } = scenarios[scenario];
   const filtered = scenario !== "empty_query";
   const category = filtered ? "Routine" : undefined;
@@ -56,53 +50,15 @@ export function archiveReviewTargets(
     articlesArchiveHref("ko", 1, category, query, undefined, sort),
     site.siteUrl,
   );
-  const story = "pokit-archive--browse";
-  const anchor = {
-    anchorId: "archive-search-input",
-    tag: "input",
-    label: "매거진 검색창",
-    width: viewportWidth,
-    state: live.search.slice(1),
-  } as const;
-
-  const storyParams = new URLSearchParams({
-    id: story,
-    viewMode: "story",
-    pinState: anchor.state,
-  });
   return {
-    startingState: { query, category: category ?? null, sort, page: 1 },
-    proposal,
-    comparisonPath:
-      `/ko/ai-infra/review?scenario=${scenario}&width=${viewportWidth}` +
-      (proposal ? "&" + proposalParams(proposal) : ""),
-    live: {
-      src: live.pathname + live.search,
-      feedback: uiPinPath({ ...anchor, page: live.pathname }),
-    },
-    storybook: {
-      src: "/storybook/iframe.html?" + storyParams,
-      feedback: uiPinPath({ ...anchor, story, preview: proposal ?? undefined }),
-    },
-  };
-}
-
-export function openArchiveReview(input: ArchiveReview) {
-  const targets = archiveReviewTargets(input);
-  return {
-    ...input,
+    scenario,
+    viewportWidth,
     language: "ko",
     componentId: "ArticlesArchiveSearch",
-    startingState: targets.startingState,
-    liveReviewUrl: site.siteUrl + targets.live.feedback,
-    ...(process.env.NEXT_PUBLIC_LOCAL_STORYBOOK === "1"
-      ? {
-          comparisonUrl: site.siteUrl + targets.comparisonPath,
-          storybookReviewUrl: site.siteUrl + targets.storybook.feedback,
-        }
-      : {}),
-    checks: scenarios[input.scenario].checks,
+    startingState: { query, category: category ?? null, sort, page: 1 },
+    liveReviewUrl: live.href,
+    checks: scenarios[scenario].checks,
     reviewNote:
-      "Open the pinned live review in a browser to check the search form. No automated checks have run.",
+      "Open the live archive and set the browser to the requested width. No automated checks have run.",
   };
 }

@@ -1,31 +1,55 @@
 # Web Brief for POKIT 1.1.0
 
-운영 MCP는 실제 화면의 핀과 컴포넌트 가이드만 제공합니다. 아래 Storybook 비교 절차는 별도 로컬 개발 환경에서만 사용할 수 있습니다.
+공개 AI Infra와 마켓플레이스 화면은 운영을 종료했습니다. 컴포넌트는 [저장소의 목록](../src/design-system/catalog.ts)에서 확인합니다. 웹의 핀 링크와 Storybook 비교 화면은 더 이상 제공하지 않습니다.
 
-## 디자인 시스템 변경 검토
-
-1. [디자인 시스템](https://www.pokitstory.com/ko/ai-infra/design-system?token=button-surface&hex=181A2E)에서 버튼 배경을 선택합니다. 공통 버튼을 거쳐 검색창까지 이어지는 참조 경로를 펼치면 Storybook과 구현 코드를 확인할 수 있습니다.
-2. 버튼과 글자가 같은 색이면 명암비가 1:1로 표시됩니다. 민트색을 선택한 뒤 운영 화면과 Storybook 비교를 엽니다. 변경안은 Storybook 예시에만 적용됩니다.
-3. 브라우저는 실제 계산된 색상과 너비, 검색어, 분류·정렬, 초기화 링크, 레이블 연결과 가로 넘침을 검사합니다. 한쪽 검색어를 바꿔 불일치가 표시되는지 확인합니다. 리포트에는 직접 입력한 검색어 대신 변경 여부를 담습니다.
-4. Storybook의 핀 피드백을 열면 제안 색상과 시작 조건이 복원됩니다. 직접 입력한 의견을 문서로 정리하고 확인하면 Slack에 공유할 수 있습니다.
+## 디자인 검토
 
 `trace_pokit_color_impact`는 문서화된 TSX 모듈에서 정적 색상 클래스와 CSS 변수, 공통 버튼 유틸리티 및 모듈 간 import를 추적합니다. 조건부 경로를 포함하고 동적 클래스와 별도 스타일시트는 분석 범위 밖입니다. `npm run design:tokens`가 색상과 의존 관계를 내보내고 CI가 `npm run design:check`로 일치 여부를 검사합니다.
 
-## 검토 시나리오
+검색 검토는 `open_pokit_archive_review`의 실제 매거진 링크를 열고 브라우저 너비를 조절해 진행합니다. `npm run test:web-brief-mcp`로 도구 응답을, `node scripts/test-web-brief-review.mjs`로 검색 조건을 확인합니다.
 
-| 요청 | 링크에서 확인할 결과 |
-| --- | --- |
-| `Open the POKIT archive search filter review at 390 px in the live site and Storybook.` | 두 화면이 390px에서 열리고, 검색창에 핀과 ‘독서’가 표시됩니다. 검색하거나 초기화해도 Routine 분류와 오래된순이 유지됩니다. |
-| `Open a keyboard focus review of the empty POKIT search field at 320 px.` | 두 화면에서 빈 검색창에 핀이 표시됩니다. Tab으로 이동하면 포커스 표시가 보이고, 초기화 링크는 표시되지 않습니다. |
-| `Give me a 768 px review of POKIT archive search for ampersands and plus signs.` | 두 검색창에 `POKIT & 검색 + 2026`이 표시됩니다. Enter로 검색해도 `&`와 `+`가 검색어 한 개 안에 유지됩니다. |
+## 기존 Web Brief 안내문
 
-운영 화면에는 발행된 글이 표시되고 Storybook에는 예시 데이터가 표시됩니다. 검색 결과 수는 각 화면의 데이터에 따라 달라집니다. 검토 화면의 **건의 내용**, **문서로 정리**, **Slack으로 보내기**는 각각 *Feedback*, *Preview document*, *Send to Slack*에 해당합니다. 운영 Slack 테스트는 검토 전용 채널을 연결한 환경에서 진행합니다.
+아래는 공개 화면 종료 전 제공한 고지의 보관본입니다. 공개 화면에 관한 설명은 당시 기준입니다.
 
-## 배포 및 제출
+## Privacy
 
-1. `npm run test:web-brief-mcp`와 `npm run test:workspace`를 실행합니다. 운영에는 Next.js 웹만 배포합니다. Storybook 비교는 로컬 전용입니다.
-2. `POKIT_MCP_ORIGIN=https://www.pokitstory.com npm run test:web-brief-mcp`로 배포된 MCP 버전을 확인합니다. 브라우저에서 `POKIT_MCP_ORIGIN=https://www.pokitstory.com node scripts/test-web-brief-review.mjs`를 실행해 실제 링크와 재현 상태를 확인합니다.
-3. `npm run package:web-brief-mcp`로 `.pokit-releases/web-brief-design-system-1.1.0.zip`을 묶습니다. OpenAI 대시보드에서 기존 **Web Brief for POKIT**의 새 버전으로 올리고 **Scan Tools**에서 네 가지 도구를 확인합니다.
-4. ChatGPT에서 표의 세 요청을 실행해 반환된 링크를 직접 엽니다. 검토 결과와 화면을 녹화하는 경우 계정 정보가 없는 예시 세션을 사용합니다. 패키지의 긍정 5건과 부정 3건을 확인하고 심사를 요청합니다.
+Web Brief 개인정보 처리방침
 
-[OpenAI 플러그인 가이드라인](https://developers.openai.com/plugins/plugin-guidelines) · [플러그인 제출 안내](https://developers.openai.com/plugins/deploy/submission)
+### 조회하는 정보
+
+Web Brief의 MCP는 공개된 POKIT 웹 컴포넌트, 디자인 토큰의 사용 경로와 화면 검토 링크를 제공합니다. 계정 연결은 필요하지 않습니다. 서버는 요청에 따라 컴포넌트 검색어, 토큰 분류·이름·제안 색상 또는 검토 시나리오와 화면 너비를 처리합니다. 검토 링크에는 공개 화면 주소, 예시 검색 조건, 화면 너비, 변경 색상과 UI 요소 위치가 담길 수 있습니다.
+
+### MCP 요청과 접속 기록의 보관 기간
+
+POKIT은 응답을 만드는 동안에만 MCP 입력과 조회 결과를 처리하며, 요청이 끝나면 이를 별도 데이터베이스에 보관하지 않습니다. 호스팅 제공사 Vercel은 서비스 운영과 장애 분석을 위해 IP 주소, 요청 시간, 응답 상태 등을 처리할 수 있습니다. 실행 로그의 조회 기간은 Vercel 요금제와 관측 기능 설정에 따라 정해집니다. ChatGPT의 대화 기록은 OpenAI의 개인정보 처리방침과 계정 설정을 따릅니다.
+
+### 선택 사항인 의견 정리
+
+검토 링크를 만드는 것만으로는 의견을 저장하거나 전송하지 않습니다. 웹에서 ‘문서로 정리’를 선택하면 의견과 핀 설명을 OpenAI API에 보내 초안을 만듭니다. POKIT은 응답 저장을 끄고 요청합니다. OpenAI는 오용 방지 기록을 기본적으로 최대 30일간 보관하며, 법적 의무나 안전상 필요한 경우 더 오래 보관할 수 있습니다. 초안은 30분간 전송할 수 있으며 전송을 확인하기 전에는 POKIT 의견 저장소에 기록되지 않습니다.
+
+### 제출한 의견과 삭제 요청
+
+‘Slack으로 보내기’를 최종 확인하면 개선 요청을 검토하기 위해 의견 원문, 정리본과 핀 링크를 POKIT의 Supabase 저장소에 남깁니다. 제출한 의견은 자동 만료 기한 없이 운영자가 삭제할 때까지 보관합니다. n8n이 예약 실행되면 화면에 표시된 공개 Slack 채널에 세 항목을 전달합니다. Slack 메시지는 워크스페이스와 채널의 보관 설정에 따라 유지됩니다. 저장된 의견이나 Slack 메시지의 삭제를 원하시면 아래 이메일로 제출 시각과 검토 대상을 알려 주세요.
+
+### 공유 링크 유의 사항
+
+핀 링크에는 화면 상태와 검색어가 포함될 수 있고 링크 자체에는 만료 기한이 없습니다. 저장소에서 의견을 삭제해도 이미 복사한 링크는 계속 열릴 수 있습니다. 도구 입력과 의견, 공유할 화면에 개인정보나 기밀 정보를 넣지 마세요.
+
+## Terms
+
+Web Brief 이용약관
+
+### 서비스 범위
+
+Web Brief는 문서화된 POKIT 컴포넌트의 코드에서 색상 사용 경로를 추적합니다. 조건부 사용을 포함하므로 실제 적용 여부는 예시와 화면에서 확인하세요. 변경안은 미리보기에 적용되며 운영 화면과 Storybook의 검색 폼을 같은 조건에서 비교할 수 있습니다.
+
+### 이용 조건
+
+서비스 운영을 방해하는 자동 대량 요청이나 비공개 정보에 접근하려는 요청을 보내지 마세요. 공개 자료의 재사용에는 해당 자료에 표시된 권리와 조건이 적용됩니다.
+
+### 서비스 변경
+
+서비스 운영에 따라 조회 가능한 항목과 제공 범위가 변경될 수 있습니다. ChatGPT에서 이용할 때는 OpenAI 서비스의 이용약관도 적용됩니다.
+
+운영 문의 pokit.app.help@gmail.com

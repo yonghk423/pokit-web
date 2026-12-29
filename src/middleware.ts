@@ -69,10 +69,11 @@ function withRequestHints(request: NextRequest, pathname: string) {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/storybook" || pathname.startsWith("/storybook/")) {
-    if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_LOCAL_STORYBOOK === "1") {
-      return NextResponse.next();
-    }
+  // Retired public tools and their legacy aliases must not enter locale routing.
+  if (
+    /^\/storybook(?:\/|$)/.test(pathname) ||
+    /^\/(?:(?:ko|en|ja|zh-TW)\/)?ai(?:-infra)?(?:\/(?:design-system|marketplace|review)(?:\/.*)?)?\/?$/.test(pathname)
+  ) {
     return new NextResponse(null, {
       status: 410,
       headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },

@@ -223,22 +223,7 @@ export function Dashboard() {
         <article key={e.id ?? i} className="mb-3 border-t border-ink/15 py-5">
           <div className="mb-3 flex justify-between flex-wrap gap-3">
             <strong>
-              {e.review_target ? (
-                e.review_target.startsWith("brief-") ? (
-                  reviewName(e.review_target)
-                ) : (
-                  <a
-                    className="underline"
-                    href={"/ko/ai-infra#review=" + e.review_target}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {reviewName(e.review_target)} ↗
-                  </a>
-                )
-              ) : (
-                "기존 기획서 · 대상 미기록"
-              )}
+              {e.review_target ? reviewName(e.review_target) : "기존 기획서 · 대상 미기록"}
             </strong>
             {e.id && (
               <select
