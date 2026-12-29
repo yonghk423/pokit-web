@@ -25,6 +25,7 @@ import { Plot, Detail, Ranking } from "./chart";
 import { SettingsDialog } from "./settings";
 import styles from "./analytics.module.css";
 
+const GrowthPanel = dynamic(() => import("./growth/panel"));
 const Explorer = dynamic(() => import("./explore/explorer"));
 const tabs = ["전체", "POKIT", "POKIT Story"] as const;
 function stamp(date?: string) {
@@ -266,6 +267,7 @@ export function Analytics() {
       </div>
       {!edit && error && <p role="alert">{error}</p>}
       <div role="status">{message}</div>
+      <GrowthPanel />
       <Overview board={board} />
       {edit && (
         <SettingsDialog

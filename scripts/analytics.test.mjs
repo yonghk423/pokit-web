@@ -451,3 +451,31 @@ test("Anonymous readers cannot change collection settings or trigger a paid run"
     assert.equal(response.status, 401);
   }
 });
+
+import { compare, sample, percent } from "../src/lib/analytics/growth/model.ts";
+import { answer, mergeReports } from "../src/lib/analytics/growth/reports.ts";
+
+test("GEO separates unmeasured answers, negative answers and repeat posts", () => {
+  const post = { slug: "pokitstory-geo-daily-report-2026-12-02", body: [] };
+  assert.equal(mergeReports([], [post, post]).length, 1);
+  const fixed = ["미측정", "추천 없음", "추천 확인"].map((text) => ({
+    google: answer(text),
+  }));
+  assert.deepEqual(sample({ fixed }, "google"), { yes: 1, n: 2, rate: 50 });
+});
+
+test("Search windows skip edit day, weight position and require coverage", () => {
+  const daily = Object.fromEntries(
+    [1, 2, 3, 4, 5].map((i) => [
+      "2026-12-0" + i,
+      { impressions: i, clicks: 1, position: i },
+    ]),
+  );
+  const result = compare(daily, "2026-12-03", 2);
+  assert.equal(result.complete, true);
+  assert.equal(result.before.value.position, 5 / 3);
+  assert.equal(result.after.value.impressions, 9);
+  assert.equal(percent(result.after.value), 200 / 9);
+  delete daily["2026-12-05"];
+  assert.equal(compare(daily, "2026-12-03", 2).complete, false);
+});

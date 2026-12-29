@@ -1,0 +1,103 @@
+import { shift } from "../model";
+export type Answer = boolean | null;
+export type Probe = { question: string; google: Answer; chat: Answer };
+export type Work = {
+  date: string;
+  published: boolean;
+  title: string;
+  summary: string;
+  created: number | null;
+  updated: number | null;
+  guides: string[];
+  fixed: Probe[];
+  extra: Probe[];
+  checks: Probe[];
+  facts: string[];
+};
+export type Count = {
+  clicks: number;
+  impressions: number;
+  position: number | null;
+};
+export type Daily = Record<string, Count>;
+export type Reading = {
+  date: string;
+  end: string;
+  total: { now: Count | null; prev: Count | null };
+  app: { now: Count | null; prev: Count | null };
+  ideas: string[];
+};
+export type History = {
+  site: Daily;
+  app: Daily;
+  guides: Record<string, Daily>;
+};
+export type Growth = History & {
+  work: Work[];
+  seo: Reading[];
+  blogLive: boolean;
+  searchLive: boolean;
+};
+export const engines = ["google", "chat", "extra"] as const;
+export type Engine = (typeof engines)[number];
+export const engineNames = {
+  google: "Google AI Mode",
+  chat: "ChatGPT Search",
+  extra: "ChatGPT 별도 7문항",
+};
+export function sample(w: Work, key: Engine) {
+  const answers =
+    key === "extra" ? w.extra.map((p) => p.chat) : w.fixed.map((p) => p[key]);
+  const n = answers.filter((a) => a !== null).length;
+  const yes = answers.filter(Boolean).length;
+  return { yes, n, rate: n ? (100 * yes) / n : null };
+}
+export function span(daily: Daily, start: string, n: number) {
+  const rows = Array.from(
+    { length: n },
+    (_, i) => daily[shift(start, i)],
+  ).filter(Boolean);
+  const clicks = rows.reduce((a, r) => a + r.clicks, 0),
+    impressions = rows.reduce((a, r) => a + r.impressions, 0);
+  const position =
+    impressions && rows.every((r) => r.position != null)
+      ? rows.reduce((a, r) => a + r.impressions * r.position!, 0) / impressions
+      : null;
+  return {
+    count: rows.length,
+    value: rows.length ? { clicks, impressions, position } : null,
+  };
+}
+export function compare(daily: Daily, date: string, n: number) {
+  const before = span(daily, shift(date, -n), n);
+  const after = span(daily, shift(date, 1), n);
+  return { before, after, complete: before.count === n && after.count === n };
+}
+export function percent(m: Count | null) {
+  return m && m.impressions ? (100 * m.clicks) / m.impressions : null;
+}
+export function dayRange(start: string, end: string) {
+  const out: string[] = [];
+  for (let day = start; day <= end; day = shift(day, 1)) out.push(day);
+  return out;
+}
+
+export function recommendationWindow(
+  work: Work[],
+  key: Engine,
+  start: string,
+  n: number,
+) {
+  const end = shift(start, n - 1);
+  const rows = work
+    .filter((w) => w.date >= start && w.date <= end)
+    .map((w) => sample(w, key));
+  const measured = rows.reduce((a, b) => a + b.n, 0);
+  const yes = rows.reduce((a, b) => a + b.yes, 0);
+  return {
+    yes,
+    measured,
+    expected: n * (key === "extra" ? 7 : 6),
+    rate: measured ? (100 * yes) / measured : null,
+  };
+}

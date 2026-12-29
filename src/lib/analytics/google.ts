@@ -534,3 +534,83 @@ export async function exploreGoogle(
     ai: false,
   };
 }
+
+// Keep page-level results separate from the property total. A page can appear
+// alongside another page in the same impression.
+export async function searchHistory(token: string) {
+  const query = google(token, "search", site);
+  const end = shift(dateIn("America/Los_Angeles"), -1);
+  const read = async (kind: "site" | "app" | "guides") => {
+    const filter = kind === "app" ? "app(/|$|[?])" : "articles/daylight-";
+    const body = {
+      ...gscBody(end, "date", 450),
+      dimensions: kind === "guides" ? ["date", "page"] : ["date"],
+      rowLimit: 25000,
+      ...(kind === "site"
+        ? {}
+        : {
+            dimensionFilterGroups: [
+              {
+                filters: [
+                  {
+                    dimension: "page",
+                    operator: "includingRegex",
+                    expression:
+                      "^https://www[.]pokitstory[.]com/(ko|en|ja|zh-TW)/" +
+                      filter,
+                  },
+                ],
+              },
+            ],
+          }),
+    };
+    const result = await query(body);
+    if (result.rows?.length === 25000)
+      throw new Error("Search response truncated");
+    return result.rows ?? [];
+  };
+  const [total, app, articles] = await Promise.all([
+    read("site"),
+    read("app"),
+    read("guides"),
+  ]);
+  const history: import("./growth/model").History = {
+    site: {},
+    app: {},
+    guides: {},
+  };
+  for (const [kind, rows] of [
+    ["site", total],
+    ["app", app],
+    ["guides", articles],
+  ] as const) {
+    for (const row of rows) {
+      const [date, page] = row.keys ?? [];
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        row.clicks == null ||
+        row.impressions == null
+      )
+        continue;
+      const slug = page?.match(
+        /\/articles\/(daylight-[a-z0-9-]+)\/?(?:[?#]|$)/,
+      )?.[1];
+      if (kind === "guides" && !slug) continue;
+      const daily =
+        kind === "guides" ? (history.guides[slug!] ??= {}) : history[kind];
+      const prev = daily[date];
+      const impressions = (prev?.impressions ?? 0) + row.impressions;
+      const weight =
+        (prev?.position ?? 0) * (prev?.impressions ?? 0) +
+        (row.position ?? 0) * row.impressions;
+      daily[date] = {
+        clicks: (prev?.clicks ?? 0) + row.clicks,
+        impressions,
+        position:
+          impressions && row.position != null ? weight / impressions : null,
+      };
+    }
+  }
+  if (!Object.keys(history.site).length) throw Error("Missing search series");
+  return history;
+}

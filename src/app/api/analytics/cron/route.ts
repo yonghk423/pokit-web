@@ -1,3 +1,4 @@
+import { loadGrowth } from "@/lib/analytics/growth/feed";
 import { authorized, Busy, dashboard, reply } from "@/lib/analytics/service";
 
 export const maxDuration = 90;
@@ -7,7 +8,10 @@ export async function GET(req: Request) {
   if (!process.env.ANALYTICS_GOOGLE_JSON)
     return reply({ ok: false, skipped: true });
   try {
-    const result = await dashboard("run");
+    const [result] = await Promise.all([
+      dashboard("run"),
+      loadGrowth().catch(() => null),
+    ]);
     const ok = Object.values(result.snapshots).some(
       (s) => s.success && !s.error,
     );
