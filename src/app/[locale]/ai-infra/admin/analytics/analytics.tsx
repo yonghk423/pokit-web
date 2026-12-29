@@ -56,7 +56,7 @@ function Logo({ visitor = true }: { visitor?: boolean }) {
     </div>
   );
 }
-export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
+export function Analytics() {
   const [board, setBoard] = useState<Board>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -64,7 +64,6 @@ export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
   const [edit, setEdit] = useState(false);
   const request = useRef<AbortController | null>(null);
   const entry = useRef("");
-  const [checking, setChecking] = useState(true);
   const clear = useCallback(() => {
     request.current?.abort();
     setBoard(undefined);
@@ -74,8 +73,7 @@ export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
     setBusy("");
   }, []);
   const send = useCallback(
-    async (action: "view" | "save" | "run" | "lock", settings?: Settings) => {
-      if (action === "lock") clear();
+    async (action: "view" | "save" | "run", settings?: Settings) => {
       request.current?.abort();
       const ctrl = new AbortController();
       request.current = ctrl;
@@ -86,7 +84,7 @@ export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
       try {
         const response = await fetch("/api/analytics", {
           method: "POST",
-          credentials: portfolio ? "omit" : "same-origin",
+          credentials: "same-origin",
           redirect: "error",
           cache: "no-store",
           headers: {
@@ -114,10 +112,6 @@ export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
           return;
         }
         entry.current = "";
-        if (action === "lock") {
-          window.location.reload();
-          return;
-        }
         if (data.visitor) {
           try {
             const saved = JSON.parse(
@@ -167,24 +161,19 @@ export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
           );
       } catch {
         if (!ctrl.signal.aborted)
-          setError(
-            action === "lock"
-              ? "잠금을 완료하지 못했어요. 연결을 확인해 주세요."
-              : "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
-          );
+          setError("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
       } finally {
         if (!ctrl.signal.aborted) {
           setBusy("");
-          setChecking(false);
         }
       }
     },
-    [clear, portfolio],
+    [],
   );
   useEffect(() => {
     const show = () => {
       const match = /^#open=([\w-]{43})$/.exec(window.location.hash);
-      if (!portfolio && match) {
+      if (match) {
         entry.current = match[1];
         window.history.replaceState(
           window.history.state,
@@ -211,26 +200,20 @@ export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
       window.removeEventListener("pageshow", restore);
       window.removeEventListener("hashchange", followLink);
     };
-  }, [send, clear, portfolio]);
+  }, [send, clear]);
   if (!board)
     return (
       <div className={styles.root}>
         <div className={styles.gate}>
           <Logo />
           <h1>통합 대시보드</h1>
-          {checking || busy === "view" ? (
+          {!error ? (
             <p role="status">대시보드를 열고 있어요…</p>
-          ) : error ? (
+          ) : (
             <>
               <p role="alert">{error}</p>
               <PillButton onClick={() => send("view")}>다시 시도</PillButton>
             </>
-          ) : (
-            <p>
-              {busy === "lock"
-                ? "이 브라우저에서 연결을 해제하고 있어요."
-                : "대시보드를 열고 있어요…"}
-            </p>
           )}
         </div>
       </div>
@@ -244,7 +227,6 @@ export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
             <PillLink href="/ko/ai-infra/admin" prefetch={false}>
               관리
             </PillLink>
-            <PillButton onClick={() => send("lock")}>기기 연결 해제</PillButton>
           </div>
         )}
       </header>

@@ -69,11 +69,6 @@ try {
     else assert.equal(action, "stats");
     return route.fulfill({ json: { events: [feedback] } });
   });
-  await page.route(origin + "/api/analytics", (route) => {
-    assert.equal(route.request().postDataJSON().action, "lock");
-    connected = false;
-    return route.fulfill({ json: { ok: true } });
-  });
   await navigate("/ko/ai-infra/admin");
   await page.getByText(/공유 문서에 제출된 의견 1건/).waitFor();
   assert.equal(await page.locator('input[type="password"]').count(), 0);
@@ -87,9 +82,9 @@ try {
   const status = page.getByLabel("처리 상태", { exact: true });
   await status.selectOption("reviewing");
   await page.locator('select[aria-label="처리 상태"]:enabled option[value="reviewing"]:checked').waitFor({ state: "attached" });
-  await page.getByRole("button", { name: "기기 연결 해제" }).click();
-  await page.getByText(/전용 링크를 먼저 열어/).waitFor();
-  assert.equal(connected, false);
+  assert.equal(await page.getByRole("button", { name: "기기 연결 해제" }).count(), 0);
+  assert.equal(await page.getByRole("link", { name: "POKIT 통합 대시보드" }).getAttribute("href"), "/infra");
+  connected = false;
   await page.reload();
   await page.getByText(/전용 링크를 먼저 열어/).waitFor();
   assert.equal(await page.locator('input[type="password"], main article').count(), 0);

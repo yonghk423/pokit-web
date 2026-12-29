@@ -80,24 +80,6 @@ export function Dashboard() {
     };
   }, [show, clear]);
 
-  async function disconnect() {
-    clear();
-    setLoading(true);
-    try {
-      const response = await fetch("/api/analytics", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "lock" }),
-        redirect: "error",
-      });
-      if (!response.ok && response.status !== 401) throw new Error();
-    } catch {
-      setError("기기 연결을 해제하지 못했어요. 연결을 확인해 주세요.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   if (!events)
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
@@ -142,12 +124,9 @@ export function Dashboard() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <PillLink href="/ko/ai-infra/admin/analytics" prefetch={false}>
+        <PillLink href="/infra" prefetch={false}>
           POKIT 통합 대시보드
         </PillLink>
-        <PillButton disabled={loading} onClick={disconnect}>
-          기기 연결 해제
-        </PillButton>
       </div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {Object.entries({
