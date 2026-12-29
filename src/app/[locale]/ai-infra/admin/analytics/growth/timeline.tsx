@@ -1,20 +1,17 @@
 import { useState, useEffect, useRef } from "react";
 import { scaleBand, scaleLinear } from "d3-scale";
 import { area, curveMonotoneX } from "d3-shape";
-import {
-  dayRange,
-  engines,
-  sample,
-  type Growth,
-} from "@/lib/analytics/growth/model";
+import { engines, sample, type Growth } from "@/lib/analytics/growth/model";
 import s from "./panel.module.css";
 export function Timeline({
   data,
+  days,
   date,
   select,
   metric,
 }: {
   data: Growth;
+  days: string[];
   date: string;
   select: (date: string) => void;
   metric: "clicks" | "impressions";
@@ -29,9 +26,6 @@ export function Timeline({
     return () => o.disconnect();
   }, []);
   const map = new Map(data.work.map((w) => [w.date, w]));
-  const start = data.work[0].date,
-    end = data.work.at(-1)!.date;
-  const days = dayRange(start, end);
   const x = scaleBand<string>()
     .domain(days)
     .range([76, width - 12])
@@ -49,7 +43,11 @@ export function Timeline({
     .y1((d) => y(value(d)))
     .curve(curveMonotoneX)(days);
   const [hover, setHover] = useState("");
-  const active = hover || date;
+  const active = days.includes(hover)
+    ? hover
+    : days.includes(date)
+      ? date
+      : days[0];
   const focused = map.get(active);
   const ink = "var(--color-library-focus)";
   const step = Math.ceil(
@@ -101,7 +99,7 @@ export function Timeline({
                 <circle
                   cx={center(d)}
                   cy={y(value(d))}
-                  r={active === d ? 4 : 1.8}
+                  r={active === d ? 4 : Math.min(x.step() / 2, 1.8)}
                   fill={ink}
                 />
               )}
@@ -119,11 +117,13 @@ export function Timeline({
                     height={12}
                     rx={2}
                     fill={
-                      !w.published
-                        ? "var(--edge)"
-                        : w.created
-                          ? "var(--color-village-terracotta)"
-                          : "var(--color-library-pine)"
+                      w.historical
+                        ? "var(--color-library-navy)"
+                        : !w.published
+                          ? "var(--edge)"
+                          : w.created
+                            ? "var(--color-village-terracotta)"
+                            : "var(--color-library-pine)"
                     }
                   />
                   {engines.map((key, j) => {
@@ -182,21 +182,29 @@ export function Timeline({
       <div className={s.readout}>
         {active}　{metric === "clicks" ? "클릭" : "노출"} {value(active) ?? "—"}
         　
-        {focused &&
-          engines.map((k) => {
-            const a = sample(focused, k);
-            return (
-              <span key={k}>
-                {k === "google" ? "Google" : k === "chat" ? "ChatGPT" : "별도"}{" "}
-                {a.n ? a.yes + "/" + a.n : "—"}　
-              </span>
-            );
-          })}
+        {focused?.historical
+          ? focused.title
+          : focused &&
+            engines.map((k) => {
+              const a = sample(focused, k);
+              return (
+                <span key={k}>
+                  {k === "google"
+                    ? "Google"
+                    : k === "chat"
+                      ? "ChatGPT"
+                      : "별도"}{" "}
+                  {a.n ? a.yes + "/" + a.n : "—"}　
+                </span>
+              );
+            })}
       </div>
       <small>
-        작업　<span className={s.red}>■ 신규 포함</span>　■ 보강·점검　◻
-        미발행　 /　추천　<span className={s.green}>■ 추천 있음</span>　회색
-        0건　점선 미측정
+        작업　
+        <span style={{ color: "var(--color-library-navy)" }}>■ 초기 개선</span>
+        　<span className={s.red}>■ 신규 포함</span>　■ 보강·점검　◻ 미발행　
+        /　추천　<span className={s.green}>■ 추천 있음</span>　회색 0건　점선
+        미측정
       </small>
     </div>
   );

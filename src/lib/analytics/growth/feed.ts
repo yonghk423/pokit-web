@@ -14,7 +14,7 @@ export async function loadGrowth(save = false): Promise<Growth> {
   );
   const [rows, [blog, gsc]] = await Promise.all([
     records(
-      'slot=="archive" || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-")',
+      'slot in ["archive","milestones"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-")',
     ),
     Promise.allSettled([published(), search()]),
   ]);
@@ -52,7 +52,12 @@ export async function loadGrowth(save = false): Promise<Growth> {
   );
   return {
     ...merged,
-    work: combine(work, seo, logs),
+    work: combine(
+      work,
+      seo,
+      logs,
+      rows.find((r) => r.id === "milestones")?.payload,
+    ),
     seo,
     blogLive: blog.status === "fulfilled",
     searchLive: !!live,

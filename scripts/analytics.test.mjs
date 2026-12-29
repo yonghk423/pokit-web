@@ -429,3 +429,26 @@ test("morning records can arrive before publishing and never double-count a date
   assert.equal(rows[0].published, true);
   assert.equal(rows[0].extra[0].chat, false);
 });
+
+test("Historical changes stay separate from publication and coexist with daily observations", () => {
+  const date = "2026-06-17",
+    m = { date, title: "SEO", summary: "URL" };
+  const [day] = combine([], [], [], [m]);
+  assert.equal(day.historical, true);
+  assert.equal(day.published, false);
+  const rows = combine([{ ...pending(date), published: true }], [], [], [m]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].published, true);
+  assert.equal(rows[0].milestone.title, "SEO");
+});
+test("No impressions do not invalidate the position for other days", () => {
+  const r = compare(
+    {
+      "2026-06-17": { clicks: 0, impressions: 0, position: null },
+      "2026-06-18": { clicks: 1, impressions: 2, position: 1.5 },
+    },
+    "2026-06-19",
+    2,
+  );
+  assert.equal(r.before.value.position, 1.5);
+});

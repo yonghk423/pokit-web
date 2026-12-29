@@ -1,7 +1,15 @@
 import { shift } from "../model";
 export type Answer = boolean | null;
 export type Probe = { question: string; google: Answer; chat: Answer };
+export type Milestone = {
+  date: string;
+  title: string;
+  summary: string;
+  slug?: string;
+};
 export type Work = {
+  milestone?: Milestone;
+  historical?: boolean;
   runs?: string[];
   date: string;
   published: boolean;
@@ -61,8 +69,9 @@ export function span(daily: Daily, start: string, n: number) {
   const clicks = rows.reduce((a, r) => a + r.clicks, 0),
     impressions = rows.reduce((a, r) => a + r.impressions, 0);
   const position =
-    impressions && rows.every((r) => r.position != null)
-      ? rows.reduce((a, r) => a + r.impressions * r.position!, 0) / impressions
+    impressions && rows.every((r) => !r.impressions || r.position != null)
+      ? rows.reduce((a, r) => a + r.impressions * (r.position ?? 0), 0) /
+        impressions
       : null;
   return {
     count: rows.length,

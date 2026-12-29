@@ -1,4 +1,4 @@
-import type { Work, Probe, Reading } from "./model";
+import type { Work, Probe, Reading, Milestone } from "./model";
 export const jobs = { seo: "SEO", geo: "GEO", extra: "ChatGPT 별도 점검" };
 export const states = {
   done: "완료",
@@ -25,6 +25,7 @@ export function combine(
   work: Work[],
   seo: Reading[],
   logs: { id: string; payload: unknown }[],
+  milestones: Milestone[] = [],
 ) {
   const days = new Map(work.map((w) => [w.date, { ...w }]));
   for (const r of seo) if (!days.has(r.date)) days.set(r.date, pending(r.date));
@@ -40,6 +41,18 @@ export function combine(
       if (job && state) w.runs = [...(w.runs ?? []), job + " " + state];
     }
     days.set(date, w);
+  }
+  for (const m of milestones) {
+    const w = days.get(m.date);
+    days.set(m.date, {
+      ...(w ?? {
+        ...pending(m.date),
+        historical: true,
+        title: m.title,
+        summary: m.summary,
+      }),
+      milestone: m,
+    });
   }
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
