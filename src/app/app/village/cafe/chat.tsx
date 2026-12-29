@@ -114,7 +114,14 @@ export function Chat({
     <section className="bc-content" aria-label={t("ai")}>
       <div className="bc-line">
         <b className="bc-host">
-          <Image src={wave} alt="" width={56} />
+          <Image
+            src={wave}
+            alt=""
+            width={56}
+            style={{ aspectRatio: `${wave.width} / ${wave.height}` }}
+            loading="eager"
+            placeholder="blur"
+          />
           {t("nana")}
         </b>
         {!!history.length && (
