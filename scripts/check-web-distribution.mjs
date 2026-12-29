@@ -57,6 +57,22 @@ try {
   }
   const retiredAdmin = await context.request.post("/api/analytics/admin", { data: { action: "stats" } });
   assert.equal(retiredAdmin.status(), 404);
+  // Local checkouts do not require a production analytics database.
+  if (["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname)) {
+    await page.route(origin + "/api/analytics", (route) =>
+      route.fulfill({
+        json: {
+          visitor: true,
+          settings: { app: "", web: "", widgets: [] },
+          snapshots: {},
+          reports: [],
+          google: false,
+          scheduled: false,
+          ai: false,
+        },
+      }),
+    );
+  }
   await navigate("/infra");
   await page.getByRole("button", { name: "지표 편집" }).waitFor();
   assert.equal(await page.locator('a[href="/ko/ai-infra/admin"]').count(), 0);
