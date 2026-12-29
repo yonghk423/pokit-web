@@ -34,7 +34,7 @@
 
 ## 웹 기획 도구
 
-[AI Infra](https://www.pokitstory.com/ko/ai-infra)에서 기획서를 작성하고 공유 링크로 검토 의견을 받을 수 있습니다. [Storybook](https://www.pokitstory.com/storybook)에서 화면 크기별 컴포넌트 예제를 확인하세요.
+[AI Infra](https://www.pokitstory.com/ko/ai-infra)에서 기획서를 작성하고 공유 링크로 검토 의견을 받을 수 있습니다. 컴포넌트 예제는 로컬에서 `npm run storybook`으로 확인하세요.
 
 [Web Brief 설치 안내](https://www.pokitstory.com/ko/ai-infra/marketplace) · [버전 및 업데이트](docs/web-brief-install.md) · [운영과 n8n 연동](docs/ai-workspace.md)
 

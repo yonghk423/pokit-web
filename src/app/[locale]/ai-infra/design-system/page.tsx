@@ -36,9 +36,6 @@ export default async function DesignSystemPage({
           <a href="#adoption">개발 협업</a>
           <a href="#foundations">기본 스타일</a>
           <a href="#components">컴포넌트</a>
-          <a href="/storybook" target="_blank" rel="noreferrer">
-            Storybook ↗
-          </a>
           <Link href="/ko/ai-infra">UI 피드백 ↗</Link>
         </nav>
       </header>
@@ -83,6 +80,7 @@ export default async function DesignSystemPage({
             return (
               <details
                 key={name}
+                id={name}
                 className="min-w-0 rounded-lg border border-ink/15 bg-white/65 p-4 open:md:col-span-2"
               >
                 <summary className="cursor-pointer font-semibold">

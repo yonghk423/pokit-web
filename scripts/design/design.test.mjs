@@ -121,8 +121,8 @@ test("simultaneous token changes use the final pair, with indirect impact and li
   assert.ok(report.affected.includes("WellnessNewsDigest"));
   const body = markdown(report, sha);
   assert.match(body, /21\.00 → 1\.00/);
-  assert.match(body, /review\?token=button-surface&hex=334455/);
-  assert.match(body, /storybook\/index\.html/);
+  assert.match(body, /design-system\?token=button-surface&hex=334455/);
+  assert.match(body, /127\.0\.0\.1:6006\/index\.html/);
 });
 
 const pr = {

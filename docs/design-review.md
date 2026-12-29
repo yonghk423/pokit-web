@@ -51,4 +51,4 @@ npm start
 node scripts/design/browser.mjs
 ```
 
-브라우저 검사는 `POKIT_MCP_ORIGIN`으로 검사할 서버를 지정할 수 있다. 네 가지 화면 폭, 사용 예시, 복사, Storybook 링크와 접근성을 검사하며 실제 Slack 메시지를 보내지 않는다.
+브라우저 검사는 `POKIT_MCP_ORIGIN`으로 검사할 서버를 지정할 수 있다. 네 가지 화면 폭, 사용 예시, 복사, 공개 Storybook 링크 제거 여부와 접근성을 검사하며 실제 Slack 메시지를 보내지 않는다.

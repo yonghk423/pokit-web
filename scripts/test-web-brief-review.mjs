@@ -49,60 +49,68 @@ try {
   await expect(page.getByText(/대비 부족/)).toBeVisible();
   await page.getByRole("button", { name: "brand 색상 적용" }).click();
   await expect(page.getByText(/AA 충족/)).toBeVisible();
-  await page.getByRole("link", { name: /운영 화면과 Storybook 비교/ }).click();
+  const compare = page.getByRole("link", { name: /운영 화면과 Storybook 비교/ });
+  const hasCatalog = (await compare.count()) > 0;
   const passed = page.locator('[data-result="pass"]');
-  await expect(passed).toHaveCount(7, { timeout: 30_000 });
-  const liveInput = page
-    .frameLocator('iframe[title^="운영"]')
-    .getByRole("searchbox");
-  await liveInput.fill("시작 조건 변경");
-  await expect(page.locator('[data-check="query"]')).toHaveAttribute(
-    "data-result",
-    "fail",
-  );
-  await page.getByRole("button", { name: /다시 실행/ }).click();
-  await expect(passed).toHaveCount(7, { timeout: 30_000 });
-  const feedback = await page
-    .getByRole("link", { name: /Storybook 시작 위치/ })
-    .getAttribute("href");
-  await page.goto(new URL(feedback, origin).href);
-  await expect(
-    page
+  if (hasCatalog) {
+    await compare.click();
+    await expect(passed).toHaveCount(7, { timeout: 30_000 });
+    const liveInput = page
+      .frameLocator('iframe[title^="운영"]')
+      .getByRole("searchbox");
+    await liveInput.fill("시작 조건 변경");
+    await expect(page.locator('[data-check="query"]')).toHaveAttribute(
+      "data-result",
+      "fail",
+    );
+    await page.getByRole("button", { name: /다시 실행/ }).click();
+    await expect(passed).toHaveCount(7, { timeout: 30_000 });
+    const feedback = await page
+      .getByRole("link", { name: /Storybook 시작 위치/ })
+      .getAttribute("href");
+    await page.goto(new URL(feedback, origin).href);
+    await expect(
+      page
+        .frameLocator("#review-viewer iframe")
+        .getByRole("button", { name: "검색", exact: true }),
+    ).toHaveCSS("background-color", "rgb(168, 218, 220)", { timeout: 20_000 });
+    await page.getByRole("button", { name: "UI 다시 선택" }).click();
+    await expect(page.getByRole("button", { name: "선택 취소" })).toBeVisible();
+    await page
       .frameLocator("#review-viewer iframe")
-      .getByRole("button", { name: "검색", exact: true }),
-  ).toHaveCSS("background-color", "rgb(168, 218, 220)", { timeout: 20_000 });
-  await page.getByRole("button", { name: "UI 다시 선택" }).click();
-  await expect(page.getByRole("button", { name: "선택 취소" })).toBeVisible();
-  await page
-    .frameLocator("#review-viewer iframe")
-    .getByRole("button", { name: "검색", exact: true })
-    .click();
-  const moved = page.getByRole("link", { name: "검색 핀 링크 열기", exact: true });
-  await expect(moved).toBeVisible();
-  // The button has an independent hover token. Measure its resting surface.
-  await page.mouse.move(0, 0);
-  await page.goto(new URL(await moved.getAttribute("href"), origin).href);
-  await page.reload();
-  await expect(
-    page
-      .frameLocator("#review-viewer iframe")
-      .getByRole("button", { name: "검색", exact: true }),
-  ).toHaveCSS("background-color", "rgb(168, 218, 220)", { timeout: 20_000 });
-  console.log(
-    "Verified token impact, contrast warning, isolated preview, mismatch detection and feedback replay",
-  );
+      .getByRole("button", { name: "검색", exact: true })
+      .click();
+    const moved = page.getByRole("link", { name: "검색 핀 링크 열기", exact: true });
+    await expect(moved).toBeVisible();
+    // The button has an independent hover token. Measure its resting surface.
+    await page.mouse.move(0, 0);
+    await page.goto(new URL(await moved.getAttribute("href"), origin).href);
+    await page.reload();
+    await expect(
+      page
+        .frameLocator("#review-viewer iframe")
+        .getByRole("button", { name: "검색", exact: true }),
+    ).toHaveCSS("background-color", "rgb(168, 218, 220)", { timeout: 20_000 });
+    console.log(
+      "Verified token impact, contrast warning, isolated preview, mismatch detection and feedback replay",
+    );
+  }
   for (const scenario of scenarios) {
     const review = await callTool("open_pokit_archive_review", {
       scenario: scenario.id,
       viewportWidth: scenario.width,
     });
-    await page.goto(reviewUrl(review.comparisonUrl));
-    await expect(passed).toHaveCount(7, { timeout: 30_000 });
-    console.log(`Verified comparison / ${scenario.id} / ${scenario.width}px`);
-    for (const [kind, url] of [
-      ["live", review.liveReviewUrl],
-      ["Storybook", review.storybookReviewUrl],
-    ]) {
+    const pins = [["live", review.liveReviewUrl]];
+    if (hasCatalog) {
+      await page.goto(reviewUrl(review.comparisonUrl));
+      await expect(passed).toHaveCount(7, { timeout: 30_000 });
+      console.log(`Verified comparison / ${scenario.id} / ${scenario.width}px`);
+      pins.push(["Storybook", review.storybookReviewUrl]);
+    } else {
+      assert.equal(review.comparisonUrl, undefined);
+      assert.equal(review.storybookReviewUrl, undefined);
+    }
+    for (const [kind, url] of pins) {
       await page.goto(reviewUrl(url));
       const iframe = page.locator("#review-viewer iframe");
       const frame = iframe.contentFrame();

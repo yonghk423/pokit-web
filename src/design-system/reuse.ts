@@ -71,7 +71,7 @@ export function referenceFor(name: string) {
 
 export function storyPath(id: string) {
   return (
-    "/storybook/index.html?path=/docs/" + encodeURIComponent(id + "--docs")
+    "/index.html?path=/docs/" + encodeURIComponent(id + "--docs")
   );
 }
 

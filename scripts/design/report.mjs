@@ -150,15 +150,7 @@ export function markdown(report, sha) {
             encodeURIComponent(color) +
             (isSearchColor(color) ? "&hex=" + hex : "")
           : "";
-      const links = params
-        ? " · [영향 보기](" +
-          design +
-          params +
-          ")" +
-          (isSearchColor(color)
-            ? " · [검색 시안](" + site + "/ko/ai-infra/review" + params + ")"
-            : "")
-        : "";
+      const links = params ? " · [영향 보기](" + design + params + ")" : "";
       lines.push(
         "- " +
           code(name) +
@@ -204,7 +196,7 @@ export function markdown(report, sha) {
     for (const id of affected) {
       const ref = referenceFor(id);
       lines.push(
-        "- [" + id + "](" + site + storyPath(ref.id) + ") · " + ref.check,
+        "- [" + id + "](http://127.0.0.1:6006" + storyPath(ref.id) + ") · " + ref.check,
       );
     }
   }

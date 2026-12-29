@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, FormEvent, KeyboardEvent } from "react";
+import { PillLink } from "@/components/pill-button";
 import { readUiPin, uiPinPath, uiPinSchema, type UiPin } from "@/lib/ai/ui-pin";
 
 import styles from "./ui-feedback.module.css";
@@ -320,6 +321,15 @@ export function UiFeedback() {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!locked) void submit("ui-draft");
+  }
+
+  if (storyQuery && process.env.NEXT_PUBLIC_LOCAL_STORYBOOK !== "1") {
+    return (
+      <main lang="ko" className="mx-auto max-w-xl px-6 py-20">
+        <p>이 Storybook 미리보기는 공개가 종료되었습니다.</p>
+        <PillLink className="mt-4" href="/ko/ai-infra">운영 화면으로 이동</PillLink>
+      </main>
+    );
   }
 
   return (

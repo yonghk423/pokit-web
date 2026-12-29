@@ -26,7 +26,7 @@ export function Hub({
   return (
     <div className={s.hub}>
       <header className={s.intro}>
-        <h1>POKIT Web Storybook</h1>
+        <h1>POKIT Web</h1>
         <p>
           화면 요소를 선택해 기능과 디자인을 확인하고 의견을 남겨 주세요. AI가
           내용을 정리하면 n8n이 운영팀 Slack으로 전달합니다.
@@ -72,20 +72,26 @@ export function Hub({
           {!general && (
             <>
               <p>{f.summary}</p>
-              <iframe
-                key={story}
-                className={s.demo}
-                title={label + " 디자인 예시"}
-                src={"/storybook/iframe.html?id=" + story + "&viewMode=story"}
-              />
-              <a
-                className={s.inlineLink}
-                href={"/storybook/index.html?path=/story/" + story}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Storybook에서 크게 보기 ↗
-              </a>
+              {process.env.NEXT_PUBLIC_LOCAL_STORYBOOK === "1" && (
+                <>
+                  <iframe
+                    key={story}
+                    className={s.demo}
+                    title={label + " 디자인 예시"}
+                    src={
+                      "/storybook/iframe.html?id=" + story + "&viewMode=story"
+                    }
+                  />
+                  <a
+                    className={s.inlineLink}
+                    href={"/storybook/index.html?path=/story/" + story}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Storybook에서 크게 보기 ↗
+                  </a>
+                </>
+              )}
             </>
           )}
           {children}
@@ -95,9 +101,6 @@ export function Hub({
         <nav aria-label="기획 도구">
           <a href="#planning">AI 기획서</a>
           <Link href="/ko/ai-infra/design-system">디자인 시스템 ↗</Link>
-          <a href="/storybook" target="_blank" rel="noopener noreferrer">
-            Storybook
-          </a>
           <Link href="/ko/ai-infra/marketplace">Codex 스킬 설치</Link>
           <Link href="/ko/ai-infra/admin">의견 관리 · 운영자</Link>
         </nav>

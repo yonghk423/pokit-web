@@ -67,21 +67,13 @@ export function ReuseFinder() {
             {note}
           </p>
         ))}
-      {candidates.map(({ name, label, use, statement, story, check }) => (
+      {candidates.map(({ name, label, use, statement, check }) => (
         <article key={name} className="mt-4 border-t border-ink/15 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold wrap-anywhere">
               {name}{" "}
               <span className="text-sm font-normal text-muted">{label}</span>
             </h3>
-            <a
-              href={story}
-              className="text-sm font-semibold text-green underline underline-offset-4"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Storybook ↗
-            </a>
           </div>
           <p className="mt-2 text-sm leading-relaxed">{use}</p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-3">

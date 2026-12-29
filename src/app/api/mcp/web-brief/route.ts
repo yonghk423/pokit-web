@@ -23,27 +23,13 @@ import designTokens from "../../../../../public/downloads/pokit-web.tokens.json"
 export const runtime = "nodejs";
 export const maxDuration = 10;
 
-const storyIds = {
-  PillButton: "pill-button",
-  ArticleCard: "article-card",
-  ArticleArchiveListItem: "archive-list-item",
-  SectionHeading: "section-heading",
-  ArticlesArchiveSearch: "archive-search",
-  ArticlePagination: "pagination",
-  RelatedArticles: "related-articles",
-  WellnessNewsDigest: "weekly-brief",
-} satisfies Record<keyof typeof catalog, string>;
-
+const guideUrl = site.siteUrl + "/ko/ai-infra/design-system";
 const components = Object.entries(catalog).map(([id, [name, usage]]) => ({
   id,
   name,
   usage,
-  storybookUrl:
-    site.siteUrl +
-    "/storybook/index.html?path=/story/pokit-components--" +
-    storyIds[id as keyof typeof storyIds],
+  guideUrl: guideUrl + "#" + id,
 }));
-const guideUrl = site.siteUrl + "/ko/ai-infra/design-system";
 const annotations = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -56,7 +42,7 @@ function createServer() {
     { name: "pokit-web-design-system", version: "1.1.0" },
     {
       instructions:
-        "Use these tools for the public POKIT Web design system and archive search reviews. For an archive review, lead with the comparison URL and include both pinned feedback links. The comparison runs in the browser when opened. Report the manual checks as steps to perform.",
+        "Use these tools for the public POKIT Web design system and archive search reviews. For an archive review, lead with the live pinned feedback link. Report the manual checks as steps to perform.",
     },
   );
 
@@ -65,7 +51,7 @@ function createServer() {
     {
       title: "Find POKIT Web components",
       description:
-        "Find public POKIT Web design components by an exact component ID or a short Korean or English term such as 검색 or Search. Omit the query to list all components. Returns usage guidance and a working Storybook link for each match.",
+        "Find public POKIT Web design components by an exact component ID or a short Korean or English term such as 검색 or Search. Omit the query to list all components. Returns usage guidance and a component guide link for each match.",
       inputSchema: z.strictObject({
         query: z.string().trim().min(1).max(80).optional(),
       }),
@@ -126,7 +112,7 @@ function createServer() {
     {
       title: "Trace a POKIT color through the design system",
       description:
-        "Use before changing a POKIT Web color. Finds documented component modules that reference the color or import a consumer, with a shortest dependency path, source file, Storybook docs and QA check for each. Static analysis covers recognized classes, CSS variable references and imports in the indexed TSX files. Conditional variants may differ. For button-surface, brand, ink and muted, a proposed hex opens an isolated search preview. No production styles are changed.",
+        "Use before changing a POKIT Web color. Finds documented component modules that reference the color or import a consumer, with a shortest dependency path, source file and QA check for each. Static analysis covers recognized classes, CSS variable references and imports in the indexed TSX files. Conditional variants may differ. For button-surface, brand, ink and muted, a proposed hex opens an isolated search preview. No production styles are changed.",
       inputSchema: z.strictObject({
         token: z
           .enum(colorNames)
@@ -171,10 +157,7 @@ function createServer() {
         designSystemUrl: site.siteUrl + designPath(token, proposedHex),
         scope:
           "Static references and imports in documented component modules. A match is a review candidate. Other stylesheets, dynamic classes and unindexed modules are outside this analysis.",
-        affected: affected.map(({ docs, ...entry }) => ({
-          ...entry,
-          storybookUrl: site.siteUrl + docs,
-        })),
+        affected,
       };
       return {
         structuredContent: result,
@@ -187,7 +170,7 @@ function createServer() {
     {
       title: "Open a pinned POKIT archive search review",
       description:
-        "Prepare a side-by-side review of POKIT's Korean archive search for keyboard focus, filter preservation or special characters. The comparison URL opens two real previews and runs browser checks on both forms at the requested width. Returns the expected state, manual QA steps and two pinned feedback links. No checks run during this call. No feedback is saved or sent.",
+        "Prepare a pinned review of POKIT's Korean archive search. Returns the live review URL, expected state and manual QA steps at the requested width. No checks run and no feedback is sent.",
       inputSchema: archiveReviewSchema,
       annotations,
     },

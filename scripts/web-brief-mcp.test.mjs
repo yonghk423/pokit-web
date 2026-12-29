@@ -84,10 +84,8 @@ test("Trace published color usage through component imports and measure proposed
     ({ id }) => id === "ArticlesArchiveSearch",
   );
   assert.deepEqual(search.path, ["PillButton", "ArticlesArchiveSearch"]);
-  assert.match(
-    search.storybookUrl,
-    /\/storybook\/index.html\?path=\/docs\/.+--docs$/,
-  );
+  assert.equal(search.storybookUrl, undefined);
+  assert.match(search.source, /articles-archive-search.tsx$/);
   const brand = await trace({ token: "brand" });
   assert.deepEqual(brand.archiveTextContrast, []);
   assert.deepEqual(
@@ -115,10 +113,11 @@ test("List eight published components and filter by ID or Korean text", async ()
   const all = await call("find_pokit_components", {});
   assert.equal(all.result.structuredContent.matches.length, 8);
   for (const component of all.result.structuredContent.matches) {
-    assert.match(
-      component.storybookUrl,
-      /^https:\/\/www\.pokitstory\.com\/storybook\//,
+    assert.equal(
+      component.guideUrl,
+      all.result.structuredContent.guideUrl + "#" + component.id,
     );
+    assert.equal(component.storybookUrl, undefined);
   }
   const exact = await call("find_pokit_components", { query: "PillButton" });
   assert.deepEqual(
@@ -160,7 +159,7 @@ test("Reject untrusted browser origins and oversized payloads", async () => {
   );
 });
 
-test("Open live and Storybook pins at the same search state and width", async () => {
+test("Return only a live pin with the requested search state and width", async () => {
   for (const [scenario, query, viewportWidth] of [
     ["empty_query", "", 320],
     ["filtered_search", "독서", 390],
@@ -172,31 +171,22 @@ test("Open live and Storybook pins at the same search state and width", async ()
     });
     assert.ok(result?.structuredContent, JSON.stringify(error ?? result));
     const review = result.structuredContent;
-    const comparison = new URL(review.comparisonUrl);
-    assert.equal(comparison.pathname, "/ko/ai-infra/review");
-    assert.equal(comparison.searchParams.get("scenario"), scenario);
-    assert.equal(comparison.searchParams.get("width"), String(viewportWidth));
+    assert.equal(review.comparisonUrl, undefined);
+    assert.equal(review.storybookReviewUrl, undefined);
     assert.equal(review.startingState.query, query);
     assert.ok(review.checks.length >= 2);
-    const pins = [review.liveReviewUrl, review.storybookReviewUrl].map(
-      (value) => {
-        const url = new URL(value);
-        assert.equal(url.origin, "https://www.pokitstory.com");
-        assert.equal(url.pathname, "/ko/ai-infra");
-        assert.equal(url.search, "");
-        const pin = readUiPin(url.hash);
-        assert.equal(pin?.anchorId, "archive-search-input");
-        assert.equal(pin.width, viewportWidth);
-        const state = new URLSearchParams(pin.state);
-        assert.equal(state.get("q") ?? "", query);
-        assert.equal(state.get("category"), review.startingState.category);
-        assert.equal(state.get("sort") ?? "newest", review.startingState.sort);
-        return pin;
-      },
-    );
-    assert.equal(pins[0].page, "/ko/articles");
-    assert.equal(pins[1].story, "pokit-archive--browse");
-    assert.equal(pins[0].state, pins[1].state);
+    const url = new URL(review.liveReviewUrl);
+    assert.equal(url.origin, "https://www.pokitstory.com");
+    assert.equal(url.pathname, "/ko/ai-infra");
+    assert.equal(url.search, "");
+    const pin = readUiPin(url.hash);
+    assert.equal(pin?.anchorId, "archive-search-input");
+    assert.equal(pin.page, "/ko/articles");
+    assert.equal(pin.width, viewportWidth);
+    const state = new URLSearchParams(pin.state);
+    assert.equal(state.get("q") ?? "", query);
+    assert.equal(state.get("category"), review.startingState.category);
+    assert.equal(state.get("sort") ?? "newest", review.startingState.sort);
   }
 });
 

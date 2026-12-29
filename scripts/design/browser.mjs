@@ -14,9 +14,6 @@ try {
   page.on("pageerror", (err) => errors.push(err.message));
   const region = page.getByRole("region", { name: "개발 협업" });
   const input = region.getByLabel("어떤 UI를 만들까요?");
-  const index = await (
-    await page.request.get(origin + "/storybook/index.json")
-  ).json();
   await page.goto(origin + "/ko/ai-infra/design-system#adoption", {
     waitUntil: "domcontentloaded",
   });
@@ -66,14 +63,7 @@ try {
       });
     console.log("협업 화면 통과", width);
   }
-  const links = await region
-    .locator("a[href*='storybook']")
-    .evaluateAll((nodes) => nodes.map((n) => n.href));
-  for (const link of links)
-    assert.ok(
-      index.entries[new URL(link).searchParams.get("path").slice(6)],
-      link,
-    );
+  await expect(page.locator("a[href*='/storybook']")).toHaveCount(0);
   await page.addScriptTag({
     path: createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   });
@@ -89,7 +79,7 @@ try {
   );
   assert.deepEqual(issues, []);
   assert.deepEqual(errors, []);
-  console.log("axe 통과 · Storybook 링크", links.length);
+  console.log("axe 통과 · 공개 Storybook 링크 없음");
   console.log(
     await region
       .locator("h3")

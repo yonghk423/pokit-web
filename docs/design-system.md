@@ -2,7 +2,7 @@
 
 ## 웹에서 확인
 
-[`/ko/ai-infra`](https://www.pokitstory.com/ko/ai-infra)에서 운영 화면을 보면서 오른쪽에 의견을 작성할 수 있습니다. 좁은 화면에서는 입력창이 미리보기 아래에 표시됩니다. 넓게 보려면 [Storybook 시작하기](https://www.pokitstory.com/storybook/index.html)를 여세요.
+[`/ko/ai-infra`](https://www.pokitstory.com/ko/ai-infra)에서 운영 화면을 보면서 오른쪽에 의견을 작성할 수 있습니다. 좁은 화면에서는 입력창이 미리보기 아래에 표시됩니다. 컴포넌트 예시는 로컬에서 `npm run storybook`으로 확인합니다.
 
 1. **기획 검토**에서는 시작하기의 ‘모든 이야기’를 열고 ‘사진’을 검색합니다. ‘공간’으로 범위를 좁혀 결과가 없을 때의 안내와 검색 초기화를 확인하세요. 실제 검색창과 목록 컴포넌트를 사용합니다. 분류와 검색 결과는 고정한 예시 6건으로 재현하며 한 페이지에 4건씩 표시합니다.
 2. **디자인 검토**에서는 기본 스타일에서 색상 견본을 선택해 CSS 변수 또는 HEX 값을 복사합니다. 글자와 배경을 조합해 명암비를 확인하고, 타이포그래피와 그리드 예시에서 긴 문장과 작은 화면을 확인하세요.
@@ -14,7 +14,7 @@
 - [공통 테마](../src/app/globals.css)에서 색상, 글꼴과 화면 너비 기준을 관리합니다.
 - [공통 버튼](../src/components/pill-button.tsx)은 동작용 `PillButton`과 이동용 `PillLink`를 제공합니다.
 - [컴포넌트 문서](../src/design-system/references.ts)에서 검색 목록, 사용 기준, 동작, 검토 항목과 소스 경로를 관리합니다. 새 컴포넌트를 추가할 때 [스토리](../src/design-system/stories)의 ID를 문서에도 등록하세요. [기존 목록](../src/design-system/catalog.ts)은 빠른 예제와 AI 기획서에서 사용하는 이름을 유지합니다.
-- `npm run storybook`으로 개발 중인 예시를 확인합니다. `npm run build:storybook`은 회귀 검사에 사용할 `storybook-static/`을 생성합니다. 개발 중인 웹의 AI Infra에 반영하려면 `npm run build:catalog`로 `public/storybook/`을 갱신하세요.
+- `npm run storybook`으로 개발 중인 예시를 확인합니다. `npm run build:storybook`은 회귀 검사에 사용할 `storybook-static/`을 생성합니다.
 
 ## Storybook 검토
 
@@ -43,4 +43,4 @@ Chrome이 이미 설치된 Mac에서는 `PLAYWRIGHT_CHANNEL=chrome npm run test:
 - PR과 develop·main 푸시에서 GitHub Actions가 실행됩니다. 실패 시 실행 기록의 storybook-failures에서 화면과 trace.zip을 7일 동안 받을 수 있습니다. 로컬에서는 `npx playwright show-trace <trace.zip 경로>`로 재현합니다.
 - 자동 검사가 통과해도 문구의 적절성, 화면 낭독 순서, 실제 기기에서의 터치 조작은 별도로 검토합니다.
 
-운영 빌드는 Storybook을 `public/storybook`에 생성합니다. [공개 Storybook](https://www.pokitstory.com/storybook)은 사이트와 같은 배포에 포함됩니다. 예제에는 공개 가능한 데이터만 사용하세요.
+운영 사이트에서 `/storybook` 및 하위 주소는 HTTP 410을 반환합니다. 이전에 만든 `public/storybook`이 남아 있으면 운영 빌드 전에 public 밖으로 옮기세요.

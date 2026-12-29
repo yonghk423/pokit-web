@@ -7,7 +7,7 @@ const config: StorybookConfig = {
   ],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
   framework: "@storybook/nextjs-vite",
-  // The production output itself lives under public/. Do not copy it back in.
+  // Include only the assets used by local and CI previews.
   staticDirs: [
     "./static",
     { from: "../public/icon.png", to: "/icon.png" },

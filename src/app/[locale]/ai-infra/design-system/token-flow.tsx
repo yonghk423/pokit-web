@@ -108,13 +108,6 @@ export function TokenFlow({
               </option>
             ))}
           </select>
-          <a
-            href="/storybook/index.html?path=/story/pokit-tokens--tokens"
-            target="_blank"
-            rel="noreferrer"
-          >
-            색상과 명암비 확인 ↗
-          </a>
         </section>
         <section className={styles.consumers}>
           <h2>
@@ -136,9 +129,6 @@ export function TokenFlow({
                 <p>{item.path.join(" → ")}</p>
                 <p>{references[item.id].use}</p>
                 <div>
-                  <a target="_blank" rel="noreferrer" href={item.docs}>
-                    Storybook ↗
-                  </a>
                   <a
                     target="_blank"
                     rel="noreferrer"
@@ -167,9 +157,6 @@ export function TokenFlow({
             <>
               <div className={styles.demoHeading}>
                 <h2>적용 예시</h2>
-                <a href={search.docs} target="_blank" rel="noreferrer">
-                  Storybook ↗
-                </a>
               </div>
               <div className={styles.path}>
                 <code>{token}</code>
@@ -232,12 +219,11 @@ export function TokenFlow({
                   <span>버튼의 장식용 점에 적용됩니다.</span>
                 )}
               </div>
-              <a
-                className={styles.compare}
-                href={"/ko/ai-infra/review?" + params}
-              >
-                운영 화면과 Storybook 비교 <span>→</span>
-              </a>
+              {process.env.NEXT_PUBLIC_LOCAL_STORYBOOK === "1" && (
+                <a className={styles.compare} href={"/ko/ai-infra/review?" + params}>
+                  운영 화면과 Storybook 비교 <span>→</span>
+                </a>
+              )}
             </>
           ) : (
             <>

@@ -73,4 +73,4 @@ npm run build
 
 ## 배포 확인
 
-`npm run test:distribution -- https://www.pokitstory.com`은 설치 명령 복사, 좁은 화면, 설치 안내 접근성, 운영 ZIP의 소스 일치, Storybook 첫 화면과 공통 버튼 예제를 실제 브라우저에서 확인한다. 설치된 Chrome은 `PLAYWRIGHT_CHANNEL=chrome`을 지정한다. AI 생성과 피드백 제출은 실행하지 않는다.
+`npm run test:distribution -- https://www.pokitstory.com`은 설치 명령 복사, 좁은 화면, 설치 안내 접근성, 운영 ZIP의 소스 일치, Storybook 공개 경로 차단과 공통 버튼 예제를 실제 브라우저에서 확인한다. 설치된 Chrome은 `PLAYWRIGHT_CHANNEL=chrome`을 지정한다. AI 생성과 피드백 제출은 실행하지 않는다.

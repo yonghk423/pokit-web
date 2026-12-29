@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
 
 if (process.env.VERCEL && !process.env.NEXT_PUBLIC_SANITY_PROJECT_ID) {
@@ -7,7 +8,14 @@ if (process.env.VERCEL && !process.env.NEXT_PUBLIC_SANITY_PROJECT_ID) {
   );
 }
 
+// Never include a stale local catalog in a deployment.
+const localCatalog = existsSync("public/storybook");
+if (process.env.NODE_ENV === "production" && localCatalog) {
+  throw new Error("Move public/storybook outside public/ before building the site.");
+}
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_LOCAL_STORYBOOK: localCatalog ? "1" : "0" },
   // next-i18next/server imports next/root-params even when we pass lng explicitly.
   experimental: { rootParams: true },
   allowedDevOrigins: ["172.29.75.150"],
@@ -24,7 +32,6 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/storybook", destination: "/storybook/index.html", permanent: false },
       {
         source: "/:locale(ko|en|ja|zh-TW)/ai/:path*",
         destination: "/:locale/ai-infra/:path*",

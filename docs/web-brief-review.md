@@ -1,5 +1,7 @@
 # Web Brief for POKIT 1.1.0
 
+운영 MCP는 실제 화면의 핀과 컴포넌트 가이드만 제공합니다. 아래 Storybook 비교 절차는 별도 로컬 개발 환경에서만 사용할 수 있습니다.
+
 ## 디자인 시스템 변경 검토
 
 1. [디자인 시스템](https://www.pokitstory.com/ko/ai-infra/design-system?token=button-surface&hex=181A2E)에서 버튼 배경을 선택합니다. 공통 버튼을 거쳐 검색창까지 이어지는 참조 경로를 펼치면 Storybook과 구현 코드를 확인할 수 있습니다.
@@ -21,7 +23,7 @@
 
 ## 배포 및 제출
 
-1. `npm run test:web-brief-mcp`와 `npm run test:workspace`를 실행합니다. `npm run build:catalog`와 Next.js 빌드로 검색창 핀이 포함된 Storybook과 웹을 함께 배포합니다.
+1. `npm run test:web-brief-mcp`와 `npm run test:workspace`를 실행합니다. 운영에는 Next.js 웹만 배포합니다. Storybook 비교는 로컬 전용입니다.
 2. `POKIT_MCP_ORIGIN=https://www.pokitstory.com npm run test:web-brief-mcp`로 배포된 MCP 버전을 확인합니다. 브라우저에서 `POKIT_MCP_ORIGIN=https://www.pokitstory.com node scripts/test-web-brief-review.mjs`를 실행해 실제 링크와 재현 상태를 확인합니다.
 3. `npm run package:web-brief-mcp`로 `.pokit-releases/web-brief-design-system-1.1.0.zip`을 묶습니다. OpenAI 대시보드에서 기존 **Web Brief for POKIT**의 새 버전으로 올리고 **Scan Tools**에서 네 가지 도구를 확인합니다.
 4. ChatGPT에서 표의 세 요청을 실행해 반환된 링크를 직접 엽니다. 검토 결과와 화면을 녹화하는 경우 계정 정보가 없는 예시 세션을 사용합니다. 패키지의 긍정 5건과 부정 3건을 확인하고 심사를 요청합니다.

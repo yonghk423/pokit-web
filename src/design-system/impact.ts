@@ -65,9 +65,6 @@ export function tokenImpact(token: Color) {
       label: ref.label,
       path,
       source: `src/components/${ref.file}.tsx`,
-      docs:
-        "/storybook/index.html?path=/docs/" +
-        encodeURIComponent(ref.id + "--docs"),
       check: ref.check,
     };
   });

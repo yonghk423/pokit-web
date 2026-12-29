@@ -69,6 +69,15 @@ function withRequestHints(request: NextRequest, pathname: string) {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/storybook" || pathname.startsWith("/storybook/")) {
+    if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_LOCAL_STORYBOOK === "1") {
+      return NextResponse.next();
+    }
+    return new NextResponse(null, {
+      status: 410,
+      headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+    });
+  }
   if (/^\/(ko|en|ja|zh-TW)\/app\/library\/notes$/.test(pathname)) {
     return NextResponse.redirect(new URL("/app/village", request.url));
   }
@@ -193,6 +202,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/storybook/:path*",
     "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)",
     "/_next/static/media/stationery-highlighter-yellow.0rj4p6.ohm_.8.png",
     "/_next/static/media/stationery-highlighter-yellow.0rj4p6.ohm_.8.png-3",

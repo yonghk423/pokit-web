@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   archiveReviewSchema,
   archiveReviewTargets,
@@ -18,6 +19,7 @@ export default async function ReviewPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (process.env.NEXT_PUBLIC_LOCAL_STORYBOOK !== "1") notFound();
   const { scenario, width, token, hex } = await searchParams;
   const proposal = proposalFor(token, hex);
   const input = archiveReviewSchema.safeParse({

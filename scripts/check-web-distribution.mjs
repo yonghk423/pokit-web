@@ -158,7 +158,6 @@ try {
   await page.unroute(origin + "/api/ai", feedbackRoute);
 
   const install = "/ko/ai-infra/marketplace";
-  const storybook = "/storybook";
   await navigate(install);
   await page.getByText("ZIP 파일로 설치하기", { exact: true }).click();
   await page
@@ -222,17 +221,10 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "화면 잠그기" }).click();
   await page.getByLabel("관리자 키").waitFor();
-  await navigate(storybook);
-  const frame = page.frameLocator("#storybook-preview-iframe");
-  await frame
-    .locator("#storybook-docs h1, #storybook-root > *")
-    .first()
-    .waitFor();
-  console.log("Storybook manager", page.url());
-  await navigate(
-    "/storybook/index.html?path=/story/pokit-components--pill-button",
-  );
-  await frame.getByText("기획서 생성", { exact: true }).first().waitFor();
+  for (const route of ["/storybook", "/storybook/index.html", "/storybook/index.json", "/storybook/iframe.html"]) {
+    const response = await context.request.get(route, { maxRedirects: 0 });
+    assert.equal(response.status(), 410, route);
+  }
   assert.deepEqual(errors, []);
   console.log("Distribution checks passed.");
 } finally {

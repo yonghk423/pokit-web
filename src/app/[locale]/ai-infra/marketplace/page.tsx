@@ -32,14 +32,6 @@ export default function Marketplace() {
       <header className="space-y-4 pb-8">
         <nav aria-label="기획 도구" className="flex flex-wrap gap-3">
           <PillLink href="/ko/ai-infra">AI Infra</PillLink>
-          <PillLink
-            href="/storybook"
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Storybook 열기
-          </PillLink>
         </nav>
         <p className="pt-4 text-sm font-semibold text-green">
           POKIT 웹 마켓플레이스 · Codex 플러그인

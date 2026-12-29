@@ -94,11 +94,15 @@ export function openArchiveReview(input: ArchiveReview) {
     language: "ko",
     componentId: "ArticlesArchiveSearch",
     startingState: targets.startingState,
-    comparisonUrl: site.siteUrl + targets.comparisonPath,
     liveReviewUrl: site.siteUrl + targets.live.feedback,
-    storybookReviewUrl: site.siteUrl + targets.storybook.feedback,
+    ...(process.env.NEXT_PUBLIC_LOCAL_STORYBOOK === "1"
+      ? {
+          comparisonUrl: site.siteUrl + targets.comparisonPath,
+          storybookReviewUrl: site.siteUrl + targets.storybook.feedback,
+        }
+      : {}),
     checks: scenarios[input.scenario].checks,
     reviewNote:
-      "Open the comparison to measure both search forms in the browser. The live archive uses published content and Storybook uses sample articles. Counts may differ. The two pinned links open the original state for optional feedback.",
+      "Open the pinned live review in a browser to check the search form. No automated checks have run.",
   };
 }

@@ -28,7 +28,7 @@ for (const candidate of plan.candidates) {
     .filter((c) => c.name === candidate.name)
     .slice(0, 3)
     .map((c) => c.file + ":" + c.line);
-  candidate.story = "https://www.pokitstory.com" + candidate.story;
+  candidate.story = "http://127.0.0.1:6006" + candidate.story;
 }
 const words = query
   .toLowerCase()

@@ -550,7 +550,6 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
                       {[
                         ["Codex 스킬 설치", "/ko/ai-infra/marketplace"],
                         ["디자인 시스템", "/ko/ai-infra/design-system"],
-                        ["Storybook", "/storybook"],
                       ].map(([label, href]) => (
                         <a
                           key={href}
@@ -680,7 +679,7 @@ export function Workspace({ live, store }: { live: boolean; store: Store }) {
               <>
                 <h3>건의 대상 선택</h3>
                 <p>
-                  Storybook에서 화면 요소를 선택하세요. 목록에 없는 내용은
+                  목록에서 화면 요소를 선택하세요. 목록에 없는 내용은
                   ‘기타·새 기능’을 선택하세요.
                 </p>
                 <h3>건의 작성</h3>
