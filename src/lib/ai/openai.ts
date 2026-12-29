@@ -23,7 +23,7 @@ const output = z.object({
   ),
 });
 
-async function generate(
+export async function generate(
   request: string,
   key: string,
   instructions: string,

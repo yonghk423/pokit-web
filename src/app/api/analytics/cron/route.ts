@@ -1,0 +1,20 @@
+import { authorized, Busy, dashboard, reply } from "@/lib/analytics/service";
+
+export const maxDuration = 90;
+export async function GET(req: Request) {
+  if (!authorized(req, process.env.CRON_SECRET))
+    return reply({ ok: false }, 401);
+  if (!process.env.ANALYTICS_GOOGLE_JSON)
+    return reply({ ok: false, skipped: true });
+  try {
+    const result = await dashboard("run");
+    const ok = Object.values(result.snapshots).some(
+      (s) => s.success && !s.error,
+    );
+    return reply({ ok }, ok ? 200 : 503);
+  } catch (error) {
+    return error instanceof Busy
+      ? reply({ ok: true, skipped: true })
+      : reply({ ok: false }, 503);
+  }
+}

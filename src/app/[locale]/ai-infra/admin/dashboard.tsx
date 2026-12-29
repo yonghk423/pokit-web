@@ -6,7 +6,7 @@ import { statuses, reviewName } from "@/lib/ai/reviews";
 import { modes, roles } from "@/lib/ai/brief";
 import manifest from "../../../../../plugins/web-brief/.codex-plugin/plugin.json";
 import { DesignApproval } from "./design-approval";
-import { PillButton } from "@/components/pill-button";
+import { PillButton, PillLink } from "@/components/pill-button";
 
 const { version } = manifest;
 
@@ -96,6 +96,9 @@ export function Dashboard() {
   const ai = generated.filter((e) => e.mode === "ai");
   return (
     <>
+      <PillLink className="mb-6" href="/ko/ai-infra/admin/analytics" prefetch={false}>
+        POKIT 통합 대시보드
+      </PillLink>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {Object.entries({
           "AI 작성": ai.length,

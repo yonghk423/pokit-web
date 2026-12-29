@@ -1,0 +1,253 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  defaults,
+  evidence,
+  shift,
+  delta,
+  total,
+} from "../src/lib/analytics/model.ts";
+import { collect } from "../src/lib/analytics/google.ts";
+import { brief } from "../src/lib/analytics/briefing.ts";
+import { settingsSchema } from "../src/lib/analytics/service.ts";
+import { imported } from "../src/lib/analytics/import.ts";
+import { POST } from "../src/app/api/analytics/route.ts";
+import { GET } from "../src/app/api/analytics/cron/route.ts";
+
+const end = "2026-12-27";
+const now = new Date("2026-12-29T01:00:00Z");
+const token = Promise.resolve("test");
+const values = (past, recent) => ({
+  points: Array.from({ length: 56 }, (_, i) => ({
+    date: shift(end, i - 55),
+    value: i < 49 ? past : recent,
+  })),
+});
+function data() {
+  const settings = defaults();
+  const search = {
+    source: "search",
+    property: "https://www.pokitstory.com/",
+    zone: "America/Los_Angeles",
+    success: now.toISOString(),
+    checked: now.toISOString(),
+    end,
+    ranks: [],
+    data: {
+      clicks: values(40, 30),
+      impressions: values(1000, 1000),
+      ctr: values(4, 3),
+    },
+  };
+  return {
+    settings,
+    snapshots: { search },
+    reports: [],
+    google: false,
+    ai: false,
+    scheduled: false,
+  };
+}
+test("GA4 uses distinct period totals and never adds DAUs", () => {
+  const app = { end, data: { appActive: values(22, 24) } };
+  assert.equal(evidence(app, "appActive", 7).value, null);
+  app.data.appActive.totals = { 7: [80, 70] };
+  assert.equal(evidence(app, "appActive", 7).value, 80);
+  assert.equal(evidence(app, "appActive", 1).value, 24);
+});
+test("percentage points, weighted impressions and missing values", () => {
+  const { search } = data().snapshots;
+  assert.equal(delta(evidence(search, "ctr", 7)), "-1%p");
+  const points = search.data.ctr.points.slice(-2);
+  points[0].value = 10;
+  search.data.impressions.points.at(-2).value = 9000;
+  assert.equal(total("ctr", points, search.data), 9.3);
+  points[1].value = null;
+  assert.equal(evidence(search, "ctr", 7).value, null);
+  search.data.clicks = values(0, 1);
+  assert.equal(evidence(search, "clicks", 7).change, null);
+});
+test("hidden metrics still support independent analysis and alerts", async () => {
+  const board = data(),
+    widget = board.settings.widgets.find((w) => w.id === "clicks");
+  widget.visible = false;
+  const first = await brief(board, undefined, now);
+  assert.equal(first.notes[0].fact.value, 210);
+  assert.equal(first.alerts.length, 1);
+  widget.ai = false;
+  const second = await brief(board, undefined, now);
+  assert.equal(second.notes.length, 0);
+  assert.equal(second.alerts.length, 1);
+  widget.alert = false;
+  assert.equal((await brief(board, undefined, now)).alerts.length, 0);
+  assert.ok(settingsSchema.safeParse(board.settings).success);
+  board.settings.widgets[0] = widget;
+  assert.ok(!settingsSchema.safeParse(board.settings).success);
+});
+test("keep last success on failure and suppress alerts for stale and partial data", async () => {
+  const board = data();
+  const old = board.snapshots.search;
+  assert.equal(
+    (await brief(board, undefined, new Date("2027-01-10"))).alerts.length,
+    0,
+  );
+  board.snapshots.search = await collect(
+    "search",
+    "",
+    Promise.reject(new Error("private detail")),
+    old,
+  );
+  assert.equal(board.snapshots.search.end, end);
+  assert.ok(!board.snapshots.search.error.includes("private detail"));
+  assert.equal((await brief(board, undefined, now)).alerts.length, 0);
+  old.data.clicks.points.at(-2).value = null;
+  assert.equal(
+    (await brief({ ...board, snapshots: { search: old } }, undefined, now))
+      .alerts.length,
+    0,
+  );
+});
+test("structured AI sees only aggregate facts, restricts followups and falls back on failure", async (t) => {
+  const board = data();
+  board.snapshots.search.ranks = [
+    {
+      title: "keywords",
+      unit: "clicks",
+      rows: [{ label: "private@example.com", value: 4 }],
+    },
+  ];
+  const previous = process.env.WORKSPACE_OPENAI_KEY;
+  process.env.WORKSPACE_OPENAI_KEY = "test";
+  t.after(() => {
+    if (previous) process.env.WORKSPACE_OPENAI_KEY = previous;
+    else delete process.env.WORKSPACE_OPENAI_KEY;
+  });
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const body = JSON.parse(options.body);
+    seen.push(body);
+    if (url.endsWith("/responses")) {
+      const notes = [
+        {
+          id: "clicks",
+          hypothesis: "제목 변경 영향일 수 있어요.",
+          action: "검색어를 확인해 보세요.",
+          dimension: "query",
+        },
+        {
+          id: "appNew",
+          hypothesis: "unsupported",
+          action: "check",
+          dimension: "country",
+        },
+      ];
+      return Response.json({
+        status: "completed",
+        output: [
+          {
+            type: "message",
+            content: [{ type: "output_text", text: JSON.stringify({ notes }) }],
+          },
+        ],
+      });
+    }
+    return Response.json({ rows: [{ keys: ["term"], clicks: 3 }] });
+  });
+  const report = await brief(board, token, now);
+  assert.ok(report.ai);
+  assert.equal(report.notes.length, 1);
+  assert.equal(report.notes[0].detail.rows[0].value, 3);
+  assert.ok(!seen[0].input.includes("private"));
+  assert.equal(seen[0].store, false);
+  assert.deepEqual(seen[1].dimensions, ["query"]);
+  globalThis.fetch.mock.mockImplementation(async () => {
+    throw new Error("timeout");
+  });
+  const fallback = await brief(board, token, now);
+  assert.ok(!fallback.ai);
+  assert.equal(fallback.notes[0].fact.value, 210);
+});
+test("GA read uses specific platform and labeled distinct ranges", async (t) => {
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.dimensionFilter.filter.stringFilter.value, "iOS");
+    if (body.dateRanges.length === 4)
+      return Response.json({
+        rows: [0, 1, 2, 3].map((i) => ({
+          dimensionValues: [{ value: "date_range_" + i }],
+          metricValues: [{ value: String(100 + i) }],
+        })),
+      });
+    if (body.dimensions[0].name !== "date") return Response.json({});
+    return Response.json({
+      metadata: { timeZone: "Asia/Seoul" },
+      rows: [
+        {
+          dimensionValues: [{ value: "20261227" }],
+          metricValues: [
+            { value: "2" },
+            { value: "1" },
+            { value: "8" },
+            { value: "3" },
+          ],
+        },
+      ],
+    });
+  });
+  const snapshot = await collect("app", "123456", token);
+  assert.equal(snapshot.end, end);
+  assert.deepEqual(snapshot.data.appActive.totals[28], [102, 103]);
+  assert.equal(snapshot.data.appNew.points.at(-1).value, 1);
+});
+test("import allows only matching bounded metrics and no credentials", () => {
+  const rows = [
+    data().snapshots.search,
+    ...["web", "app"].map((source) => ({
+      source,
+      property: "123456",
+      checked: now.toISOString(),
+      error: "No data",
+      ranks: [],
+      data: {},
+    })),
+  ];
+  assert.ok(imported.safeParse(rows).success);
+  rows[0].data.webNew = values(1, 2);
+  assert.ok(!imported.safeParse(rows).success);
+  delete rows[0].data.webNew;
+  rows[0].private_key = "bad";
+  assert.ok(!imported.safeParse(rows).success);
+});
+test("admin and cron secrets are not interchangeable and cross-site is blocked", async (t) => {
+  const old = { ...process.env };
+  t.after(() => {
+    process.env = old;
+  });
+  const admin = "a".repeat(32),
+    cron = "b".repeat(32);
+  process.env.WORKSPACE_ADMIN_TOKEN = admin;
+  process.env.CRON_SECRET = cron;
+  const request = (value, extra = {}) =>
+    new Request("https://example.com", {
+      headers: { Authorization: "Bearer " + value, ...extra },
+    });
+  for (const response of [
+    await POST(request(cron)),
+    await GET(request(admin)),
+    await POST(request("")),
+  ]) {
+    assert.equal(response.status, 401);
+    assert.match(response.headers.get("Cache-Control"), /no-store/);
+    assert.ok(!("snapshots" in (await response.json())));
+  }
+  assert.equal(
+    (
+      await POST(
+        request(admin, { origin: "https://evil.example", host: "example.com" }),
+      )
+    ).status,
+    403,
+  );
+  delete process.env.CRON_SECRET;
+  assert.equal((await GET(request("undefined"))).status, 401);
+});
