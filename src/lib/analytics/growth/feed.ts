@@ -2,21 +2,40 @@ import { unstable_cache } from "next/cache";
 import { accessToken, searchHistory } from "../google";
 import { dateIn } from "../model";
 import { published, mergeReports } from "./reports";
-import archive from "./archive.json";
-import type { Growth, History, Work } from "./model";
+import { records, documentFor, mutate } from "../sanity";
+import { combine } from "./morning";
+import type { Growth, History, Work, Reading } from "./model";
 
-export async function loadGrowth(): Promise<Growth> {
+export async function loadGrowth(save = false): Promise<Growth> {
   const search = unstable_cache(
     async () => searchHistory(await accessToken()),
-    ["growth-search-v1", dateIn("Asia/Seoul")],
+    ["growth-search-v2", dateIn("Asia/Seoul")],
     { revalidate: 3600 },
   );
-  const [blog, gsc] = await Promise.allSettled([published(), search()]);
-  const base = archive.work as Work[];
+  const [rows, [blog, gsc]] = await Promise.all([
+    records(
+      'slot=="archive" || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-")',
+    ),
+    Promise.allSettled([published(), search()]),
+  ]);
+  const history = rows.find((r) => r.id === "archive")?.payload as History;
+  if (!history) throw Error("Search archive unavailable");
+  const base = rows
+    .filter((r) => r.id.startsWith("geo:"))
+    .map((r) => r.payload as Work);
+  const seo = rows
+    .filter((r) => r.id.startsWith("seo:"))
+    .map((r) => r.payload as Reading)
+    .reverse();
   const live = gsc.status === "fulfilled" ? gsc.value : undefined;
-  const guides: History["guides"] = { ...archive.guides };
+  const guides: History["guides"] = { ...history.guides };
   for (const [slug, days] of Object.entries(live?.guides ?? {}))
     guides[slug] = { ...guides[slug], ...days };
+  const merged = {
+    site: { ...history.site, ...live?.site },
+    app: { ...history.app, ...live?.app },
+    guides,
+  };
   const work =
     blog.status === "fulfilled"
       ? mergeReports(
@@ -24,12 +43,17 @@ export async function loadGrowth(): Promise<Growth> {
           blog.value,
         )
       : base;
+  if (save && live)
+    await mutate([
+      { createOrReplace: documentFor({ id: "archive", payload: merged }) },
+    ]);
+  const logs = rows.filter(
+    (r) => r.id.startsWith("extra:") || r.id.startsWith("status-"),
+  );
   return {
-    work,
-    seo: archive.seo,
-    site: { ...archive.site, ...live?.site },
-    app: { ...archive.app, ...live?.app },
-    guides,
+    ...merged,
+    work: combine(work, seo, logs),
+    seo,
     blogLive: blog.status === "fulfilled",
     searchLive: !!live,
   };

@@ -52,18 +52,10 @@ export async function database(
   method = data ? "POST" : "GET",
   conflict: "ignore" | "merge" = "ignore",
 ) {
-  const analytics =
-    resource.startsWith("pokit_analytics?") ||
-    resource === "rpc/pokit_analytics_claim";
   if (!url || !key) throw new Error("Storage not configured");
-  const metricsOrigin = process.env.ANALYTICS_SUPABASE_URL?.trim();
-  const base = analytics && metricsOrigin
-    ? new URL("/functions/v1/pokit-metrics", metricsOrigin).href
-    : url;
-  if (analytics && new URL(base).origin !== new URL(url).origin)
-    throw new Error("Workspace and analytics origins differ");
+
   const response = await fetch(
-    base.trim().replace(/\/$/, "") + "/rest/v1/" + resource,
+    url.trim().replace(/\/$/, "") + "/rest/v1/" + resource,
     {
       method,
       headers: {
@@ -86,8 +78,6 @@ export async function database(
     },
   );
   if (!response.ok) {
-    if (analytics)
-      console.warn("[analytics] storage", method, response.status);
     throw new Error("Storage unavailable");
   }
   return response;

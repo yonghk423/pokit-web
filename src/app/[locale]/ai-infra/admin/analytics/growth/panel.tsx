@@ -224,6 +224,7 @@ function Panel({ data }: { data: Growth }) {
       <div className={s.detail}>
         <div>
           <small>AI 작업 기록 · {date} 한국 시간</small>
+          {w.runs?.length ? <p>{w.runs.join(" · ")}</p> : null}
           <h3>{w.title}</h3>
           <p>{w.summary}</p>
           <div className={s.links}>
@@ -367,7 +368,7 @@ function Panel({ data }: { data: Growth }) {
         </details>
       )}
       <p>
-        출처 · 공개 블로그, Google Search Console, 보관된 아침 SEO 기록{" "}
+        출처 · 공개 블로그, Google Search Console, Sanity 아침 SEO 기록{" "}
         {data.seo.length}일분. 발행된 일일 리포트와 검색 지표는 자동 갱신돼요.
       </p>
     </section>

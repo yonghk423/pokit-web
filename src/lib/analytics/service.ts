@@ -1,6 +1,7 @@
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { database } from "@/lib/ai/store";
+import { acquire, records } from "./sanity";
+export { Busy } from "./sanity";
 import { brief } from "./briefing";
 import { accessToken, collect } from "./google";
 import {
@@ -49,16 +50,9 @@ export function reply(data: unknown, status = 200) {
     },
   });
 }
-const table = "pokit_analytics";
 async function load(): Promise<Board> {
-  const [config, history] = await Promise.all([
-    database(table + "?select=id,payload&id=in.(settings,latest)").then(
-      (r) => r.json() as Promise<{ id: string; payload: unknown }[]>,
-    ),
-    database(
-      table + "?select=payload&id=like.report*&order=id.desc&limit=30",
-    ).then((r) => r.json() as Promise<{ payload: Report }[]>),
-  ]);
+  const config = await records('slot in ["settings","latest"]');
+  const history = await records('string::startsWith(slot,"report:")');
   const settings =
     (config.find((row) => row.id === "settings")?.payload as
       | Settings
@@ -72,37 +66,28 @@ async function load(): Promise<Board> {
   return {
     settings,
     snapshots,
-    reports: history.map((r) => r.payload),
+    reports: history.slice(0, 30).map((r) => r.payload as Report),
     google: !!process.env.ANALYTICS_GOOGLE_JSON,
     ai: !!process.env.WORKSPACE_OPENAI_KEY,
     scheduled: !!process.env.CRON_SECRET,
   };
 }
-export class Busy extends Error {}
+
 export async function dashboard(
   action: "view" | "run" | "save" | "sync",
   settings?: Settings,
   imported?: Snapshot[],
 ) {
   if (action === "view") return load();
-  const owner = randomUUID();
-  const lease = await database("rpc/pokit_analytics_claim", {
-    owner_id: owner,
-  });
-  if ((await lease.json()) !== true) throw new Busy();
+  const finish = await acquire();
+  let committed = false;
   try {
     const updated_at = new Date().toISOString();
     if (action === "save") {
-      await database(
-        table + "?on_conflict=id",
-        {
-          id: "settings",
-          payload: settingsSchema.parse(settings),
-          updated_at,
-        },
-        "POST",
-        "merge",
-      );
+      await finish([
+        { id: "settings", payload: settingsSchema.parse(settings), updated_at },
+      ]);
+      committed = true;
       return await load();
     }
     const board = await load();
@@ -145,18 +130,10 @@ export async function dashboard(
         ...board.reports.filter((r) => r.day !== report.day),
       ].slice(0, 30);
     }
-    await database(table + "?on_conflict=id", rows, "POST", "merge");
+    await finish(rows);
+    committed = true;
     return board;
   } finally {
-    // Release only this invocation's lease, including on validation and network errors.
-    await database(
-      table +
-        "?id=eq.lease&payload=eq." +
-        encodeURIComponent(JSON.stringify(owner)),
-      { updated_at: "1970-01-01T00:00:00Z" },
-      "PATCH",
-    ).catch(() => {
-      /* The lease also expires server-side. */
-    });
+    if (!committed) await finish().catch(() => {}); // Expires even on transport failure.
   }
 }

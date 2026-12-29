@@ -479,3 +479,29 @@ test("Search windows skip edit day, weight position and require coverage", () =>
   delete daily["2026-12-05"];
   assert.equal(compare(daily, "2026-12-03", 2).complete, false);
 });
+
+import { documentFor } from "../src/lib/analytics/sanity.ts";
+import { combine, pending } from "../src/lib/analytics/growth/morning.ts";
+test("Sanity analytics storage is namespaced and rejects arbitrary keys", () => {
+  const row = documentFor({ id: "report:2026-12-29", payload: { value: 10 } });
+  assert.equal(row._id, "infra.v1.report.2026-12-29");
+  assert.throws(() => documentFor({ id: "drafts.home", payload: {} }));
+});
+test("morning records can arrive before publishing and never double-count a date", () => {
+  const date = "2026-12-29",
+    seo = [{ date }],
+    logs = [
+      { id: "status-geo:" + date, payload: "failed" },
+      {
+        id: "extra:" + date,
+        payload: [{ question: "q", chat: false, google: null }],
+      },
+    ];
+  const [early] = combine([], seo, logs);
+  assert.equal(early.published, false);
+  assert.deepEqual(early.runs, ["GEO 실패"]);
+  const rows = combine([{ ...pending(date), published: true }], seo, logs);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].published, true);
+  assert.equal(rows[0].extra[0].chat, false);
+});

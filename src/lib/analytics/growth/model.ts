@@ -2,6 +2,7 @@ import { shift } from "../model";
 export type Answer = boolean | null;
 export type Probe = { question: string; google: Answer; chat: Answer };
 export type Work = {
+  runs?: string[];
   date: string;
   published: boolean;
   title: string;

@@ -8,13 +8,16 @@ export async function GET(req: Request) {
   if (!process.env.ANALYTICS_GOOGLE_JSON)
     return reply({ ok: false, skipped: true });
   try {
-    const [result] = await Promise.all([
+    const [board, growth] = await Promise.allSettled([
       dashboard("run"),
-      loadGrowth().catch(() => null),
+      loadGrowth(true),
     ]);
-    const ok = Object.values(result.snapshots).some(
-      (s) => s.success && !s.error,
-    );
+    if (board.status === "rejected") throw board.reason;
+    const result = board.value;
+    const ok =
+      growth.status === "fulfilled" &&
+      growth.value.searchLive &&
+      Object.values(result.snapshots).some((s) => s.success && !s.error);
     return reply({ ok }, ok ? 200 : 503);
   } catch (error) {
     return error instanceof Busy
