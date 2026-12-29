@@ -46,7 +46,7 @@
 }
 .metrics > div,
 .detail > div {
-  background: var(--color-library-cream);
+  background: color-mix(in srgb, var(--color-indigo) 8%, var(--color-white));
   border-radius: 14px;
   padding: 14px;
   min-width: 0;
