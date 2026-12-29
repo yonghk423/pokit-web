@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
@@ -24,6 +25,7 @@ import { Plot, Detail, Ranking } from "./chart";
 import { SettingsDialog } from "./settings";
 import styles from "./analytics.module.css";
 
+const Explorer = dynamic(() => import("./explore/explorer"));
 const tabs = ["전체", "POKIT", "POKIT Story"] as const;
 function stamp(date?: string) {
   return date
@@ -464,6 +466,13 @@ function Overview({ board }: { board: Board }) {
           )}
         </section>
       </div>
+      <Explorer
+        key={tab + sourceIds.map((id) => board.snapshots[id]?.checked).join()}
+        board={board}
+        initial={
+          tab === "POKIT" ? "app" : tab === "POKIT Story" ? "web" : "search"
+        }
+      />
       <div className={styles.heading}>
         <h2>출처별 상세</h2>
         <small>각 출처의 마지막 집계일부터 7일간 상위 10개</small>

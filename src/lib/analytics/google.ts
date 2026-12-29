@@ -1,3 +1,4 @@
+import type { Exploration, Pair, Plan } from "./explore";
 import { SignJWT, importPKCS8 } from "jose";
 import {
   dateIn,
@@ -411,4 +412,125 @@ export async function drilldown(
     metric === "activeUsers" || metric === "newUsers" ? "명" : "회",
     result.rows,
   );
+}
+
+export async function exploreGoogle(
+  plan: Plan,
+  snapshot: Snapshot,
+  until?: string,
+): Promise<Exploration> {
+  const { source, days } = plan;
+  if (!snapshot.end || !snapshot.zone || snapshot.source !== source)
+    throw new Error("No snapshot");
+  const end = until || snapshot.end;
+  if (end > snapshot.end || end < shift(snapshot.end, -89))
+    throw new Error("Date out of range");
+  const start = shift(end, 1 - days);
+  const query = google(await accessToken(), source, snapshot.property);
+  const search = source === "search",
+    app = source === "app";
+  const page = app ? "unifiedScreenClass" : "pagePath";
+  let warning = false;
+  async function read(
+    dims: string[],
+    metric: string,
+    limit: number,
+    since = start,
+  ) {
+    const result = await query(
+      search
+        ? {
+            ...gscBody(end, dims[0]),
+            dimensions: dims,
+            startDate: since,
+            rowLimit: limit,
+          }
+        : {
+            ...gaBody(app, dims[0], [metric], since, end),
+            dimensions: dims.map((name) => ({ name })),
+            limit: String(limit),
+          },
+    );
+    if (
+      result.metadata?.subjectToThresholding ||
+      result.metadata?.dataLossFromOtherRow
+    )
+      warning = true;
+    return result.rows || [];
+  }
+  async function pairs(
+    dims: string[],
+    metric: string,
+    limit = 15,
+  ): Promise<Pair[]> {
+    try {
+      const rows = await read(dims, metric, limit);
+      return rows.flatMap((r) => {
+        const labels = (
+          r.keys ??
+          r.dimensionValues?.map((d) => d.value) ??
+          []
+        ).map(safeLabel);
+        const value = checked(
+          search
+            ? metric === "impressions"
+              ? r.impressions
+              : r.clicks
+            : r.metricValues?.[0]?.value,
+        );
+        if (
+          !value ||
+          !labels[0] ||
+          labels.length !== dims.length ||
+          labels.includes("(비공개)")
+        )
+          return [];
+        return [{ from: labels[0], to: labels[1] || "", value }];
+      });
+    } catch {
+      warning = true;
+      return [];
+    }
+  }
+  const [series, pages, flows, countries, terms] = await Promise.all([
+    read(["date"], "activeUsers", 180, shift(start, -days)),
+    pairs([search ? "page" : page], "screenPageViews"),
+    search
+      ? pairs(["query", "page"], "clicks", 20)
+      : pairs(
+          [
+            "sessionDefaultChannelGroup",
+            app ? "unifiedScreenClass" : "landingPage",
+          ],
+          app ? "screenPageViews" : "sessions",
+          20,
+        ),
+    pairs([search ? "country" : "countryId"], "activeUsers", 200),
+    search ? pairs(["query", "page"], "impressions", 60) : [],
+  ]);
+  for (const list of [terms, pages, countries, flows])
+    list.sort((a, b) => b.value - a.value);
+  const map = new Map(
+    series.map((r) => [
+      gaDate(r.keys?.[0] ?? r.dimensionValues?.[0]?.value ?? ""),
+      checked(search ? r.clicks : r.metricValues?.[0]?.value),
+    ]),
+  );
+  const points = Array.from({ length: days * 2 }, (_, i) => {
+    const date = shift(start, i - days);
+    return { date, value: map.get(date) ?? null };
+  });
+  return {
+    ...plan,
+    start,
+    end,
+    zone: snapshot.zone,
+    points,
+    pages,
+    flows,
+    countries,
+    terms,
+    warning,
+    ai: false,
+  };
 }

@@ -94,6 +94,7 @@ export type Evidence = {
   change: number | null;
 };
 export type Note = {
+  highlight?: string;
   fact: Evidence;
   hypothesis?: string;
   action: string;

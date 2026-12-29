@@ -130,12 +130,14 @@ test("structured AI sees only aggregate facts, restricts followups and falls bac
       const notes = [
         {
           id: "clicks",
+          highlight: "invalid",
           hypothesis: "제목 변경 영향일 수 있어요.",
           action: "검색어를 확인해 보세요.",
           dimension: "query",
         },
         {
           id: "appNew",
+          highlight: "",
           hypothesis: "unsupported",
           action: "check",
           dimension: "country",
@@ -156,6 +158,7 @@ test("structured AI sees only aggregate facts, restricts followups and falls bac
   const report = await brief(board, token, now);
   assert.ok(report.ai);
   assert.equal(report.notes.length, 1);
+  assert.equal(report.notes[0].highlight, undefined);
   assert.equal(report.notes[0].detail.rows[0].value, 3);
   assert.ok(!seen[0].input.includes("private"));
   assert.equal(seen[0].store, false);
@@ -379,4 +382,36 @@ test("one-click entry stays under the dashboard API path and can be revoked", as
   assert.equal((await GET(request({ authorization }))).status, 401);
   process.env.ANALYTICS_LINK_HASH = "a".repeat(64);
   assert.equal(await linkAccess(request({ cookie })), undefined);
+});
+
+test("Explorer selects search content, keeps missing dates and rejects anonymous access", async () => {
+  const { interpret, spikes } = await import("../src/lib/analytics/explore.ts");
+  const { POST: explore } =
+    await import("../src/app/api/analytics/explore/route.ts");
+  const { NextRequest } = await import("next/server.js");
+  const base = { source: "app", days: 7, view: "trend" };
+  assert.deepEqual(
+    interpret("최근 3개월 POKIT Story 검색 유입을 콘텐츠별로 비교해 줘", base),
+    { days: 90, source: "search", view: "tree" },
+  );
+  assert.equal(interpret("최근 200일간 국가별 방문", base).days, 90);
+  const points = [2, 2, 2, null, 2, 20, null].map((value, i) => ({
+    date: shift(end, i),
+    value,
+  }));
+  assert.deepEqual(spikes(points), [
+    { date: points[5].date, value: 20, avg: 2 },
+  ]);
+  assert.deepEqual(spikes(points.slice(2)), []);
+  assert.equal(
+    (
+      await explore(
+        new NextRequest("https://www.pokitstory.com/api/analytics/explore", {
+          method: "POST",
+          body: JSON.stringify(base),
+        }),
+      )
+    ).status,
+    401,
+  );
 });
