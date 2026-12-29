@@ -168,9 +168,11 @@ export const Chat = memo(function Chat({
       {error && <p role="alert">{t(error)}</p>}
       {!ready ? (
         <>
-          <p className="bc-note">
-            {t("private")} {t("history")}
-          </p>
+          <p className="bc-note">{t("dailyLimit")}</p>
+          <details className="bc-note">
+            <summary>{t("privacy")}</summary>
+            {t("private")}
+          </details>
           <PillButton
             className="bc-action"
             disabled={busy}
@@ -259,7 +261,7 @@ export const Chat = memo(function Chat({
               )}
             </form>
           </details>
-          <small className="bc-note">{t("history")}</small>
+          <small className="bc-note">{t("dailyLimit")}</small>
         </>
       )}
     </section>

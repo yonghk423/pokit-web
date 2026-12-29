@@ -7,12 +7,12 @@ import { BookButton, type BookDetails, type LibraryAction } from "./book-preview
 function timeLabel(iso: string, locale: Locale, now: number) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
   if (!Number.isFinite(minutes)) return "";
-  if (minutes >= 10080) return new Date(iso).toLocaleDateString(locale);
+  const created = new Date(iso);
+  if (created.toDateString() !== new Date(now).toDateString()) return created.toLocaleDateString(locale);
   const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   if (minutes < 1) return format.format(0, "second");
   if (minutes < 60) return format.format(-minutes, "minute");
-  if (minutes < 1440) return format.format(-Math.floor(minutes / 60), "hour");
-  return format.format(-Math.floor(minutes / 1440), "day");
+  return format.format(-Math.floor(minutes / 60), "hour");
 }
 
 function HeartIcon() {
@@ -25,6 +25,7 @@ function HeartIcon() {
 
 export function FeedCard({
   note,
+  now,
   details,
   locale,
   busy,
@@ -40,6 +41,7 @@ export function FeedCard({
   children,
 }: {
   note: Note;
+  now: number;
   details: BookDetails;
   locale: Locale;
   busy: boolean;
@@ -56,14 +58,14 @@ export function FeedCard({
 }) {
   const t = translate(locale);
   const nickname = note.nickname || t("anonymous");
-  const [now] = useState(Date.now);
+  const [mountedAt] = useState(Date.now);
   const count = note.likes.toLocaleString(locale);
   const likes = t("like") + " " + count;
   return (
     <article className="village-post">
       <div className="village-byline">
         <bdi>{nickname}</bdi>
-        <time dateTime={note.createdAt}>{timeLabel(note.createdAt, locale, now)}</time>
+        <time dateTime={note.createdAt}>{timeLabel(note.createdAt, locale, Math.max(now, mountedAt))}</time>
       </div>
       <PostText note={note} locale={locale} hidden={hidden} />
       <div className="village-edition">

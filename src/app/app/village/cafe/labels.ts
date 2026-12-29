@@ -196,12 +196,13 @@ const words = {
     "例：短い旅のエッセイ",
     "例如：短篇旅行隨筆",
   ],
-  history: [
-    "하루에 메시지를 20개까지 보낼 수 있어요. 최근에 보낸 메시지 10개와 그에 대한 나나의 답변만 최대 30일간 보관해요.",
-    "You can send 20 messages a day. We keep your last 10 messages and Nana’s replies for up to 30 days.",
-    "1日に20件まで送れます。直近10件のメッセージとナナの返信を最長30日間保存します。",
-    "每天最多可傳送 20 則訊息。只保留最近 10 則訊息和娜娜的回覆，最長 30 天。",
+  dailyLimit: [
+    "하루에 20번까지 대화할 수 있어요.",
+    "You can send up to 20 messages a day.",
+    "1日20回までお話しできます。",
+    "每天最多可以聊 20 次。",
   ],
+  privacy: ["개인정보 안내", "Privacy", "プライバシー", "隱私說明"],
   limit: [
     "대화 한도를 다 썼어요. 북카페는 계속 이용할 수 있어요.",
     "Chat limit reached. The café is still open.",

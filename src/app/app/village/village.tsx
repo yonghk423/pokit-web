@@ -656,6 +656,24 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   const community = rooms.room === "cafe";
   const tab = section === "ai" && !app ? "reviews" : section;
   const showPosts = community && tab === "reviews";
+  const [feedNow, setFeedNow] = useState(Date.now);
+  useEffect(() => {
+    if (!showPosts) return;
+    let timer: number;
+    function syncDay() {
+      window.clearTimeout(timer);
+      const now = Date.now();
+      setFeedNow(now);
+      const midnight = new Date(now).setHours(24, 0, 0, 0);
+      timer = window.setTimeout(syncDay, midnight - now);
+    }
+    syncDay();
+    document.addEventListener("visibilitychange", syncDay);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", syncDay);
+    };
+  }, [showPosts]);
   useEffect(() => {
     if (status === "ready" && !editor && !shop) rememberTab(community && tab === "cafe");
   }, [status, editor, shop, community, tab]);
@@ -1278,6 +1296,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                     )}
                     {displayedPosts.map((note) => (
                       <FeedCard
+                        now={feedNow}
                         member={member}
                         details={details}
                         key={note.id}
