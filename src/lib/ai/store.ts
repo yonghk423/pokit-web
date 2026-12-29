@@ -52,11 +52,16 @@ export async function database(
   method = data ? "POST" : "GET",
   conflict: "ignore" | "merge" = "ignore",
 ) {
-  const analytics = resource.startsWith("pokit_analytics?") ||
+  const analytics =
+    resource.startsWith("pokit_analytics?") ||
     resource === "rpc/pokit_analytics_claim";
-  const base = (analytics && process.env.ANALYTICS_SUPABASE_URL) || url;
-  const apiKey = (analytics && process.env.ANALYTICS_SUPABASE_SERVICE_KEY) || key;
-  if (!base || !apiKey) throw new Error("Storage not configured");
+  if (!url || !key) throw new Error("Storage not configured");
+  const metricsOrigin = process.env.ANALYTICS_SUPABASE_URL?.trim();
+  const base = analytics && metricsOrigin
+    ? new URL("/functions/v1/pokit-metrics", metricsOrigin).href
+    : url;
+  if (analytics && new URL(base).origin !== new URL(url).origin)
+    throw new Error("Workspace and analytics origins differ");
   const response = await fetch(
     base.trim().replace(/\/$/, "") + "/rest/v1/" + resource,
     {
@@ -68,9 +73,9 @@ export async function database(
         ...(method === "POST" && resource.endsWith("?on_conflict=id")
           ? { Prefer: "resolution=" + conflict + "-duplicates" }
           : {}),
-        apikey: apiKey,
-        ...(!apiKey.startsWith("sb_secret_") && {
-          Authorization: "Bearer " + apiKey,
+        apikey: key,
+        ...(!key.startsWith("sb_secret_") && {
+          Authorization: "Bearer " + key,
         }),
         "Content-Type": "application/json",
       },
@@ -81,15 +86,8 @@ export async function database(
     },
   );
   if (!response.ok) {
-    if (analytics) {
-      const result = await response.json().catch(() => null);
-      const code = result?.code;
-      const kind = resource.startsWith("rpc/") ? "lease" : resource.includes("report*") ? "reports" : "data";
-      const reason = typeof code === "string" && /^[A-Z0-9]{5,10}$/.test(code)
-        ? code : result?.message?.includes("API key") ? "auth" : result ? "json" : "text";
-      console.warn("[analytics] storage", method, response.status, kind, reason,
-        response.headers.has("sb-request-id") ? "rest" : "gateway");
-    }
+    if (analytics)
+      console.warn("[analytics] storage", method, response.status);
     throw new Error("Storage unavailable");
   }
   return response;
