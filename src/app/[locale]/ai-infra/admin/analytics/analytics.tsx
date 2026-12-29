@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PillButton, PillLink } from "@/components/pill-button";
+import { PillButton } from "@/components/pill-button";
 import {
   delta,
   evidence,
@@ -222,13 +222,6 @@ export function Analytics() {
     <div className={styles.root}>
       <header className={styles.row}>
         <Logo visitor={board.visitor === true} />
-        {!board.visitor && (
-          <div className={styles.group}>
-            <PillLink href="/ko/ai-infra/admin" prefetch={false}>
-              관리
-            </PillLink>
-          </div>
-        )}
       </header>
       <div className={styles.heading}>
         <div>
