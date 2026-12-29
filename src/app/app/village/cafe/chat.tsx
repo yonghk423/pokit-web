@@ -9,6 +9,15 @@ import type { Turn } from "@/app/api/library-notes/v1/ai/model";
 import { labels, type Label } from "./labels";
 import type { Locale } from "../copy";
 
+function NanaReply({ text }: { text: string }) {
+  return (
+    <div className="bc-reply">
+      <Image src={wave} alt="" width={38} placeholder="blur" />
+      <p className="bc-message">{text}</p>
+    </div>
+  );
+}
+
 export function Chat({
   visit,
   locale,
@@ -137,13 +146,13 @@ export function Chat({
         )}
       </div>
       <div className="bc-messages" ref={log}>
-        {!history.length && <p className="bc-message">{t("intro")}</p>}
+        {!history.length && <NanaReply text={t("intro")} />}
         {history
           .concat(pending ? [pending] : [])
           .map(({ question, answer, entry }, i) => (
             <div key={i}>
               <p className="bc-message bc-mine">{question}</p>
-              <p className="bc-message">{answer || t("typing")}</p>
+              <NanaReply text={answer || t("typing")} />
               {entry && (
                 <PillButton
                   className="bc-book"

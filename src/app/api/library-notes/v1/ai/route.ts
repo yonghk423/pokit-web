@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     const key = process.env.VILLAGE_AI_KEY || process.env.WORKSPACE_OPENAI_KEY;
     if (!key || !text.trim()) return fail(503);
     const recommend = bookRequest(text);
-    const model = recommend ? "gpt-5.4-mini" : "gpt-5.4-nano";
+    const model = "gpt-5.4-mini";
     const state = await store("reserve", { model });
     if (!state) return fail(401);
     if (state.error) return fail(state.error === "limit" ? 429 : 503);

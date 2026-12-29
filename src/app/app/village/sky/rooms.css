@@ -109,7 +109,7 @@ main.library-root[data-room] .reading-desk .room-masthead .room-heading {
   text-align: start;
 }
 main.library-root[data-room="cafe"] .reading-desk .room-masthead .room-heading {
-  font-size: clamp(1.0625rem, 2.8vw, 1.25rem);
+  font-size: clamp(1rem, 2.65vw, 1.1875rem);
   font-weight: 400;
   font-synthesis: none;
 }
@@ -129,7 +129,7 @@ main.library-root[data-room] .reading-desk .room-masthead .room-shop {
   border-radius: 999px;
   background: var(--village-surface);
   color: var(--room-text);
-  font: 500 1rem/1.3 var(--room-font);
+  font: 500 .9375rem/1.3 var(--room-font);
   text-decoration: none;
 }
 main.library-root[data-room] .reading-desk .room-masthead .room-shop:is(:hover, :active) {

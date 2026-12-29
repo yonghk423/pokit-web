@@ -37,7 +37,7 @@ main.library-root[data-room] .reading-desk .bc {
     white-space: normal;
     word-break: keep-all;
     border-radius: 0;
-    font-size: clamp(14px, 4vw, 18px);
+    font-size: clamp(13px, 3.75vw, 17px);
     opacity: 0.78;
     padding-inline: 2px;
   }
@@ -392,6 +392,24 @@ main.library-root[data-room] .reading-desk .bc {
       var(--color-village-apricot) 16%,
       transparent
     );
+  }
+  & .bc-reply {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-block: 12px;
+  }
+  & .bc-reply > img {
+    flex: none;
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 50%;
+    background: var(--color-village-sheet);
+  }
+  & .bc-reply > .bc-message {
+    min-width: 0;
+    margin: 0;
   }
   & .bc-mine {
     margin-left: auto;

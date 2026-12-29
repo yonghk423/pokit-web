@@ -235,7 +235,7 @@ test("authorized chat streams replies after a reservation and stores the complet
     const data = JSON.parse(opts.body);
     if (String(url).includes("api.openai.com")) {
       calls.push("openai");
-      assert.equal(data.model, "gpt-5.4-nano");
+      assert.equal(data.model, "gpt-5.4-mini");
       assert.equal(data.store, false);
       assert.ok(!opts.body.includes(feed.nickname));
       return new Response(
@@ -251,7 +251,7 @@ test("authorized chat streams replies after a reservation and stores the complet
         generation: "g",
       });
     assert.equal(data.data.reservation, "r");
-    assert.equal(data.data.micro, 45);
+    assert.equal(data.data.micro, 165);
     assert.equal(data.data.item.answer, "반가워요.");
     return Response.json({ ok: true });
   });
