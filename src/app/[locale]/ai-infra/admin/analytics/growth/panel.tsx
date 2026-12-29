@@ -104,12 +104,10 @@ function Panel({ data }: { data: Growth }) {
   const [date, pick] = useState(last.date),
     [days, windowSize] = useState(7),
     [scope, change] = useState("site"),
-    [metric, measure] = useState<"clicks" | "impressions">("impressions"),
-    [open, toggle] = useState(false);
+    [metric, measure] = useState<"clicks" | "impressions">("impressions");
   useEffect(() => {
     function follow() {
       if (location.hash === "#growth") {
-        toggle(true);
         document.getElementById("growth")?.scrollIntoView();
       }
     }
@@ -149,19 +147,6 @@ function Panel({ data }: { data: Growth }) {
           <b className={s.green}>POKIT STORY　/　SEO + GEO</b>
           <h2>AI가 한 일과 검색 성과</h2>
         </div>
-        <PillButton
-          aria-expanded={open}
-          onClick={() => {
-            toggle(!open);
-            history.replaceState(
-              null,
-              "",
-              location.pathname + location.search + (open ? "" : "#growth"),
-            );
-          }}
-        >
-          {open ? "접기" : "날짜별 작업과 성과 보기"}
-        </PillButton>
       </div>
       <p>
         {work[0].date} ~ {last.date}　리포트{" "}
@@ -196,201 +181,195 @@ function Panel({ data }: { data: Growth }) {
           {!data.blogLive && "블로그 "}연결 지연으로 보관 기록을 표시해요.
         </p>
       )}
-      {open && (
-        <>
-          <div className={s.row}>
-            <h3>검색 추이와 AI 작업일</h3>
+      <div className={s.row}>
+        <h3>검색 추이와 AI 작업일</h3>
+        <select
+          aria-label="검색 지표"
+          value={metric}
+          onChange={(e) =>
+            measure(e.target.value === "clicks" ? "clicks" : "impressions")
+          }
+        >
+          <option value="impressions">사이트 노출</option>
+          <option value="clicks">사이트 클릭</option>
+        </select>
+      </div>
+      <Timeline data={data} date={date} metric={metric} select={select} />
+      <div className={s.row}>
+        <select
+          aria-label="작업일"
+          value={date}
+          onChange={(e) => select(e.target.value)}
+        >
+          {work
+            .slice()
+            .reverse()
+            .map((v) => (
+              <option key={v.date} value={v.date}>
+                {v.date} ·{" "}
+                {!v.published
+                  ? "미발행"
+                  : v.created
+                    ? "신규 " + v.created
+                    : "보강·점검"}
+              </option>
+            ))}
+        </select>
+        {ready && (
+          <PillButton onClick={() => select(ready.date)}>
+            최근 {days}일 비교 가능일
+          </PillButton>
+        )}
+      </div>
+      <div className={s.detail}>
+        <div>
+          <small>AI 작업 기록 · {date} 한국 시간</small>
+          <h3>{w.title}</h3>
+          <p>{w.summary}</p>
+          <div className={s.links}>
+            {w.published && (
+              <PillLink
+                href={
+                  "https://www.yong-hee.com/studies/pokitstory-geo-daily-report-" +
+                  date
+                }
+                target="_blank"
+                rel="noopener"
+              >
+                블로그 원문 ↗
+              </PillLink>
+            )}
+            {w.guides.map((slug, i) => (
+              <PillLink
+                key={slug}
+                href={"/ko/articles/" + slug}
+                target="_blank"
+                rel="noopener"
+              >
+                가이드 {i + 1} ↗
+              </PillLink>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className={s.links}>
             <select
-              aria-label="검색 지표"
-              value={metric}
-              onChange={(e) =>
-                measure(e.target.value === "clicks" ? "clicks" : "impressions")
-              }
+              aria-label="분석 대상"
+              value={scope}
+              onChange={(e) => change(e.target.value)}
             >
-              <option value="impressions">사이트 노출</option>
-              <option value="clicks">사이트 클릭</option>
+              <option value="site">사이트 전체</option>
+              <option value="app">앱 소개</option>
+              {w.guides.map((slug, i) => (
+                <option value={slug} key={slug}>
+                  가이드 {i + 1} · 4개 언어
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="전후 비교 기간"
+              value={days}
+              onChange={(e) => windowSize(Number(e.target.value))}
+            >
+              {[7, 28].map((n) => (
+                <option key={n} value={n}>
+                  전후 {n}일
+                </option>
+              ))}
             </select>
           </div>
-          <Timeline data={data} date={date} metric={metric} select={select} />
-          <div className={s.row}>
-            <select
-              aria-label="작업일"
-              value={date}
-              onChange={(e) => select(e.target.value)}
-            >
-              {work
-                .slice()
-                .reverse()
-                .map((v) => (
-                  <option key={v.date} value={v.date}>
-                    {v.date} ·{" "}
-                    {!v.published
-                      ? "미발행"
-                      : v.created
-                        ? "신규 " + v.created
-                        : "보강·점검"}
-                  </option>
-                ))}
-            </select>
-            {ready && (
-              <PillButton onClick={() => select(ready.date)}>
-                최근 {days}일 비교 가능일
-              </PillButton>
+          <p>
+            {shift(date, -days)} ~ {shift(date, -1)} → {shift(date, 1)} ~{" "}
+            {shift(date, days)}
+          </p>
+          {result.complete ? (
+            <Metrics prev={result.before.value} now={result.after.value} />
+          ) : (
+            <p>
+              비교 대기 · 이전 {result.before.count}/{days}일, 이후{" "}
+              {result.after.count}/{days}일 확인
+            </p>
+          )}
+          <small>
+            작업 당일은 제외해요. 누락된 값은 0으로 채우지 않아요. 변화에는 다른
+            작업과 외부 요인도 영향을 줄 수 있어요.
+          </small>
+        </div>
+      </div>
+      <h3>Daylight 추천 비율 · 작업 전후 {days}일</h3>
+      {engines.map((k) => {
+        const a = recommendationWindow(work, k, shift(date, -days), days),
+          b = recommendationWindow(work, k, shift(date, 1), days);
+        const complete = a.measured === a.expected && b.measured === b.expected;
+        return (
+          <div key={k} className={s.probe}>
+            <span>{engineNames[k]}</span>
+            {complete ? (
+              <b>
+                {a.yes}/{a.measured} ({fmt(a.rate)}%) → {b.yes}/{b.measured} (
+                {fmt(b.rate)}%)
+              </b>
+            ) : (
+              <small>
+                응답 확인 중 · 이전 {a.measured}/{a.expected}　이후 {b.measured}
+                /{b.expected}
+              </small>
             )}
           </div>
-          <div className={s.detail}>
-            <div>
-              <small>AI 작업 기록 · {date} 한국 시간</small>
-              <h3>{w.title}</h3>
-              <p>{w.summary}</p>
-              <div className={s.links}>
-                {w.published && (
-                  <PillLink
-                    href={
-                      "https://www.yong-hee.com/studies/pokitstory-geo-daily-report-" +
-                      date
-                    }
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    블로그 원문 ↗
-                  </PillLink>
-                )}
-                {w.guides.map((slug, i) => (
-                  <PillLink
-                    key={slug}
-                    href={"/ko/articles/" + slug}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    가이드 {i + 1} ↗
-                  </PillLink>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className={s.links}>
-                <select
-                  aria-label="분석 대상"
-                  value={scope}
-                  onChange={(e) => change(e.target.value)}
-                >
-                  <option value="site">사이트 전체</option>
-                  <option value="app">앱 소개</option>
-                  {w.guides.map((slug, i) => (
-                    <option value={slug} key={slug}>
-                      가이드 {i + 1} · 4개 언어
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="전후 비교 기간"
-                  value={days}
-                  onChange={(e) => windowSize(Number(e.target.value))}
-                >
-                  {[7, 28].map((n) => (
-                    <option key={n} value={n}>
-                      전후 {n}일
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <p>
-                {shift(date, -days)} ~ {shift(date, -1)} → {shift(date, 1)} ~{" "}
-                {shift(date, days)}
-              </p>
-              {result.complete ? (
-                <Metrics prev={result.before.value} now={result.after.value} />
-              ) : (
-                <p>
-                  비교 대기 · 이전 {result.before.count}/{days}일, 이후{" "}
-                  {result.after.count}/{days}일 확인
-                </p>
-              )}
-              <small>
-                작업 당일은 제외해요. 누락된 값은 0으로 채우지 않아요. 변화에는
-                다른 작업과 외부 요인도 영향을 줄 수 있어요.
-              </small>
-            </div>
-          </div>
-          <h3>Daylight 추천 비율 · 작업 전후 {days}일</h3>
-          {engines.map((k) => {
-            const a = recommendationWindow(work, k, shift(date, -days), days),
-              b = recommendationWindow(work, k, shift(date, 1), days);
-            const complete =
-              a.measured === a.expected && b.measured === b.expected;
-            return (
-              <div key={k} className={s.probe}>
-                <span>{engineNames[k]}</span>
-                {complete ? (
-                  <b>
-                    {a.yes}/{a.measured} ({fmt(a.rate)}%) → {b.yes}/{b.measured}{" "}
-                    ({fmt(b.rate)}%)
-                  </b>
-                ) : (
-                  <small>
-                    응답 확인 중 · 이전 {a.measured}/{a.expected}　이후{" "}
-                    {b.measured}/{b.expected}
-                  </small>
+        );
+      })}
+      <h3>질문별 추천 결과 · {date}</h3>
+      <small>
+        추천 건수 / 확인한 답변 수 · 고정 6문항과 브랜드 질문이 포함된 별도
+        7문항은 따로 집계해요.
+      </small>
+      {[w.fixed, w.extra, w.checks].map((rows, i) =>
+        rows.length ? (
+          <details key={i} open={i === 0}>
+            <summary>{["고정 질문", "별도 질문", "기타 관찰"][i]}</summary>
+            {rows.map((r, j) => (
+              <div className={s.probe} key={j}>
+                <span>{r.question}</span>
+                {(["google", "chat"] as const).map((k) =>
+                  i === 1 && k === "google" ? null : (
+                    <b key={k} className={r[k] ? s.green : ""}>
+                      {k === "chat" ? "ChatGPT" : "Google"}{" "}
+                      {r[k] == null ? "미측정" : r[k] ? "추천" : "없음"}
+                    </b>
+                  ),
                 )}
               </div>
-            );
-          })}
-          <h3>질문별 추천 결과 · {date}</h3>
-          <small>
-            추천 건수 / 확인한 답변 수 · 고정 6문항과 브랜드 질문이 포함된 별도
-            7문항은 따로 집계해요.
-          </small>
-          {[w.fixed, w.extra, w.checks].map((rows, i) =>
-            rows.length ? (
-              <details key={i} open={i === 0}>
-                <summary>{["고정 질문", "별도 질문", "기타 관찰"][i]}</summary>
-                {rows.map((r, j) => (
-                  <div className={s.probe} key={j}>
-                    <span>{r.question}</span>
-                    {(["google", "chat"] as const).map((k) =>
-                      i === 1 && k === "google" ? null : (
-                        <b key={k} className={r[k] ? s.green : ""}>
-                          {k === "chat" ? "ChatGPT" : "Google"}{" "}
-                          {r[k] == null ? "미측정" : r[k] ? "추천" : "없음"}
-                        </b>
-                      ),
-                    )}
-                  </div>
-                ))}
-              </details>
-            ) : null,
-          )}
-          {!w.fixed.length && !w.extra.length && (
-            <p>이날은 고정 질문 비교 기록이 없어요.</p>
-          )}
-          {w.facts.length > 0 && (
-            <details>
-              <summary>기술 점검과 유입 기록</summary>
-              {w.facts.map((f, i) => (
-                <p key={i}>{f}</p>
-              ))}
-            </details>
-          )}
-          {record && (
-            <details>
-              <summary>아침 SEO 수집 기록 · {record.end}까지 28일</summary>
-              <h3>사이트 전체</h3>
-              <Metrics {...record.total} />
-              <h3>앱 소개</h3>
-              <Metrics {...record.app} />
-              {record.ideas.map((idea) => (
-                <p key={idea}>제안 · {idea}</p>
-              ))}
-            </details>
-          )}
-          <p>
-            출처 · 공개 블로그, Google Search Console, 보관된 아침 SEO 기록{" "}
-            {data.seo.length}일분. 발행된 일일 리포트와 검색 지표는 자동
-            갱신돼요.
-          </p>
-        </>
+            ))}
+          </details>
+        ) : null,
       )}
+      {!w.fixed.length && !w.extra.length && (
+        <p>이날은 고정 질문 비교 기록이 없어요.</p>
+      )}
+      {w.facts.length > 0 && (
+        <details>
+          <summary>기술 점검과 유입 기록</summary>
+          {w.facts.map((f, i) => (
+            <p key={i}>{f}</p>
+          ))}
+        </details>
+      )}
+      {record && (
+        <details>
+          <summary>아침 SEO 수집 기록 · {record.end}까지 28일</summary>
+          <h3>사이트 전체</h3>
+          <Metrics {...record.total} />
+          <h3>앱 소개</h3>
+          <Metrics {...record.app} />
+          {record.ideas.map((idea) => (
+            <p key={idea}>제안 · {idea}</p>
+          ))}
+        </details>
+      )}
+      <p>
+        출처 · 공개 블로그, Google Search Console, 보관된 아침 SEO 기록{" "}
+        {data.seo.length}일분. 발행된 일일 리포트와 검색 지표는 자동 갱신돼요.
+      </p>
     </section>
   );
 }
