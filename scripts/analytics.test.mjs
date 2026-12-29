@@ -327,3 +327,56 @@ test("private gateway validates the exact write contract and rejects unrelated r
   );
   assert.equal(requests.length, 6);
 });
+
+test("one-click entry stays scoped to analytics and can be revoked", async (t) => {
+  const { NextRequest } = await import("next/server.js");
+  const { createHash, randomBytes } = await import("node:crypto");
+  const { linkAccess, rememberLink } =
+    await import("../src/lib/analytics/link.ts");
+  const old = { ...process.env };
+  t.after(() => {
+    process.env = old;
+  });
+  delete process.env.WORKSPACE_ADMIN_TOKEN;
+  const entry = randomBytes(32).toString("base64url");
+  process.env.ANALYTICS_LINK_HASH = createHash("sha256")
+    .update(entry)
+    .digest("hex");
+  const origin = "https://www.pokitstory.com";
+  const request = (extra = {}) =>
+    new NextRequest(origin + "/api/analytics", {
+      method: "POST",
+      headers: {
+        host: "www.pokitstory.com",
+        origin,
+        "Content-Type": "application/json",
+        ...extra,
+      },
+      body: JSON.stringify({ action: "view" }),
+    });
+  assert.equal((await POST(request())).status, 401);
+  const authorization = "Bearer " + entry;
+  assert.equal(
+    await linkAccess(request({ authorization, origin: "https://example.com" })),
+    undefined,
+  );
+  assert.equal(
+    await linkAccess(request({ authorization: "Bearer " + "x".repeat(43) })),
+    undefined,
+  );
+  const access = await linkAccess(request({ authorization }));
+  assert.ok(access?.issue);
+  const res = await rememberLink(Response.json({}), access.key);
+  const saved = res.cookies.getAll()[0];
+  assert.ok(saved.httpOnly && saved.secure && saved.sameSite === "strict");
+  assert.equal(saved.path, "/api/analytics");
+  assert.notEqual(saved.value, entry);
+  const cookie = saved.name + "=" + saved.value;
+  assert.equal((await linkAccess(request({ cookie }))).issue, false);
+  assert.equal(await linkAccess(request({ cookie: cookie + "x" })), undefined);
+  const locked = await rememberLink(Response.json({}), access.key, true);
+  assert.equal(locked.cookies.getAll()[0].maxAge, 0);
+  assert.equal((await GET(request({ authorization }))).status, 401);
+  process.env.ANALYTICS_LINK_HASH = "a".repeat(64);
+  assert.equal(await linkAccess(request({ cookie })), undefined);
+});

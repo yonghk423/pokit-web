@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { NextRequest } from "next/server";
+import { linkAccess, rememberLink } from "@/lib/analytics/link";
 import { imported } from "@/lib/analytics/import";
 import {
   authorized,
@@ -11,11 +13,12 @@ import {
 export const maxDuration = 90;
 const input = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("view") }),
+  z.strictObject({ action: z.literal("lock") }),
   z.strictObject({ action: z.literal("run") }),
   z.strictObject({ action: z.literal("sync"), rows: imported }),
   z.strictObject({ action: z.literal("save"), settings: settingsSchema }),
 ]);
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
   if (
     req.headers.get("sec-fetch-site") === "cross-site" ||
@@ -24,8 +27,10 @@ export async function POST(req: Request) {
         new URL(origin).host !== req.headers.get("host")))
   )
     return reply({ error: "요청 출처를 확인해 주세요." }, 403);
-  if (!authorized(req, process.env.WORKSPACE_ADMIN_TOKEN))
-    return reply({ error: "관리자 키를 확인해 주세요." }, 401);
+  const admin = authorized(req, process.env.WORKSPACE_ADMIN_TOKEN);
+  const access = admin ? undefined : await linkAccess(req);
+  if (!admin && !access)
+    return reply({ error: "전용 링크로 열어 주세요." }, 401);
   if (
     req.headers.get("content-type")?.split(";")[0] !== "application/json" ||
     Number(req.headers.get("content-length")) > 80000
@@ -35,16 +40,23 @@ export async function POST(req: Request) {
   if (!parsed.success)
     return reply({ error: "지표 설정과 숫자 범위를 확인해 주세요." }, 400);
   const data = parsed.data;
+  if (data.action === "lock")
+    return access
+      ? rememberLink(reply({ ok: true }), access.key, true)
+      : reply({ ok: true });
+  if (data.action === "sync" && !admin)
+    return reply({ error: "허용되지 않은 요청이에요." }, 403);
   if (data.action === "sync" && process.env.ANALYTICS_GOOGLE_JSON)
     return reply({ error: "서버에서 수집해 주세요." }, 409);
   try {
-    return reply(
+    const response = reply(
       await dashboard(
         data.action,
         data.action === "save" ? data.settings : undefined,
         data.action === "sync" ? data.rows : undefined,
       ),
     );
+    return access?.issue ? await rememberLink(response, access.key) : response;
   } catch (error) {
     return error instanceof Busy
       ? reply(

@@ -60,126 +60,141 @@ export function Analytics() {
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [edit, setEdit] = useState(false);
-  const credential = useRef("");
   const request = useRef<AbortController | null>(null);
-  const lock = useCallback(() => {
+  const entry = useRef("");
+  const [checking, setChecking] = useState(true);
+  const clear = useCallback(() => {
     request.current?.abort();
-    credential.current = "";
     setBoard(undefined);
     setEdit(false);
     setError("");
+    setMessage("");
     setBusy("");
-    setMessage("");
   }, []);
-  const open = !!board;
-  useEffect(() => {
-    if (!open) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const reset = () => {
-      clearTimeout(timer);
-      timer = setTimeout(lock, 30 * 60 * 1000);
-    };
-    reset();
-    window.addEventListener("keydown", reset);
-    window.addEventListener("pointerdown", reset);
-    window.addEventListener("pagehide", lock);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("keydown", reset);
-      window.removeEventListener("pointerdown", reset);
-      window.removeEventListener("pagehide", lock);
-    };
-  }, [open, lock]);
-  async function send(action: "view" | "save" | "run", settings?: Settings) {
-    if (busy) return;
-    const ctrl = new AbortController();
-    request.current = ctrl;
-    setBusy(action);
-    setError("");
-    setMessage("");
-    try {
-      const response = await fetch("/api/analytics", {
-        method: "POST",
-        redirect: "error",
-        cache: "no-store",
-        headers: {
-          Authorization: "Bearer " + credential.current,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action, settings }),
-        signal: ctrl.signal,
-      });
-      const data = await response.json();
-      if (ctrl.signal.aborted) return;
-      if (!response.ok) {
-        if (response.status === 401) lock();
-        setError(data.error ?? "잠시 후 다시 시도해 주세요.");
-        return;
+  const send = useCallback(
+    async (action: "view" | "save" | "run" | "lock", settings?: Settings) => {
+      if (action === "lock") clear();
+      request.current?.abort();
+      const ctrl = new AbortController();
+      request.current = ctrl;
+      setBusy(action);
+      setError("");
+      setMessage("");
+
+      try {
+        const response = await fetch("/api/analytics", {
+          method: "POST",
+          redirect: "error",
+          cache: "no-store",
+          headers: {
+            "Content-Type": "application/json",
+            ...(entry.current && action === "view"
+              ? { Authorization: "Bearer " + entry.current }
+              : {}),
+          },
+          body: JSON.stringify({ action, settings }),
+          signal: ctrl.signal,
+        });
+        const data = await response.json();
+        if (ctrl.signal.aborted) return;
+        if (!response.ok) {
+          if (response.status === 401) {
+            setBoard(undefined);
+            setEdit(false);
+            entry.current = "";
+            if (action === "view") return;
+          }
+          setError(data.error ?? "잠시 후 다시 시도해 주세요.");
+          return;
+        }
+        entry.current = "";
+        if (action === "lock") return;
+        setBoard(data);
+        setEdit(false);
+        if (action === "run") {
+          const count = sourceIds.filter(
+            (id) => data.snapshots[id]?.success && !data.snapshots[id]?.error,
+          ).length;
+          setMessage(
+            !data.google
+              ? count
+                ? "저장된 자료로 다시 분석했어요."
+                : "분석할 자료가 아직 없어요."
+              : count === 3
+                ? "세 출처의 자료를 갱신했어요."
+                : count + "곳 수집 성공 · 아래에서 연결 상태를 확인해 주세요.",
+          );
+        } else if (action === "save")
+          setMessage(
+            "설정을 저장했어요. 다음 수집부터 새 분석 기준을 적용해요.",
+          );
+      } catch {
+        if (!ctrl.signal.aborted)
+          setError(
+            action === "lock"
+              ? "잠금을 완료하지 못했어요. 연결을 확인해 주세요."
+              : "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+          );
+      } finally {
+        if (!ctrl.signal.aborted) {
+          setBusy("");
+          setChecking(false);
+        }
       }
-      setBoard(data);
-      setEdit(false);
-      if (action === "run") {
-        const count = sourceIds.filter(
-          (id) => data.snapshots[id]?.success && !data.snapshots[id]?.error,
-        ).length;
-        setMessage(
-          !data.google
-            ? count
-              ? "저장된 자료로 다시 분석했어요."
-              : "분석할 자료가 아직 없어요."
-            : count === 3
-              ? "세 출처의 자료를 갱신했어요."
-              : count + "곳 수집 성공 · 아래에서 연결 상태를 확인해 주세요.",
+    },
+    [clear],
+  );
+  useEffect(() => {
+    const show = () => {
+      const match = /^#open=([\w-]{43})$/.exec(window.location.hash);
+      if (match) {
+        entry.current = match[1];
+        window.history.replaceState(
+          window.history.state,
+          "",
+          window.location.pathname,
         );
-      } else if (action === "save")
-        setMessage("설정을 저장했어요. 다음 수집부터 새 분석 기준을 적용해요.");
-    } catch {
-      if (!ctrl.signal.aborted)
-        setError("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
-    } finally {
-      if (!ctrl.signal.aborted) setBusy("");
-    }
-  }
+      }
+      void send("view");
+    };
+    const initial = window.setTimeout(show, 0);
+    const followLink = () => {
+      if (window.location.hash.startsWith("#open=")) show();
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) show();
+    };
+    window.addEventListener("pagehide", clear);
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("hashchange", followLink);
+    return () => {
+      window.clearTimeout(initial);
+      request.current?.abort();
+      window.removeEventListener("pagehide", clear);
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("hashchange", followLink);
+    };
+  }, [send, clear]);
   if (!board)
     return (
       <div className={styles.root}>
         <div className={styles.gate}>
           <Logo />
           <h1>통합 대시보드</h1>
-          <p>
-            POKIT 앱과 POKIT Story의 지표를 확인하려면 기존 관리자 키를 입력해
-            주세요.
-          </p>
-          <form
-            method="post"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const input = e.currentTarget.querySelector("input")!;
-              credential.current = input.value.trim();
-              input.value = "";
-              void send("view");
-            }}
-          >
-            <label>
-              관리자 키
-              <input
-                autoComplete="off"
-                required
-                type="password"
-                placeholder="관리자 키 입력"
-                disabled={!!busy}
-              />
-            </label>
-            <PillButton
-              type="submit"
-              className={styles.primary}
-              disabled={!!busy}
-            >
-              {busy ? "확인 중" : "대시보드 열기"}
-            </PillButton>
-            {error && <p role="alert">{error}</p>}
-          </form>
-          <small>30분 동안 활동이 없으면 자동으로 잠겨요.</small>
+          {checking || busy === "view" ? (
+            <p role="status">대시보드를 열고 있어요…</p>
+          ) : error ? (
+            <>
+              <p role="alert">{error}</p>
+              <PillButton onClick={() => send("view")}>다시 시도</PillButton>
+            </>
+          ) : (
+            <p>
+              {busy === "lock"
+                ? "이 브라우저에서 연결을 해제하고 있어요."
+                : "전용 링크로 열면 이 브라우저에서 바로 볼 수 있어요."}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -191,7 +206,7 @@ export function Analytics() {
           <PillLink href="/ko/ai-infra/admin" prefetch={false}>
             관리
           </PillLink>
-          <PillButton onClick={lock}>잠그기</PillButton>
+          <PillButton onClick={() => send("lock")}>기기 연결 해제</PillButton>
         </div>
       </header>
       <div className={styles.heading}>
