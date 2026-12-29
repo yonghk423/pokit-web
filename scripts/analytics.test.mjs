@@ -542,3 +542,87 @@ test("First evaluation has no prior strategy or unsupported attribution", () => 
   assert.equal(decision.choice, -1);
   assert.equal(decision.tactic, "measure");
 });
+
+import {
+  snapshot,
+  verifyGuide,
+  verifySeo,
+  verifyExtra,
+} from "../src/lib/analytics/growth/audit.ts";
+test("GEO checks actual first paragraphs and links, ignoring metadata-only changes", () => {
+  const slug = "daylight-test",
+    work = { published: true, guides: [slug], updated: 1 };
+  const page = (text, url, rev) =>
+    snapshot([
+      {
+        slug,
+        _rev: rev,
+        title: "title",
+        body: [
+          {
+            children: [{ text, marks: ["x"] }],
+            markDefs: [{ _key: "x", href: url }],
+          },
+        ],
+      },
+    ]);
+  const old = page("기존 문장", "/a", 1);
+  assert.equal(
+    verifyGuide("answer", work, old, page("기존 문장", "/a", 2)).result,
+    "different",
+  );
+  assert.equal(
+    verifyGuide("answer", work, old, page("새로운 문장", "/a", 2)).result,
+    "confirmed",
+  );
+  assert.equal(
+    verifyGuide("links", work, old, page("새로운 문장", "/a", 2)).result,
+    "partial",
+  );
+  assert.equal(
+    verifyGuide("links", work, old, page("기존 문장", "/b", 2)).result,
+    "confirmed",
+  );
+  assert.equal(
+    verifyGuide("measure", { ...work, updated: 0 }, old, old).result,
+    "partial",
+  );
+  assert.equal(
+    verifyGuide("title", { ...work, published: false }, old, old).result,
+    "unknown",
+  );
+  assert.doesNotMatch(JSON.stringify(old), /기존 문장/);
+});
+test("SEO needs dated keyword and page evidence and probes need seven separate observations", () => {
+  const date = "2026-12-30",
+    at = date + "T02:00:00Z";
+  const row = { key: "pokit", clicks: 1, impressions: 20 };
+  const data = {
+    at,
+    queries: [row],
+    pairs: [{ ...row, key: "pokit · https://www.pokitstory.com/ko" }],
+  };
+  assert.equal(verifySeo("pokit", data, date).result, "confirmed");
+  assert.equal(verifySeo("pokit", data, "2026-12-31").result, "unknown");
+  assert.equal(
+    verifySeo("pokit", { ...data, pairs: [] }, date).result,
+    "partial",
+  );
+  const qs = Array.from({ length: 7 }, (_, i) => "q" + i);
+  const sample = {
+    observedDate: date,
+    updatedAt: at,
+    rows: qs.map((question) => ({
+      question,
+      status: "측정 완료",
+      daylightRecommendation: "미추천",
+      daylightOfficialSiteCitation: "없음",
+      daylightAppStoreCitation: "없음",
+    })),
+  };
+  assert.equal(verifyExtra(sample, date, qs).result, "confirmed");
+  sample.rows[0].daylightAppStoreCitation = "미측정";
+  assert.equal(verifyExtra(sample, date, qs).result, "partial");
+  sample.rows[0].question = "changed";
+  assert.equal(verifyExtra(sample, date, qs).result, "different");
+});

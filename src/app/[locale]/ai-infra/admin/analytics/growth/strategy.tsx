@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { scaleLinear, scaleSqrt } from "d3-scale";
-import { PillButton } from "@/components/pill-button";
+import { PillButton, PillLink } from "@/components/pill-button";
 import {
   answerQuestion,
   tactics,
@@ -242,16 +242,71 @@ export function Strategy({
           <Funnel plan={p} />
         </div>
       </div>
-      <h3>{p.target} 아침 작업 계획</h3>
-      {(["seo", "geo", "extra"] as const).map((job, i) => (
-        <div className={s.job} key={job}>
-          <b>{["SEO", "GEO", "ChatGPT"][i]}</b>
-          <span>{d[job]}</span>
-          <small>
-            {receipt(data.receipts?.["receipt-" + job + ":" + p.target])}
-          </small>
-        </div>
-      ))}
+      <h3>{p.target} 아침 작업 검증</h3>
+      <small>
+        AI 지시와 MCP 보고를 원본 기록과 대조해요. 일치는 표시된 기준에 한하며,
+        수정 주체나 성과의 원인을 증명하지 않아요.
+      </small>
+      {(["seo", "geo", "extra"] as const).map((job, i) => {
+        const report = data.receipts?.["receipt-" + job + ":" + p.target];
+        const audit = data.audits?.["audit-" + job + ":" + p.target];
+        const state = audit?.result;
+        const label = state
+          ? {
+              confirmed: "기준 일치",
+              partial: "부분 확인",
+              different: "불일치",
+              unknown: "확인 불가",
+            }[state]
+          : report === "read"
+            ? "검증 중"
+            : report ||
+                execution?.runs?.some((v) =>
+                  v.startsWith(["SEO", "GEO", "ChatGPT"][i]),
+                )
+              ? "검증 기록 없음"
+              : "실행 대기";
+        return (
+          <article className={s.audit} key={job}>
+            <div>
+              <b>{["SEO", "GEO", "ChatGPT"][i]}</b>
+              <small>MCP · {receipt(report)}</small>
+              <strong data-state={state}>{label}</strong>
+            </div>
+            <p>{d[job]}</p>
+            <small>
+              검증 기준 ·{" "}
+              {audit?.rule ??
+                [
+                  keyword
+                    ? keyword + " 검색어와 유입 페이지"
+                    : "검색어와 유입 페이지",
+                  tactics[d.tactic],
+                  "고정 7문항과 추천·인용 기록",
+                ][i]}
+            </small>
+            {audit && (
+              <>
+                <ul>
+                  {audit.facts.map((v, j) => (
+                    <li key={j}>{v}</li>
+                  ))}
+                </ul>
+                {audit.links?.map((slug, k) => (
+                  <PillLink
+                    key={slug}
+                    href={"/ko/articles/" + slug}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    가이드 {k + 1} ↗
+                  </PillLink>
+                ))}
+              </>
+            )}
+          </article>
+        );
+      })}
       <p>콘텐츠 후보 · {d.topic}</p>
       <details open>
         <summary>주간 전략 보고서 · 최근 7일 리포트 {p.published}편</summary>

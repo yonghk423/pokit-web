@@ -1,4 +1,11 @@
 // Run with node --env-file=.env.local --import tsx scripts/infra-morning.mjs seo|geo|extra done|running|partial|failed [KST date]
+import {
+  capture,
+  unknown,
+  verifyGuide,
+  verifySeo,
+  verifyExtra,
+} from "../src/lib/analytics/growth/audit.ts";
 import fs from "node:fs";
 import { homedir } from "node:os";
 import { isDeepStrictEqual } from "node:util";
@@ -29,6 +36,7 @@ async function strategy() {
   return {
     target: date,
     tactic: tactics[d.tactic],
+    criterion: d.tactic,
     keyword: plan.opportunities[d.choice]?.label ?? null,
     focus: d[job],
     topic: d.topic,
@@ -116,17 +124,72 @@ async function source() {
   if (!fixed.length && !extra.length) throw Error("No observations");
   return [{ id: "geo:" + date, payload: { ...pending(date), fixed, extra } }];
 }
+const baseline = "baseline-geo:" + date;
+const audit = "audit-" + job + ":" + date;
+async function inspect(plan, rows, state) {
+  if (!plan?.receipt || state === "failed")
+    return unknown("시작 기록이 없거나 작업이 실패했어요.");
+  if (job === "geo") {
+    const before = (await records("slot==$slot", { slot: baseline }))[0]
+      ?.payload;
+    if (!before) return unknown("작업 전 공개 원문을 확보하지 못했어요.");
+    return verifyGuide(
+      plan.criterion,
+      rows[0].payload,
+      before,
+      await capture(),
+    );
+  }
+  if (job === "seo")
+    return verifySeo(
+      plan.keyword,
+      rows.find((r) => r.id === "source-seo:" + date).payload,
+      date,
+    );
+  const previous = shift(date, -1);
+  const refs = await records("slot in $slots", {
+    slots: ["extra:" + previous, "geo:" + previous],
+  });
+  const questions =
+    refs.find((r) => r.id === "extra:" + previous)?.payload ??
+    refs.find((r) => r.id === "geo:" + previous)?.payload?.extra ??
+    [];
+  return verifyExtra(
+    read(
+      root + "pokit-web-daylight-geo-daily-check/chatgpt-web-" + date + ".json",
+    ),
+    date,
+    questions.map((p) => p.question),
+  );
+}
 async function save(state, rows = []) {
   const all = [...rows, { id: "status-" + job + ":" + date, payload: state }];
   if (state === "running") {
     const plan = await strategy();
     if (plan) {
+      if (job === "geo" && !plan.receipt) {
+        const before = await capture().catch(() => null);
+        if (before) all.push({ id: baseline, payload: before });
+        else console.warn("GEO baseline unavailable");
+      }
       console.log("STRATEGY_DATA", JSON.stringify(plan));
       if (!plan.receipt) all.push({ id: receipt, payload: "read" });
     } else console.log("NO_PLAN");
-  } else if (args.includes("--applied") || args.includes("--skipped")) {
+  } else {
     const plan = await strategy();
-    if (plan?.receipt)
+    if (plan) {
+      const result = await inspect(plan, rows, state).catch(() =>
+        unknown("검증 원본을 읽지 못했어요."),
+      );
+      if (state === "partial" && result.result === "confirmed")
+        result.result = "partial";
+      all.push({ id: audit, payload: result });
+      console.log("VERIFICATION", result.result, result.rule);
+    }
+    if (
+      plan?.receipt &&
+      (args.includes("--applied") || args.includes("--skipped"))
+    )
       all.push({
         id: receipt,
         payload:
@@ -135,7 +198,11 @@ async function save(state, rows = []) {
             : "skipped",
       });
   }
-  const changes = all.map((row) => ({ createOrReplace: documentFor(row) }));
+  const changes = all.map((row) =>
+    row.id === baseline
+      ? { createIfNotExists: documentFor(row) }
+      : { createOrReplace: documentFor(row) },
+  );
   if (job === "geo" && rows.length && !rows[0].payload.published)
     changes[0] = { createIfNotExists: documentFor(rows[0]) };
   await mutate(changes);

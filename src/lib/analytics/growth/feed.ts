@@ -14,7 +14,7 @@ export async function loadGrowth(save = false): Promise<Growth> {
   );
   const [rows, [blog, gsc]] = await Promise.all([
     records(
-      'slot in ["archive","milestones"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-") || (string::startsWith(slot,"strategy:") && slot >= $from) || string::startsWith(slot,"receipt-")',
+      'slot in ["archive","milestones"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-") || (string::startsWith(slot,"strategy:") && slot >= $from) || string::startsWith(slot,"receipt-") || string::startsWith(slot,"audit-")',
       { from: "strategy:" + shift(dateIn("Asia/Seoul"), -30) },
     ),
     Promise.allSettled([published(), search()]),
@@ -56,6 +56,11 @@ export async function loadGrowth(save = false): Promise<Growth> {
     plans: rows
       .filter((r) => r.id.startsWith("strategy:"))
       .map((r) => r.payload),
+    audits: Object.fromEntries(
+      rows
+        .filter((r) => r.id.startsWith("audit-"))
+        .map((r) => [r.id, r.payload]),
+    ),
     receipts: Object.fromEntries(
       rows
         .filter((r) => r.id.startsWith("receipt-"))

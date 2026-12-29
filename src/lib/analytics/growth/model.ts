@@ -43,6 +43,7 @@ export type History = {
 };
 export type Growth = History & {
   plans?: import("./strategy").Plan[];
+  audits?: Record<string, import("./audit").Audit>;
   receipts?: Record<string, string>;
   work: Work[];
   seo: Reading[];
