@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Dashboard } from "./dashboard";
 export const metadata = {
   title: "AI Infra 관리",
-  other: {},
-  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+  robots: { index: false, follow: false, nocache: true },
 };
 
 export default function Page() {

@@ -35,10 +35,10 @@ PR의 병합 예정 트리와 첫 번째 부모를 비교한다. 분석기는 sr
 
 ## Slack 승인과 운영 확인
 
-1. [관리 화면](https://www.pokitstory.com/ko/ai-infra/admin#design-review)에서 기존 관리자 키로 로그인하고 ‘최신 리뷰 조회’를 누른다. 공개 GitHub에서 현재 커밋에 해당하는 봇 검토 결과를 다시 읽는다.
+1. 통합 대시보드 전용 링크로 연결한 브라우저에서 [관리 화면](https://www.pokitstory.com/ko/ai-infra/admin#design-review)을 열고 ‘최신 리뷰 조회’를 누른다. 공개 GitHub에서 현재 커밋에 해당하는 봇 검토 결과를 다시 읽는다.
 2. 보낼 PR, 커밋과 건수를 확인하고 해당 항목에서 ‘Slack 전송 승인’을 누른다. 서버가 관리자 인증, 승인 여부와 최신 커밋을 재확인한다. 전달 내용은 서버에서 정한 형식의 숫자와 GitHub 링크로 제한한다. 사용자 요청, 코드와 자유 입력은 보내지 않는다.
 3. PR 번호·커밋별 고정 ID로 기존 Supabase 대기열에 한 번만 등록한다. [기존 n8n 워크플로](../automation/n8n/workspace-retry.json)가 5분마다 한 건을 선점한다. 서버가 기존 Slack Webhook의 성공 응답을 받은 후 처리한다. 전송 직후 DB 갱신만 실패하면 재시도 시 중복 수신될 수 있다. GitHub에 Slack 키를 넣지 않는다.
-4. 관리자 화면에 다시 로그인해 최근 기록의 대기·완료 상태를 확인한다. n8n이 중지되었거나 Slack이 실패한 경우 [기존 운영 안내](ai-workspace.md)를 따른다. PR 알림은 사용자 의견 통계에서 제외한다.
+4. 관리자 화면을 새로고침해 최근 기록의 대기·완료 상태를 확인한다. n8n이 중지되었거나 Slack이 실패한 경우 [기존 운영 안내](ai-workspace.md)를 따른다. PR 알림은 사용자 의견 통계에서 제외한다.
 
 ```sh
 npm run check

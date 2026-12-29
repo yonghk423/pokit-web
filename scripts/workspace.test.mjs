@@ -187,6 +187,112 @@ test("Generation, limits, feedback privacy and dashboard authorization", async (
   }
 });
 
+test("Connected browsers open admin directly, with no access from a public URL or other origin", async (t) => {
+  const { NextRequest } = require("next/server");
+  const { createHash, randomBytes } = require("node:crypto");
+  const old = { ...process.env };
+  t.after(() => {
+    process.env = old;
+  });
+  const proof = randomBytes(32).toString("base64url");
+  Object.assign(process.env, {
+    VERCEL: "1",
+    WORKSPACE_SUPABASE_URL: "https://db.invalid",
+    WORKSPACE_SUPABASE_SERVICE_KEY: "test-only",
+    ANALYTICS_LINK_HASH: createHash("sha256").update(proof).digest("hex"),
+  });
+  delete process.env.WORKSPACE_ADMIN_TOKEN;
+  const { POST } = require("../src/app/api/analytics/admin/route.ts");
+  const { linkAccess, rememberLink } = require("../src/lib/analytics/link.ts");
+  const origin = "https://www.pokitstory.com";
+  const request = (data, extra = {}, path = "/api/analytics/admin") =>
+    new NextRequest(origin + path, {
+      method: "POST",
+      headers: {
+        host: "www.pokitstory.com",
+        origin,
+        "sec-fetch-site": "same-origin",
+        "x-vercel-forwarded-for": "192.0.2.10",
+        "content-type": "application/json",
+        ...extra,
+      },
+      body: JSON.stringify(data),
+    });
+  const stats = { action: "stats" };
+  const auth = { authorization: "Bearer " + proof };
+  const access = await linkAccess(
+    request({ action: "view" }, auth, "/api/analytics"),
+  );
+  const saved = await rememberLink(Response.json({}), access.key);
+  const cookie = saved.headers.get("set-cookie").split(";")[0];
+  const id = crypto.randomUUID();
+  const change = { action: "status", id, status: "reviewing" };
+  let updates = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.startsWith("https://api.github.com/")) return Response.json([]);
+    assert.match(
+      url,
+      /^https:\/\/db\.invalid\/rest\/v1\/pokit_workspace_events\?/,
+    );
+    if (init.method === "PATCH") {
+      updates++;
+      assert.deepEqual(JSON.parse(init.body), { review_status: "reviewing" });
+      return Response.json([{ id }]);
+    }
+    assert.equal(init.method, "GET");
+    return Response.json([{ id }]);
+  });
+  for (const action of ["stats", "status", "design-list", "design-share"])
+    assert.equal((await POST(request({ action }))).status, 401);
+  assert.equal((await POST(request(stats, auth))).status, 401);
+  assert.equal(
+    (await POST(request(stats, { cookie: cookie + "x" }))).status,
+    401,
+  );
+  assert.equal(
+    (await POST(request(change, { cookie, origin: "https://example.com" })))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await POST(request(change, { cookie, "sec-fetch-site": "cross-site" })))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await POST(request({ action: "run" }, { cookie }))).status,
+    400,
+  );
+  assert.equal(
+    (
+      await POST(
+        request(
+          {
+            action: "design-share",
+            number: 1,
+            sha: "a".repeat(40),
+            approved: false,
+          },
+          { cookie },
+        ),
+      )
+    ).status,
+    400,
+  );
+  assert.equal(updates, 0);
+  const result = await POST(request(stats, { cookie }));
+  assert.equal(result.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await result.json(), { events: [{ id }] });
+  assert.equal((await POST(request(change, { cookie }))).status, 200);
+  assert.equal(updates, 1);
+  assert.equal(
+    (await POST(request({ action: "design-list" }, { cookie }))).status,
+    200,
+  );
+  delete process.env.ANALYTICS_LINK_HASH;
+  assert.equal((await POST(request(stats, { cookie }))).status, 401);
+});
+
 test("Direct generation uses the Responses API schema and rejects refusals", async (t) => {
   const { generateBrief } = require("../src/lib/ai/openai.ts");
   let content = [

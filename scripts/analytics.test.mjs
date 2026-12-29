@@ -328,7 +328,7 @@ test("private gateway validates the exact write contract and rejects unrelated r
   assert.equal(requests.length, 6);
 });
 
-test("one-click entry stays scoped to analytics and can be revoked", async (t) => {
+test("one-click entry stays under the dashboard API path and can be revoked", async (t) => {
   const { NextRequest } = await import("next/server.js");
   const { createHash, randomBytes } = await import("node:crypto");
   const { linkAccess, rememberLink } =

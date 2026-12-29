@@ -1,4 +1,5 @@
-import { designNotification, recentDesignReviews } from "@/lib/ai/design-reviews";
+import { adminInput, adminResponse } from "@/lib/ai/admin";
+import { fail, readWorkspaceRequest } from "@/lib/ai/request";
 import { reviewName } from "@/lib/ai/reviews";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -13,8 +14,6 @@ import {
 import {
   record,
   queueUiReview,
-  recentEvents,
-  updateReview,
   reserveGeneration,
   workspaceConfig,
 } from "@/lib/ai/store";
@@ -64,43 +63,13 @@ const input = z.discriminatedUnion("action", [
     comment: z.string().trim().min(1).max(500),
     role: z.enum(roles),
   }),
-  z.strictObject({ action: z.literal("stats") }),
-  z.strictObject({ action: z.literal("design-list") }),
-  z.strictObject({
-    action: z.literal("design-share"),
-    number: z.number().int().positive(),
-    sha: z.string().regex(/^[a-f0-9]{40}$/),
-    approved: z.literal(true),
-    test: z.boolean().default(false),
-  }),
-  z.strictObject({
-    action: z.literal("status"),
-    id: z.uuid(),
-    status: z.enum(["received", "reviewing", "resolved"]),
-  }),
+  ...adminInput.options,
 ]);
 
 function signUiDraft(key: string, id: string, expires: number, hash: string, comment: string, document: string) {
   return createHmac("sha256", key)
     .update(JSON.stringify(["pokit-ui-feedback", id, expires, hash, comment, document]))
     .digest("hex");
-}
-
-function fail(status: number, error: string) {
-  return Response.json({ error }, { status });
-}
-
-// Instance-local burst protection. The paid generation budget is shared in Postgres.
-const bursts = new Map<string, { until: number; count: number }>();
-function tooFrequent(req: Request) {
-  const address =
-    (process.env.VERCEL ? req.headers.get("x-vercel-forwarded-for") : null) ??
-    "local";
-  const now = Date.now();
-  for (const [ip, entry] of bursts) if (entry.until <= now) bursts.delete(ip);
-  const entry = bursts.get(address) ?? { until: now + 60000, count: 0 };
-  bursts.set(address, entry);
-  return ++entry.count > 20;
 }
 
 async function webhook(url: string, payload: object, timeout: number) {
@@ -119,40 +88,10 @@ async function webhook(url: string, payload: object, timeout: number) {
   return response;
 }
 
-async function readInput(body: ReadableStream<Uint8Array>) {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let size = 0;
-  let raw = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > 8192) {
-      await reader.cancel();
-      return null;
-    }
-    raw += decoder.decode(value, { stream: true });
-  }
-  return JSON.parse(raw + decoder.decode());
-}
-
 export async function POST(req: Request) {
-  const origin = req.headers.get("origin");
-  // Next may reconstruct req.url with an internal hostname behind the proxy.
-  if (
-    origin &&
-    (!URL.canParse(origin) ||
-      new URL(origin).host !== req.headers.get("host") ||
-      req.headers.get("sec-fetch-site") === "cross-site")
-  )
-    return fail(403, "허용되지 않은 요청입니다.");
-  if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
-    return fail(415, "JSON 형식으로 전송하십시오.");
-  if (tooFrequent(req)) return fail(429, "잠시 후 다시 시도하십시오.");
-  const size = Number(req.headers.get("content-length"));
-  if (!req.body || size > 8192) return fail(413, "요청 크기를 확인하십시오.");
-  const parsed = input.safeParse(await readInput(req.body).catch(() => null));
+  const body = await readWorkspaceRequest(req);
+  if (body instanceof Response) return body;
+  const parsed = input.safeParse(body);
   if (!parsed.success) return fail(400, "입력 내용을 확인하십시오.");
   const data = parsed.data;
   const config = workspaceConfig();
@@ -221,24 +160,8 @@ export async function POST(req: Request) {
         expected.length !== actual.length ||
         !timingSafeEqual(expected, actual)
       )
-        return fail(401, "관리자 키를 확인하십시오.");
-      if (data.action === "design-list" || data.action === "design-share") {
-        const reviews = await recentDesignReviews(true).catch(() => null);
-        if (!reviews) return fail(502, "GitHub의 최신 검토 내역을 확인할 수 없습니다.");
-        if (data.action === "design-list")
-          return Response.json({ reviews, slack: config.slack }, { headers: { "Cache-Control": "no-store" } });
-        if (!config.slack) return fail(503, "Slack 연결을 확인해 주세요.");
-        const review = reviews.find(r => r.number === data.number && r.sha === data.sha);
-        if (!review) return fail(409, "검토 내역이 변경되었습니다. 다시 조회해 주세요.");
-        const event = designNotification(review, data.test);
-        await queueUiReview(event);
-        return Response.json({ queued: true, id: event.id });
-      }
-      if (data.action === "status") await updateReview(data.id, data.status);
-      return Response.json(
-        { events: await recentEvents() },
-        { headers: { "Cache-Control": "no-store" } },
-      );
+        return fail(401, "관리자 권한이 필요합니다.");
+      return await adminResponse(data);
     }
     if (data.action === "feedback" || data.action === "suggest") {
       if (config.store === "off")

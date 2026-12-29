@@ -14,7 +14,8 @@ const options = {
 };
 
 // The fragment never travels in the page URL. Exchange it once for an
-// analytics-only cookie. Rotating the link invalidates every issued session.
+// cookie scoped to the dashboard and its admin API.
+// Rotating the link invalidates every issued session.
 export async function linkAccess(req: NextRequest) {
   const digest = process.env.ANALYTICS_LINK_HASH;
   if (

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AdminAction } from "@/lib/ai/admin";
 import type { WorkspaceEvent } from "@/lib/ai/store";
 import { statuses, reviewName } from "@/lib/ai/reviews";
 import { modes, roles } from "@/lib/ai/brief";
@@ -11,71 +12,115 @@ import { PillButton, PillLink } from "@/components/pill-button";
 const { version } = manifest;
 
 export function Dashboard() {
-  const credential = useRef("");
   const [target, setTarget] = useState("");
   const [status, setStatus] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
   const [events, setEvents] = useState<WorkspaceEvent[] | null>(null);
   const [error, setError] = useState("");
-  const [downloads, setDownloads] = useState<string>("조회 전");
-  const [loading, setLoading] = useState(false);
+  const [downloads, setDownloads] = useState("조회 전");
+  const [loading, setLoading] = useState(true);
+  const controller = useRef<AbortController | null>(null);
+
+  const clear = useCallback(() => {
+    controller.current?.abort();
+    setEvents(null);
+    setTarget("");
+    setStatus("");
+    setDownloads("조회 전");
+    setError("");
+    setLoading(false);
+  }, []);
+
+  const request = useCallback(
+    async (data: AdminAction) => {
+      const response = await fetch("/api/analytics/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        cache: "no-store",
+        redirect: "error",
+        signal: controller.current?.signal,
+      });
+      if (response.status === 401) clear();
+      return response;
+    },
+    [clear],
+  );
+
+  const show = useCallback(async () => {
+    controller.current?.abort();
+    const ctrl = new AbortController();
+    controller.current = ctrl;
+    setError("");
+    setLoading(true);
+    try {
+      const response = await request({ action: "stats" });
+      const data = await response.json();
+      if (ctrl.signal.aborted) return;
+      if (response.ok) setEvents(data.events);
+      else setError(data.error);
+    } catch {
+      if (!ctrl.signal.aborted) setError("관리 내역을 불러오지 못했어요.");
+    } finally {
+      if (!ctrl.signal.aborted) setLoading(false);
+    }
+  }, [request]);
+
+  useEffect(() => {
+    const initial = window.setTimeout(show, 0);
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) void show();
+    };
+    window.addEventListener("pagehide", clear);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.clearTimeout(initial);
+      controller.current?.abort();
+      window.removeEventListener("pagehide", clear);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [show, clear]);
+
+  async function disconnect() {
+    clear();
+    setLoading(true);
+    try {
+      const response = await fetch("/api/analytics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "lock" }),
+        redirect: "error",
+      });
+      if (!response.ok && response.status !== 401) throw new Error();
+    } catch {
+      setError("기기 연결을 해제하지 못했어요. 연결을 확인해 주세요.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   if (!events)
     return (
-      <form
-        method="post"
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const key = input.current?.value;
-          if (!key || !ready || loading) return;
-          setError("");
-          setLoading(true);
-          try {
-            const res = await fetch("/api/ai", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: "Bearer " + key,
-              },
-              body: JSON.stringify({ action: "stats" }),
-            });
-            const data = await res.json();
-            if (res.ok) {
-              credential.current = key;
-              setEvents(data.events);
-            } else setError(data.error);
-          } catch {
-            setError("조회에 실패했습니다. 다시 시도하십시오.");
-          } finally {
-            setLoading(false);
-          }
-        }}
-      >
-        <label className="block min-w-0 max-w-md flex-1 text-sm font-semibold">
-          관리자 키
-          <input
-            className="mt-2 block w-full rounded-xl border border-ink/15 bg-white/80 px-4 py-2"
-            type="password"
-            ref={input}
-            disabled={!ready}
-            required
-            autoComplete="off"
-          />
-        </label>
-        <PillButton type="submit" disabled={!ready || loading}>
-          {loading ? "확인 중" : "조회"}
-        </PillButton>
-        {error && (
-          <p role="alert" className="w-full text-rose-700">
-            {error}
-          </p>
+      <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
+        {loading ? (
+          <p role="status">관리 화면을 준비하고 있어요…</p>
+        ) : (
+          <>
+            {error ? (
+              <p role="alert">{error}</p>
+            ) : (
+              <p>이 브라우저에서 통합 대시보드 전용 링크를 먼저 열어 주세요.</p>
+            )}
+            <PillButton onClick={show}>다시 조회</PillButton>
+          </>
         )}
-      </form>
+      </div>
     );
-  const alerts = events.filter((e) => e.review_target?.startsWith("design-pr-"));
-  const feedback = events.filter((e) => e.kind === "feedback" && !e.review_target?.startsWith("design-pr-"));
+  const alerts = events.filter((e) =>
+    e.review_target?.startsWith("design-pr-"),
+  );
+  const feedback = events.filter(
+    (e) => e.kind === "feedback" && !e.review_target?.startsWith("design-pr-"),
+  );
   const filtered = feedback.filter(
     (e) =>
       (!target || target === e.review_target) &&
@@ -96,9 +141,14 @@ export function Dashboard() {
   const ai = generated.filter((e) => e.mode === "ai");
   return (
     <>
-      <PillLink className="mb-6" href="/ko/ai-infra/admin/analytics" prefetch={false}>
-        POKIT 통합 대시보드
-      </PillLink>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <PillLink href="/ko/ai-infra/admin/analytics" prefetch={false}>
+          POKIT 통합 대시보드
+        </PillLink>
+        <PillButton disabled={loading} onClick={disconnect}>
+          기기 연결 해제
+        </PillButton>
+      </div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {Object.entries({
           "AI 작성": ai.length,
@@ -112,7 +162,7 @@ export function Dashboard() {
           </div>
         ))}
       </dl>
-      <DesignApproval authorization={() => "Bearer " + credential.current} alerts={alerts} />
+      <DesignApproval send={request} alerts={alerts} />
       <section className="mt-6 border-t border-ink/15 pt-5">
         <h2 className="text-xl font-bold">직군별 의견</h2>
         <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
@@ -178,21 +228,7 @@ export function Dashboard() {
           않습니다.
         </p>
       </section>
-      <div className="mt-9 mb-4 flex justify-between">
-        <h2 className="text-xl font-bold">최근 건의 및 의견</h2>
-        <PillButton
-          disabled={loading}
-          onClick={() => {
-            credential.current = "";
-            setEvents(null);
-            setError("");
-            setTarget("");
-            setStatus("");
-          }}
-        >
-          화면 잠그기
-        </PillButton>
-      </div>
+      <h2 className="mt-9 mb-4 text-xl font-bold">최근 건의 및 의견</h2>
       <div className="flex gap-4 flex-wrap mb-4">
         <select
           aria-label="검토 대상"
@@ -226,7 +262,9 @@ export function Dashboard() {
         <article key={e.id ?? i} className="mb-3 border-t border-ink/15 py-5">
           <div className="mb-3 flex justify-between flex-wrap gap-3">
             <strong>
-              {e.review_target ? reviewName(e.review_target) : "기존 기획서 · 대상 미기록"}
+              {e.review_target
+                ? reviewName(e.review_target)
+                : "기존 기획서 · 대상 미기록"}
             </strong>
             {e.id && (
               <select
@@ -234,22 +272,17 @@ export function Dashboard() {
                 value={e.review_status ?? "received"}
                 disabled={loading}
                 onChange={async (event) => {
-                  const status = event.target.value;
+                  if (!e.id) return;
+                  const status = event.target.value as keyof typeof statuses;
                   setLoading(true);
                   setError("");
                   try {
-                    const response = await fetch("/api/ai", {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                        Authorization: "Bearer " + credential.current,
-                      },
-                      body: JSON.stringify({
-                        action: "status",
-                        id: e.id,
-                        status,
-                      }),
+                    const response = await request({
+                      action: "status",
+                      id: e.id,
+                      status,
                     });
+                    if (response.status === 401) return;
                     if (!response.ok) throw new Error();
                     setEvents((await response.json()).events);
                   } catch {

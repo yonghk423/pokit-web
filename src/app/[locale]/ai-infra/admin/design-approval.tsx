@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { PillButton } from "@/components/pill-button";
 import type { DesignReview } from "@/lib/ai/design-reviews";
+import type { AdminAction } from "@/lib/ai/admin";
 import type { WorkspaceEvent } from "@/lib/ai/store";
 
 export function DesignApproval({
-  authorization,
+  send,
   alerts,
 }: {
-  authorization: () => string;
+  send: (action: AdminAction) => Promise<Response>;
   alerts: WorkspaceEvent[];
 }) {
   const [reviews, setReviews] = useState<DesignReview[]>([]);
@@ -22,23 +23,16 @@ export function DesignApproval({
     setBusy(true);
     setNotice("");
     try {
-      const response = await fetch("/api/ai", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: authorization(),
-        },
-        body: JSON.stringify(
-          review
-            ? {
-                action: "design-share",
-                number: review.number,
-                sha: review.sha,
-                approved: true,
-              }
-            : { action: "design-list" },
-        ),
-      });
+      const response = await send(
+        review
+          ? {
+              action: "design-share",
+              number: review.number,
+              sha: review.sha,
+              approved: true,
+            }
+          : { action: "design-list" },
+      );
       const data = await response.json();
       if (!response.ok) {
         setNotice(data.error);
@@ -47,7 +41,7 @@ export function DesignApproval({
       if (review) {
         setSent((ids) => [...ids, review.sha]);
         setNotice(
-          "전송을 승인했습니다. 같은 커밋은 한 번만 등록됩니다. n8n이 대기열을 확인한 후 다시 로그인하면 상태를 볼 수 있어요.",
+          "전송을 승인했습니다. 같은 커밋은 한 번만 등록됩니다. n8n이 대기열을 확인한 후 새로고침하면 상태를 볼 수 있어요.",
         );
       } else {
         setReviews(data.reviews);

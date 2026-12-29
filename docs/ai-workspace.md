@@ -4,7 +4,9 @@
 
 ## 관리자 화면
 
-`/ko/ai-infra/admin`에서 `WORKSPACE_ADMIN_TOKEN`을 입력한다. 최근 활동 최대 500건 안에서 AI 성공 건, 예시와 템플릿 생성 건, 피드백 개수와 평균 평점을 표시한다. 조회 후 ‘화면 잠그기’를 누른다. 웹에 접속한 고유 인원이나 절약한 시간은 측정하지 않는다.
+처음 사용하는 브라우저에서는 통합 대시보드 전용 링크를 열고 ‘관리’를 누른다. 연결한 브라우저에서는 `/ko/ai-infra/admin`을 바로 열 수 있다. 최근 활동 최대 500건 안에서 AI 성공 건, 예시와 템플릿 생성 건, 피드백 개수와 평균 평점을 표시한다. 웹에 접속한 고유 인원이나 절약한 시간은 측정하지 않는다.
+
+전용 링크로 통합 대시보드와 관리자 화면의 조회, 변경, 디자인 리뷰 전송 승인 권한을 얻을 수 있다. 링크는 공유하지 않는다. 브라우저 연결은 180일 동안 유지된다. 어느 화면에서든 ‘기기 연결 해제’를 누르면 해당 브라우저의 두 화면에서 쓰는 쿠키가 삭제된다. 링크가 노출되면 서버의 `ANALYTICS_LINK_HASH`를 교체해 기존 링크와 모든 연결을 무효화한다.
 
 ## 작성 방식
 
@@ -19,12 +21,13 @@
 
 | 환경 변수 | 용도 |
 | --- | --- |
-| WORKSPACE_ADMIN_TOKEN | 관리자 조회 전용 키. 24자 이상 |
+| ANALYTICS_LINK_HASH | 통합 대시보드와 관리자 화면 전용 링크 검증에 사용하는 서버 비밀 값 |
+| WORKSPACE_ADMIN_TOKEN | 스크립트의 관리자 API 호출용 토큰. 24자 이상 |
 | WORKSPACE_SUPABASE_URL | 이 기능에 사용할 별도 Supabase 프로젝트의 기본 URL |
 | WORKSPACE_SUPABASE_SERVICE_KEY | 같은 프로젝트의 서버용 secret 또는 service_role JWT |
 | WORKSPACE_OPENAI_KEY | 웹 전용 Responses API 키 |
 | WORKSPACE_SLACK_WEBHOOK | 웹 의견 알림 전용 Slack Incoming Webhook |
-| WORKSPACE_RETRY_TOKEN | n8n 예약 전송 전용 인증 토큰. 관리자 키와 별개 |
+| WORKSPACE_RETRY_TOKEN | n8n 예약 전송 전용 인증 토큰. 관리자 API 토큰과 별개 |
 | WORKSPACE_N8N_TOKEN | 대체 구성에서 사용하는 두 Webhook의 Header Auth 공통 값 |
 | WORKSPACE_GENERATE_URL | 실제 생성 워크플로의 HTTPS Production URL |
 | WORKSPACE_FEEDBACK_URL | Slack 통지 워크플로의 HTTPS Production URL |
