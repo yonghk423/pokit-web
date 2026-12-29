@@ -5,7 +5,7 @@ import type { Locale } from "../copy";
 import { labels } from "./labels";
 import { drinks, reactions, type Room, type Activity } from "./room";
 
-const poses = [
+export const poses = [
   "browsing",
   "seated-reader",
   "seated-coffee",

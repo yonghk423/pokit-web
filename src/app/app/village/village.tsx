@@ -17,6 +17,8 @@ import { Cafe } from "./cafe/cafe";
 import { labels } from "./cafe/labels";
 import { Chat } from "./cafe/chat";
 import "./cafe/cafe.css";
+import { PublicChat } from "./cafe/public-chat";
+import "./cafe/public-chat.css";
 import { useVillagePresence } from "./use-village-presence";
 import { VillageMonitor } from "./village-monitor";
 import { FeedCard } from "./feed-card";
@@ -690,6 +692,25 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
             {...presence}
             profile={member ? profile : ""}
             locked={locked || nameLimited}
+          />
+        )}
+        {tab === "cafe" && mode !== "off" && (
+          <PublicChat
+            key={member ? "reader:" + profile : "visitor"}
+            locale={locale}
+            visit={visit}
+            room={presence.room}
+            pose={presence.activity.pose}
+            paused={paused}
+            share={presence.share}
+            profile={member ? profile : ""}
+            locked={locked || nameLimited}
+            onBlocked={() => void perform(() => list(scope))}
+            signIn={() => {
+              setSection("reviews");
+              if (!member) setShowLogin(true);
+              window.scrollTo({ top: 0 });
+            }}
           />
         )}
         {tab === "ai" &&

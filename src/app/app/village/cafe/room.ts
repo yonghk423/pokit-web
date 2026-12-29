@@ -9,6 +9,7 @@ export type Room = {
   visitors: Guest[];
   update: (activity: Activity) => void;
   react: (code: number) => Promise<boolean>;
+  onMessages: (fn: () => void) => () => void;
 };
 export type Update = (room: Room | null) => void;
 export function joinCafe(
@@ -115,7 +116,8 @@ export function joinCafe(
       const visitors = [...members.values()].sort(
         (a, b) => Number(b.self) - Number(a.self) || a.id.localeCompare(b.id),
       );
-      if (visitors.some((v) => v.self)) publish({ visitors, update, react });
+      if (visitors.some((v) => v.self))
+        publish({ visitors, update, react, onMessages });
       else if (identities.has(ticket)) publish(null);
     } catch {
       if (connected) {
@@ -131,9 +133,20 @@ export function joinCafe(
       }
     }
   }
+  const listeners = new Set<() => void>();
+  function onMessages(fn: () => void) {
+    listeners.add(fn);
+    return () => {
+      listeners.delete(fn);
+    };
+  }
   const last = new Map<string, number>();
   room
     .on("presence", { event: "sync" }, () => void sync())
+    // Untrusted broadcasts are only invalidations. The API determines the visible rows.
+    .on("broadcast", { event: "messages" }, () => {
+      if (connected) listeners.forEach((notify) => notify());
+    })
     .on("broadcast", { event: "hello" }, ({ payload }) => {
       const card = identities.get(payload?.ticket);
       const code = payload?.code;
@@ -159,6 +172,7 @@ export function joinCafe(
   const expiry = window.setInterval(sync, 30000);
   return () => {
     connected = false;
+    listeners.clear();
     abort.abort();
     clearInterval(expiry);
     clearTimeout(trackRetry);

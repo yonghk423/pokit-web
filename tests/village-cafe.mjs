@@ -35,6 +35,7 @@ const { NextRequest } = require("next/server");
 const { POST: session } = require(root + "session/route.ts");
 const { POST: live } = require(root + "live/route.ts");
 const { POST: visitors } = require(root + "live/visitors/route.ts");
+const { POST: messages } = require(root + "live/messages/route.ts");
 const { POST: chat } = require(root + "ai/route.ts");
 const { exchange } = require(root + "exchange.ts");
 const { authorized } = require(root + "ai/guard.ts");
@@ -59,6 +60,55 @@ const auth = {
   "x-village-csrf": "csrf",
   cookie: "village=web",
 };
+
+test("public chat authenticates writes, rejects identity fields and never calls the AI", async (t) => {
+  const input = {
+    action: "send",
+    request: randomUUID(),
+    text: "  반가워요 👋  ",
+    share: false,
+    pose: 2,
+  };
+  const send = (payload, extra = auth) =>
+    messages(post("live/messages", payload, extra));
+  const calls = [];
+  let reply = { messages: [] };
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.ok(url.endsWith("/rpc/village_cafe_messages"));
+    calls.push(JSON.parse(opts.body));
+    return Response.json(reply);
+  });
+  assert.equal((await send(input, {})).status, 401);
+  assert.equal(
+    (await send(input, { ...auth, origin: "https://example.org" })).status,
+    403,
+  );
+  for (const extra of [
+    { name: "다른 사람" },
+    { text: " " },
+    { text: "a".repeat(301) },
+    { pose: 6 },
+    { share: "false" },
+    { request: null },
+  ]) {
+    assert.equal((await send({ ...input, ...extra })).status, 400);
+  }
+  assert.equal(calls.length, 0);
+  const read = await send({ action: "list" }, {});
+  assert.equal(read.headers.get("cache-control"), "private, no-store");
+  assert.equal(calls[0].session_hash, null);
+  assert.equal((await send(input)).status, 200);
+  assert.equal(calls[1].data.text, "반가워요 👋");
+  assert.equal(calls[1].document, viewId);
+  assert.equal(calls[1].session_hash.length, 64);
+  assert.equal(calls[1].csrf_hash.length, 64);
+  reply = { error: "slow" };
+  assert.equal((await send(input)).status, 429);
+  reply = { error: "disabled" };
+  assert.equal((await send(input)).status, 403);
+  reply = null;
+  assert.equal((await send(input)).status, 401);
+});
 
 test("anonymous by default, opt-in verified name, no observer badge disclosure", async () => {
   const get = async (option) =>
@@ -261,6 +311,12 @@ test("café resolves only issued cards, batches 50 guests and removes departed g
     await new Promise(setImmediate);
     assert.equal(result.visitors.length, 50);
     assert.equal(result.visitors[0].id, "guest2");
+    const notifications = [];
+    const stop = result.onMessages((...args) => notifications.push(args));
+    events.messages({ payload: { text: "forged" } });
+    stop();
+    events.messages({ payload: {} });
+    assert.deepEqual(notifications, [[]]);
     result.update({ pose: 2, drink: 1 });
     assert.deepEqual(tracked.at(-1), { ticket: "guest2", pose: 2, drink: 1 });
     assert.equal(await result.react(0), true);
