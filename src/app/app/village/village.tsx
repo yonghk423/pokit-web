@@ -554,6 +554,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
   const allowRestore = !cafe?.book;
   const startInCafe = allowRestore && !!cafe && tabQuery === "cafe";
   const [section, setSection] = useState<"reviews" | "cafe" | "ai">(startInCafe ? "cafe" : "reviews");
+  const [chatOpened, setChatOpened] = useState(false);
   const [paused, setPaused] = useState(false);
   const ct = labels(locale);
   const nativeEvent = useEffectEvent(
@@ -678,6 +679,7 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
                 disabled={busy}
                 onClick={() => {
                   setPicking(false);
+                  if (item === "ai") setChatOpened(true);
                   setSection(item);
                 }}
               >
@@ -713,27 +715,25 @@ function VillageContent({ previewLabels, providerLogos, cafe }: Props & { cafe?:
             }}
           />
         )}
-        {tab === "ai" &&
-          app &&
-          (member && profile && !locked && !nameLimited ? (
+        {app && member && profile && !locked && !nameLimited && chatOpened && (
+          <div hidden={tab !== "ai"}>
             <Chat key={profile} visit={visit} locale={locale} preview={setPreview} />
-          ) : (
-            !locked &&
-            !nameLimited && (
-              <div className="bc-line">
-                <span className="bc-note">{ct("login")}</span>
-                <PillButton
-                  leadingIcon={false}
-                  onClick={() => {
-                    setSection("reviews");
-                    if (!member) setShowLogin(true);
-                  }}
-                >
-                  {t(member ? "nick" : "login")} ›
-                </PillButton>
-              </div>
-            )
-          ))}
+          </div>
+        )}
+        {tab === "ai" && app && (!member || !profile) && !locked && !nameLimited && (
+          <div className="bc-line">
+            <span className="bc-note">{ct("login")}</span>
+            <PillButton
+              leadingIcon={false}
+              onClick={() => {
+                setSection("reviews");
+                if (!member) setShowLogin(true);
+              }}
+            >
+              {t(member ? "nick" : "login")} ›
+            </PillButton>
+          </div>
+        )}
       </div>
     </>
   );

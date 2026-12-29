@@ -1,6 +1,6 @@
 import Image from "next/image";
 import wave from "@/assets/daylight/library-wave.webp";
-import { useState, useEffect, useRef } from "react";
+import { memo, useState, useEffect, useRef } from "react";
 import type { Visit } from "../visit";
 import type { Preview } from "../book-preview";
 import { VillageCover } from "../book-preview";
@@ -18,7 +18,7 @@ function NanaReply({ text }: { text: string }) {
   );
 }
 
-export function Chat({
+export const Chat = memo(function Chat({
   visit,
   locale,
   preview,
@@ -264,4 +264,4 @@ export function Chat({
       )}
     </section>
   );
-}
+});
