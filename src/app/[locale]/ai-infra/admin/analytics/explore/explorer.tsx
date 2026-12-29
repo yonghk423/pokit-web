@@ -127,6 +127,7 @@ export default function Explorer({
     try {
       const res = await fetch("/api/analytics/explore", {
         method: "POST",
+        credentials: board.visitor ? "omit" : "same-origin",
         headers: { "Content-Type": "application/json" },
         redirect: "error",
         cache: "no-store",

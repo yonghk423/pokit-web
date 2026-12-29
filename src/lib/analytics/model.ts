@@ -109,6 +109,7 @@ export type Report = {
   ai: boolean;
 };
 export type Board = {
+  visitor?: boolean;
   settings: Settings;
   snapshots: Partial<Record<Source, Snapshot>>;
   reports: Report[];

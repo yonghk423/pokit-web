@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Analytics } from "./analytics";
 
 export const metadata: Metadata = {
-  title: "POKIT · 관리자",
+  title: "POKIT × POKIT Story · 통합 대시보드",
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 };

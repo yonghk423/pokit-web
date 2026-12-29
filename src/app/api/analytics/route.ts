@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { NextRequest } from "next/server";
 import { linkAccess, rememberLink } from "@/lib/analytics/link";
+import { publicBoard } from "@/lib/analytics/public";
 import { imported } from "@/lib/analytics/import";
 import {
   authorized,
@@ -29,8 +30,9 @@ export async function POST(req: NextRequest) {
     return reply({ error: "요청 출처를 확인해 주세요." }, 403);
   const admin = authorized(req, process.env.WORKSPACE_ADMIN_TOKEN);
   const access = admin ? undefined : await linkAccess(req);
-  if (!admin && !access)
-    return reply({ error: "전용 링크로 열어 주세요." }, 401);
+  const visitor = !admin && !access;
+  if (visitor && req.headers.has("authorization"))
+    return reply({ error: "관리자 연결을 확인해 주세요." }, 401);
   if (
     req.headers.get("content-type")?.split(";")[0] !== "application/json" ||
     Number(req.headers.get("content-length")) > 80000
@@ -40,6 +42,8 @@ export async function POST(req: NextRequest) {
   if (!parsed.success)
     return reply({ error: "지표 설정과 숫자 범위를 확인해 주세요." }, 400);
   const data = parsed.data;
+  if (visitor && data.action !== "view")
+    return reply({ error: "관리자 권한이 필요해요." }, 401);
   if (data.action === "lock")
     return access
       ? rememberLink(reply({ ok: true }), access.key, true)
@@ -49,6 +53,7 @@ export async function POST(req: NextRequest) {
   if (data.action === "sync" && process.env.ANALYTICS_GOOGLE_JSON)
     return reply({ error: "서버에서 수집해 주세요." }, 409);
   try {
+    if (visitor) return reply(publicBoard(await dashboard("view")));
     const response = reply(
       await dashboard(
         data.action,

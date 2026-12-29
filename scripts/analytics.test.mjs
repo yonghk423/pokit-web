@@ -346,7 +346,7 @@ test("one-click entry stays under the dashboard API path and can be revoked", as
     .update(entry)
     .digest("hex");
   const origin = "https://www.pokitstory.com";
-  const request = (extra = {}) =>
+  const request = (extra = {}, action = "view") =>
     new NextRequest(origin + "/api/analytics", {
       method: "POST",
       headers: {
@@ -355,9 +355,9 @@ test("one-click entry stays under the dashboard API path and can be revoked", as
         "Content-Type": "application/json",
         ...extra,
       },
-      body: JSON.stringify({ action: "view" }),
+      body: JSON.stringify({ action }),
     });
-  assert.equal((await POST(request())).status, 401);
+  assert.equal((await POST(request({}, "run"))).status, 401);
   const authorization = "Bearer " + entry;
   assert.equal(
     await linkAccess(request({ authorization, origin: "https://example.com" })),
@@ -384,7 +384,7 @@ test("one-click entry stays under the dashboard API path and can be revoked", as
   assert.equal(await linkAccess(request({ cookie })), undefined);
 });
 
-test("Explorer selects search content, keeps missing dates and rejects anonymous access", async () => {
+test("Explorer selects search content, keeps missing dates and restricts paid AI", async () => {
   const { interpret, spikes } = await import("../src/lib/analytics/explore.ts");
   const { POST: explore } =
     await import("../src/app/api/analytics/explore/route.ts");
@@ -408,10 +408,46 @@ test("Explorer selects search content, keeps missing dates and rejects anonymous
       await explore(
         new NextRequest("https://www.pokitstory.com/api/analytics/explore", {
           method: "POST",
-          body: JSON.stringify(base),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...base, analyze: true }),
         }),
       )
     ).status,
     401,
   );
+});
+
+test("Public dashboard preserves aggregate data without IDs or operational settings", async () => {
+  const { publicBoard } = await import("../src/lib/analytics/public.ts");
+  const board = data();
+  board.settings.app = "1234567";
+  board.settings.widgets[0].threshold = 9876;
+  board.snapshots.search.property = "private-id";
+  board.snapshots.search.error = "private-error";
+  const result = publicBoard(board);
+  assert.equal(result.visitor, true);
+  assert.equal(result.ai, false);
+  assert.equal(result.settings.app, "");
+  assert.notEqual(result.settings.widgets[0].threshold, 9876);
+  assert.equal(result.snapshots.search.property, "");
+  assert.ok(!JSON.stringify(result).includes("private-error"));
+  assert.deepEqual(result.snapshots.search.data, board.snapshots.search.data);
+  assert.equal(board.settings.app, "1234567");
+});
+
+test("Anonymous readers cannot change collection settings or trigger a paid run", async () => {
+  for (const data of [
+    { action: "save", settings: defaults() },
+    { action: "run" },
+    { action: "lock" },
+  ]) {
+    const response = await POST(
+      new Request("https://www.pokitstory.com/api/analytics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      }),
+    );
+    assert.equal(response.status, 401);
+  }
 });

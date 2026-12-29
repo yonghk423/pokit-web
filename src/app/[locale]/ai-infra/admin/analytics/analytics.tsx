@@ -42,7 +42,7 @@ function changeColor(fact: Evidence) {
   const change = (fact.change ?? 0) * (fact.id === "position" ? -1 : 1);
   return change === 0 ? undefined : change > 0 ? styles.up : styles.down;
 }
-function Logo() {
+function Logo({ visitor = true }: { visitor?: boolean }) {
   return (
     <div className={styles.logo}>
       <Image
@@ -52,11 +52,11 @@ function Logo() {
         height={32}
         className="rounded-xl"
       />
-      POKIT <small>PRIVATE</small>
+      POKIT <small>{visitor ? "ANALYTICS" : "ADMIN"}</small>
     </div>
   );
 }
-export function Analytics() {
+export function Analytics({ portfolio = false }: { portfolio?: boolean }) {
   const [board, setBoard] = useState<Board>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -86,6 +86,7 @@ export function Analytics() {
       try {
         const response = await fetch("/api/analytics", {
           method: "POST",
+          credentials: portfolio ? "omit" : "same-origin",
           redirect: "error",
           cache: "no-store",
           headers: {
@@ -104,13 +105,47 @@ export function Analytics() {
             setBoard(undefined);
             setEdit(false);
             entry.current = "";
-            if (action === "view") return;
+            if (action === "view") {
+              setError("연결을 확인하고 다시 시도해 주세요.");
+              return;
+            }
           }
           setError(data.error ?? "잠시 후 다시 시도해 주세요.");
           return;
         }
         entry.current = "";
-        if (action === "lock") return;
+        if (action === "lock") {
+          window.location.reload();
+          return;
+        }
+        if (data.visitor) {
+          try {
+            const saved = JSON.parse(
+              localStorage.getItem("pokit.dashboard.display") || "null",
+            );
+            if (
+              Array.isArray(saved) &&
+              saved.length === data.settings.widgets.length &&
+              new Set(saved.map((w) => w.id)).size === saved.length
+            ) {
+              const widgets = saved.map((w) => {
+                const source = data.settings.widgets.find(
+                  (item: Settings["widgets"][number]) => item.id === w.id,
+                );
+                if (
+                  !source ||
+                  typeof w.visible !== "boolean" ||
+                  !["line", "bar"].includes(w.chart)
+                )
+                  throw new Error();
+                return { ...source, visible: w.visible, chart: w.chart };
+              });
+              data.settings.widgets = widgets;
+            }
+          } catch {
+            /* Storage can be unavailable in private browsing. */
+          }
+        }
         setBoard(data);
         setEdit(false);
         if (action === "run") {
@@ -144,12 +179,12 @@ export function Analytics() {
         }
       }
     },
-    [clear],
+    [clear, portfolio],
   );
   useEffect(() => {
     const show = () => {
       const match = /^#open=([\w-]{43})$/.exec(window.location.hash);
-      if (match) {
+      if (!portfolio && match) {
         entry.current = match[1];
         window.history.replaceState(
           window.history.state,
@@ -176,7 +211,7 @@ export function Analytics() {
       window.removeEventListener("pageshow", restore);
       window.removeEventListener("hashchange", followLink);
     };
-  }, [send, clear]);
+  }, [send, clear, portfolio]);
   if (!board)
     return (
       <div className={styles.root}>
@@ -194,7 +229,7 @@ export function Analytics() {
             <p>
               {busy === "lock"
                 ? "이 브라우저에서 연결을 해제하고 있어요."
-                : "전용 링크로 열면 이 브라우저에서 바로 볼 수 있어요."}
+                : "대시보드를 열고 있어요…"}
             </p>
           )}
         </div>
@@ -203,23 +238,27 @@ export function Analytics() {
   return (
     <div className={styles.root}>
       <header className={styles.row}>
-        <Logo />
-        <div className={styles.group}>
-          <PillLink href="/ko/ai-infra/admin" prefetch={false}>
-            관리
-          </PillLink>
-          <PillButton onClick={() => send("lock")}>기기 연결 해제</PillButton>
-        </div>
+        <Logo visitor={board.visitor === true} />
+        {!board.visitor && (
+          <div className={styles.group}>
+            <PillLink href="/ko/ai-infra/admin" prefetch={false}>
+              관리
+            </PillLink>
+            <PillButton onClick={() => send("lock")}>기기 연결 해제</PillButton>
+          </div>
+        )}
       </header>
       <div className={styles.heading}>
         <div>
           <h1>통합 대시보드</h1>
           <p>
-            {board.scheduled && board.google
-              ? "매일 오전 9시 예약 · 한국 시간"
-              : board.snapshots.search?.success
-                ? "로컬 동기화 · 한국 시간"
-                : "자동 수집 연결 대기"}
+            {board.visitor
+              ? "Google Analytics · Search Console"
+              : board.scheduled && board.google
+                ? "매일 오전 9시 예약 · 한국 시간"
+                : board.snapshots.search?.success
+                  ? "로컬 동기화 · 한국 시간"
+                  : "자동 수집 연결 대기"}
             　·　최근 실행 {stamp(board.snapshots.search?.checked)}
           </p>
         </div>
@@ -236,13 +275,17 @@ export function Analytics() {
           <PillButton
             disabled={!!busy}
             className={styles.primary}
-            onClick={() => send("run")}
+            onClick={() => send(board.visitor ? "view" : "run")}
           >
-            {busy === "run"
-              ? "분석 중…"
-              : board.google
-                ? "지금 수집"
-                : "저장 자료 분석"}
+            {board.visitor
+              ? busy
+                ? "조회 중…"
+                : "새로고침"
+              : busy === "run"
+                ? "분석 중…"
+                : board.google
+                  ? "지금 수집"
+                  : "저장 자료 분석"}
           </PillButton>
         </div>
       </div>
@@ -256,7 +299,27 @@ export function Analytics() {
             setEdit(false);
             setError("");
           }}
-          save={(s) => send("save", s)}
+          visitor={board.visitor}
+          save={(s) => {
+            if (!board.visitor) return void send("save", s);
+            setBoard({ ...board, settings: s });
+            setEdit(false);
+            try {
+              localStorage.setItem(
+                "pokit.dashboard.display",
+                JSON.stringify(
+                  s.widgets.map(({ id, chart, visible }) => ({
+                    id,
+                    chart,
+                    visible,
+                  })),
+                ),
+              );
+              setMessage("이 브라우저에 표시 설정을 저장했어요.");
+            } catch {
+              setMessage("지금 열린 화면에만 적용했어요.");
+            }
+          }}
           busy={!!busy}
           error={error}
         />
@@ -383,9 +446,11 @@ function Overview({ board }: { board: Board }) {
             <div className={styles.empty}>
               <h2>아직 표시할 추세가 없어요</h2>
               <p>
-                {board.google
-                  ? "연결 상태를 확인하고 ‘지금 수집’을 눌러 주세요."
-                  : "Google 연결을 확인하거나 로컬에서 자료를 동기화해 주세요."}
+                {board.visitor
+                  ? "다른 지표나 기간을 선택해 주세요."
+                  : board.google
+                    ? "연결 상태를 확인하고 ‘지금 수집’을 눌러 주세요."
+                    : "Google 연결을 확인하거나 로컬에서 자료를 동기화해 주세요."}
               </p>
             </div>
           )}
@@ -507,11 +572,13 @@ function Overview({ board }: { board: Board }) {
         })}
       </div>
       <footer className={styles.footer}>
-        <small>
-          Google 계정 {board.google ? "설정됨" : "연결 필요"}　·　AI{" "}
-          {board.ai ? "설정됨" : "연결 필요"}　·　예약 실행{" "}
-          {board.scheduled ? "설정됨" : "연결 필요"}
-        </small>
+        {!board.visitor && (
+          <small>
+            Google 계정 {board.google ? "설정됨" : "연결 필요"}　·　AI{" "}
+            {board.ai ? "설정됨" : "연결 필요"}　·　예약 실행{" "}
+            {board.scheduled ? "설정됨" : "연결 필요"}
+          </small>
+        )}
         <p>
           빈 날짜는 0으로 채우지 않아요. 지연되거나 누락된 기간은 분석과
           알림에서 제외해요.

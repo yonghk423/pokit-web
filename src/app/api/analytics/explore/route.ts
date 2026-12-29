@@ -49,7 +49,7 @@ async function ask<T extends z.ZodType>(
 }
 export async function POST(req: NextRequest) {
   const access = await linkAccess(req);
-  if (!access || access.issue)
+  if (req.headers.has("authorization") || access?.issue)
     return reply({ error: "전용 링크로 다시 연결해 주세요." }, 401);
   const raw = await readWorkspaceRequest(req);
   if (raw instanceof Response) return raw;
@@ -58,7 +58,9 @@ export async function POST(req: NextRequest) {
     return reply({ error: "기간과 질문을 확인해 주세요." }, 400);
   const { question, until, analyze, source, days, view } = parsed.data;
   let chosen: Plan = { source, days, view };
-  const key = process.env.WORKSPACE_OPENAI_KEY;
+  const key = access ? process.env.WORKSPACE_OPENAI_KEY : undefined;
+  if (!access && analyze)
+    return reply({ error: "관리자 권한이 필요해요." }, 401);
   let planned = false;
   if (question) {
     chosen = interpret(question, chosen);

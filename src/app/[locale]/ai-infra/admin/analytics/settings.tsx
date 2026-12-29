@@ -10,12 +10,14 @@ import {
 import styles from "./analytics.module.css";
 
 export function SettingsDialog({
+  visitor,
   settings,
   close,
   save,
   busy,
   error,
 }: {
+  visitor?: boolean;
   settings: Settings;
   close: () => void;
   save: (settings: Settings) => void;
@@ -66,36 +68,47 @@ export function SettingsDialog({
           </PillButton>
         </header>
         <div className={styles.scroller}>
-          <h3>Google Analytics 속성 ID</h3>
-          <div className={styles.pair}>
-            {(["app", "web"] as const).map((key) => (
-              <label key={key}>
-                {sources[key]} {key === "app" ? "· Daylight" : ""}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[1-9][0-9]{3,13}"
-                  placeholder="숫자로 입력"
-                  value={draft[key]}
-                  onChange={(e) =>
-                    set({ ...draft, [key]: e.target.value.trim() })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-          <small>
-            속성을 바꾸면 다음 수집부터 적용돼요. Search Console은
-            www.pokitstory.com에 연결해요.
-          </small>
+          {!visitor && (
+            <>
+              <h3>Google Analytics 속성 ID</h3>
+              <div className={styles.pair}>
+                {(["app", "web"] as const).map((key) => (
+                  <label key={key}>
+                    {sources[key]} {key === "app" ? "· Daylight" : ""}
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[1-9][0-9]{3,13}"
+                      placeholder="숫자로 입력"
+                      value={draft[key]}
+                      onChange={(e) =>
+                        set({ ...draft, [key]: e.target.value.trim() })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              <small>
+                속성을 바꾸면 다음 수집부터 적용돼요. Search Console은
+                www.pokitstory.com에 연결해요.
+              </small>
+            </>
+          )}
           <h3>지표 추가 및 관리</h3>
-          <p>
-            화면에서 빼도 분석과 알림은 별도로 유지돼요. 기존 리포트도 남아요.
-          </p>
-          <p>
-            직전 7일 값이 최소값 이상이면 증감 기준을 적용해요. 중요도 5가 가장
-            높아요.
-          </p>
+          {visitor ? (
+            <p>표시할 지표와 순서, 차트 종류를 이 브라우저에만 저장해요.</p>
+          ) : (
+            <>
+              <p>
+                화면에서 빼도 분석과 알림은 별도로 유지돼요. 기존 리포트도
+                남아요.
+              </p>
+              <p>
+                직전 7일 값이 최소값 이상이면 증감 기준을 적용해요. 중요도 5가
+                가장 높아요.
+              </p>
+            </>
+          )}
           {draft.widgets.map((w, i) => {
             const [source, name, unit, description] = metrics[w.id];
             const title = sources[source] + " " + name;
@@ -134,16 +147,20 @@ export function SettingsDialog({
                       ["ai", "AI 분석"],
                       ["alert", "화면 알림"],
                     ] as const
-                  ).map(([key, label]) => (
-                    <label key={key}>
-                      <input
-                        type="checkbox"
-                        checked={w[key]}
-                        onChange={(e) => update(i, { [key]: e.target.checked })}
-                      />
-                      {label}
-                    </label>
-                  ))}
+                  )
+                    .filter(([key]) => !visitor || key === "visible")
+                    .map(([key, label]) => (
+                      <label key={key}>
+                        <input
+                          type="checkbox"
+                          checked={w[key]}
+                          onChange={(e) =>
+                            update(i, { [key]: e.target.checked })
+                          }
+                        />
+                        {label}
+                      </label>
+                    ))}
                 </div>
                 <div className={styles.inputs}>
                   <label>
@@ -158,46 +175,50 @@ export function SettingsDialog({
                       <option value="bar">막대</option>
                     </select>
                   </label>
-                  <label>
-                    중요도
-                    <select
-                      value={w.priority}
-                      onChange={(e) =>
-                        update(i, { priority: Number(e.target.value) })
-                      }
-                    >
-                      {[1, 2, 3, 4, 5].map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    증감 ({w.id === "ctr" ? "%p" : "%"})
-                    <input
-                      required
-                      type="number"
-                      min=".01"
-                      step=".01"
-                      max="10000"
-                      value={Number.isNaN(w.threshold) ? "" : w.threshold}
-                      onChange={(e) =>
-                        update(i, { threshold: e.target.valueAsNumber })
-                      }
-                    />
-                  </label>
-                  <label>
-                    최소값 ({unit})
-                    <input
-                      required
-                      type="number"
-                      min="0"
-                      max="1000000000"
-                      value={Number.isNaN(w.minimum) ? "" : w.minimum}
-                      onChange={(e) =>
-                        update(i, { minimum: e.target.valueAsNumber })
-                      }
-                    />
-                  </label>
+                  {!visitor && (
+                    <>
+                      <label>
+                        중요도
+                        <select
+                          value={w.priority}
+                          onChange={(e) =>
+                            update(i, { priority: Number(e.target.value) })
+                          }
+                        >
+                          {[1, 2, 3, 4, 5].map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        증감 ({w.id === "ctr" ? "%p" : "%"})
+                        <input
+                          required
+                          type="number"
+                          min=".01"
+                          step=".01"
+                          max="10000"
+                          value={Number.isNaN(w.threshold) ? "" : w.threshold}
+                          onChange={(e) =>
+                            update(i, { threshold: e.target.valueAsNumber })
+                          }
+                        />
+                      </label>
+                      <label>
+                        최소값 ({unit})
+                        <input
+                          required
+                          type="number"
+                          min="0"
+                          max="1000000000"
+                          value={Number.isNaN(w.minimum) ? "" : w.minimum}
+                          onChange={(e) =>
+                            update(i, { minimum: e.target.valueAsNumber })
+                          }
+                        />
+                      </label>
+                    </>
+                  )}
                 </div>
               </fieldset>
             );
@@ -212,15 +233,15 @@ export function SettingsDialog({
           {error && <p role="alert">{error}</p>}
           <div className={styles.row}>
             <small>
-              {draft.widgets.filter((w) => w.visible).length}개 표시 · 다음
-              분석부터 적용
+              {draft.widgets.filter((w) => w.visible).length}개 표시{" "}
+              {visitor ? "" : "· 다음 분석부터 적용"}
             </small>
             <PillButton
               type="submit"
               className={styles.primary}
               disabled={busy}
             >
-              {busy ? "저장 중" : "설정 저장"}
+              {busy ? "저장 중" : visitor ? "내 화면에 적용" : "설정 저장"}
             </PillButton>
           </div>
         </footer>
