@@ -69,6 +69,20 @@ function withRequestHints(request: NextRequest, pathname: string) {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Keep the bookmark independent of locale detection and retain admin layout hints.
+  const analyticsPath = "/ko/ai-infra/admin/analytics";
+  if (pathname === "/infra") {
+    const destination = request.nextUrl.clone();
+    destination.pathname = analyticsPath;
+    return NextResponse.rewrite(destination, {
+      request: { headers: withRequestHints(request, analyticsPath) },
+    });
+  }
+  if (pathname === analyticsPath) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = "/infra";
+    return NextResponse.redirect(destination);
+  }
   // Retired public tools and their legacy aliases must not enter locale routing.
   if (
     /^\/storybook(?:\/|$)/.test(pathname) ||
