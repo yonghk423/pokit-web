@@ -46,10 +46,11 @@ export function workspaceConfig() {
     notify: Boolean(token && process.env.WORKSPACE_FEEDBACK_URL),
   };
 }
-async function database(
+export async function database(
   resource: string,
   data?: unknown,
   method = data ? "POST" : "GET",
+  conflict: "ignore" | "merge" = "ignore",
 ) {
   if (!url || !key) throw new Error("Storage not configured");
   const response = await fetch(
@@ -61,7 +62,7 @@ async function database(
           ? { Prefer: "return=representation" }
           : {}),
         ...(method === "POST" && resource.endsWith("?on_conflict=id")
-          ? { Prefer: "resolution=ignore-duplicates" }
+          ? { Prefer: "resolution=" + conflict + "-duplicates" }
           : {}),
         apikey: key,
         ...(!key.startsWith("sb_secret_") && {
@@ -75,7 +76,14 @@ async function database(
       signal: AbortSignal.timeout(5000),
     },
   );
-  if (!response.ok) throw new Error("Storage unavailable");
+  if (!response.ok) {
+    if (resource.includes("pokit_analytics")) {
+      const code = (await response.json().catch(() => null))?.code;
+      console.warn("[analytics] storage", method, response.status,
+        typeof code === "string" && /^[A-Z0-9]{5,10}$/.test(code) ? code : "unknown");
+    }
+    throw new Error("Storage unavailable");
+  }
   return response;
 }
 

@@ -1,6 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { createClient } from "@supabase/supabase-js";
+import { database } from "@/lib/ai/store";
 import { brief } from "./briefing";
 import { accessToken, collect } from "./google";
 import {
@@ -50,52 +50,29 @@ export function reply(data: unknown, status = 200) {
   });
 }
 const table = "pokit_analytics";
-function database() {
-  const url = process.env.WORKSPACE_SUPABASE_URL;
-  const key = process.env.WORKSPACE_SUPABASE_SERVICE_KEY;
-  if (!url || !key) throw new Error("Storage missing");
-  return createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-    global: {
-      fetch: (url, init) =>
-        fetch(url, {
-          ...init,
-          cache: "no-store",
-          signal: AbortSignal.timeout(6500),
-        }),
-    },
-  });
-}
-type Database = ReturnType<typeof database>;
-async function load(db: Database): Promise<Board> {
+async function load(): Promise<Board> {
   const [config, history] = await Promise.all([
-    db
-      .from(table)
-      .select("id,payload")
-      .in("id", ["settings", "latest"])
-      .throwOnError(),
-    db
-      .from(table)
-      .select("payload")
-      .like("id", "report:%")
-      .order("id", { ascending: false })
-      .limit(30)
-      .throwOnError(),
+    database(table + "?select=id,payload&id=in.(settings,latest)").then(
+      (r) => r.json() as Promise<{ id: string; payload: unknown }[]>,
+    ),
+    database(
+      table + "?select=payload&id=like.report*&order=id.desc&limit=30",
+    ).then((r) => r.json() as Promise<{ payload: Report }[]>),
   ]);
-  const settings: Settings =
-    config.data.find((row) => row.id === "settings")?.payload ?? defaults();
-  const snapshots: Board["snapshots"] =
-    config.data.find((row) => row.id === "latest")?.payload ?? {};
+  const settings =
+    (config.find((row) => row.id === "settings")?.payload as
+      | Settings
+      | undefined) ?? defaults();
+  const snapshots =
+    (config.find((row) => row.id === "latest")?.payload as
+      | Board["snapshots"]
+      | undefined) ?? {};
   for (const key of ["app", "web"] as const)
     if (snapshots[key]?.property !== settings[key]) delete snapshots[key];
   return {
     settings,
     snapshots,
-    reports: history.data.map((r) => r.payload as Report),
+    reports: history.map((r) => r.payload),
     google: !!process.env.ANALYTICS_GOOGLE_JSON,
     ai: !!process.env.WORKSPACE_OPENAI_KEY,
     scheduled: !!process.env.CRON_SECRET,
@@ -107,27 +84,28 @@ export async function dashboard(
   settings?: Settings,
   imported?: Snapshot[],
 ) {
-  const db = database();
-  if (action === "view") return load(db);
+  if (action === "view") return load();
   const owner = randomUUID();
-  const lease = await db
-    .rpc("pokit_analytics_claim", { owner_id: owner })
-    .throwOnError();
-  if (!lease.data) throw new Busy();
+  const lease = await database("rpc/pokit_analytics_claim", {
+    owner_id: owner,
+  });
+  if ((await lease.json()) !== true) throw new Busy();
   try {
     const updated_at = new Date().toISOString();
     if (action === "save") {
-      await db
-        .from(table)
-        .upsert({
+      await database(
+        table + "?on_conflict=id",
+        {
           id: "settings",
           payload: settingsSchema.parse(settings),
           updated_at,
-        })
-        .throwOnError();
-      return await load(db);
+        },
+        "POST",
+        "merge",
+      );
+      return await load();
     }
-    const board = await load(db);
+    const board = await load();
     const token = board.google ? accessToken() : undefined;
     const snapshots =
       imported ??
@@ -167,14 +145,18 @@ export async function dashboard(
         ...board.reports.filter((r) => r.day !== report.day),
       ].slice(0, 30);
     }
-    await db.from(table).upsert(rows).throwOnError();
+    await database(table + "?on_conflict=id", rows, "POST", "merge");
     return board;
   } finally {
     // Release only this invocation's lease, including on validation and network errors.
-    await db
-      .from(table)
-      .update({ updated_at: "1970-01-01T00:00:00Z" })
-      .eq("id", "lease")
-      .eq("payload", JSON.stringify(owner));
+    await database(
+      table +
+        "?id=eq.lease&payload=eq." +
+        encodeURIComponent(JSON.stringify(owner)),
+      { updated_at: "1970-01-01T00:00:00Z" },
+      "PATCH",
+    ).catch(() => {
+      /* The lease also expires server-side. */
+    });
   }
 }
