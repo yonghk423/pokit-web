@@ -1,0 +1,100 @@
+.root {
+  margin: 24px 0;
+  border-block: 1px solid var(--edge);
+  padding: 16px 0;
+  line-height: 1.6;
+}
+.root .header,
+.root form,
+.job {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.root form {
+  margin-top: 18px;
+}
+.root form input {
+  flex: 1;
+  min-width: 0;
+}
+.root .header select {
+  width: auto;
+  max-width: 100%;
+}
+.hero,
+.charts > div,
+.flow > div {
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+  background: color-mix(in srgb, var(--color-indigo) 7%, var(--color-white));
+}
+.hero {
+  background: var(--color-library-mint);
+  margin-top: 12px;
+}
+.flow,
+.charts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.flow b,
+.job b {
+  color: var(--color-library-pine);
+}
+.charts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.charts svg {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+}
+.charts text {
+  fill: var(--color-ink);
+  font-size: 10px;
+}
+.charts circle,
+.root summary {
+  cursor: pointer;
+}
+.root summary {
+  font-weight: 650;
+}
+.job {
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+}
+.job span {
+  flex: 1;
+}
+.job b {
+  width: 85px;
+}
+@media (max-width: 800px) {
+  .flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  .root .header,
+  .job,
+  .root form {
+    flex-wrap: wrap;
+  }
+  .job span {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .root form input {
+    flex-basis: 180px;
+  }
+  .flow > div {
+    padding: 10px;
+  }
+}

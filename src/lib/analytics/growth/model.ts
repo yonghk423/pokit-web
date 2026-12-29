@@ -42,6 +42,8 @@ export type History = {
   guides: Record<string, Daily>;
 };
 export type Growth = History & {
+  plans?: import("./strategy").Plan[];
+  receipts?: Record<string, string>;
   work: Work[];
   seo: Reading[];
   blogLive: boolean;

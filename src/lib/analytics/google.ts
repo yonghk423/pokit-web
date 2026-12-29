@@ -614,3 +614,110 @@ export async function searchHistory(token: string) {
   if (!Object.keys(history.site).length) throw Error("Missing search series");
   return history;
 }
+
+// Search Console clicks and GA4 sessions have different scopes. The two GA4
+// counts share the same session acquisition filter and reporting dates.
+export async function strategyMetrics(
+  token: string,
+  property: string,
+  end: string,
+) {
+  const start = shift(end, -27);
+  const search = google(token, "search", site),
+    web = google(token, "web", property);
+  const sessions = async (event?: string) => {
+    const filter = (fieldName: string, value: string, matchType = "EXACT") => ({
+      filter: { fieldName, stringFilter: { matchType, value } },
+    });
+    const expressions = [
+      filter("platform", "web"),
+      filter("sessionSourceMedium", "google / organic"),
+    ];
+    if (event) expressions.push(filter("eventName", event));
+    if (event === "click")
+      expressions.push(
+        filter(
+          "linkUrl",
+          "^https://apps[.]apple[.]com/[^?#]+/id6762331629([?#].*)?$",
+          "FULL_REGEXP",
+        ),
+      );
+    const result = await web({
+      metrics: [{ name: "sessions" }],
+      dateRanges: [{ startDate: start, endDate: end }],
+      dimensionFilter: { andGroup: { expressions } },
+    });
+    if (
+      result.metadata?.subjectToThresholding ||
+      result.metadata?.dataLossFromOtherRow
+    )
+      return null;
+    return checked(result.rows?.[0]?.metricValues?.[0]?.value);
+  };
+  const [keywords, visits, store, outbound] = await Promise.all([
+    search({ ...gscBody(end, "query", 28), rowLimit: 300 }),
+    sessions().catch(() => null),
+    sessions("daylight_store_click").catch(() => null),
+    sessions("click").catch(() => null),
+  ]);
+  const opportunities = (keywords.rows ?? []).map((r) => ({
+    label: safeLabel(r.keys?.[0] ?? ""),
+    impressions: r.impressions ?? 0,
+    clicks: r.clicks ?? 0,
+    position: r.position ?? null,
+  }));
+  const traffic: import("./growth/strategy").Traffic = {
+    visits,
+    store: outbound ?? store,
+    event: outbound !== null ? "outbound" : store !== null ? "store" : null,
+  };
+  return { opportunities, traffic };
+}
+
+// Request the complete window from GSC when sparse page rows cannot establish
+// a daily total. An empty response is still unknown, never a fabricated zero.
+export async function guideTotals(
+  token: string,
+  slug: string,
+  date: string,
+  days: number,
+) {
+  if (!/^daylight-[a-z0-9-]+$/.test(slug)) return null;
+  const read = async (end: string) => {
+    const r = await google(
+      token,
+      "search",
+      site,
+    )({
+      ...gscBody(end, "page", days),
+      dimensions: [],
+      aggregationType: "byPage",
+      dimensionFilterGroups: [
+        {
+          filters: [
+            {
+              dimension: "page",
+              operator: "includingRegex",
+              expression:
+                "^https://www[.]pokitstory[.]com/(ko|en|ja|zh-TW)/articles/" +
+                slug +
+                "/?([?#].*)?$",
+            },
+          ],
+        },
+      ],
+    });
+    const row = r.rows?.[0];
+    if (row?.clicks == null || row.impressions == null) return null;
+    return {
+      clicks: row.clicks,
+      impressions: row.impressions,
+      position: row.position ?? null,
+    };
+  };
+  const [before, after] = await Promise.all([
+    read(shift(date, -1)),
+    read(shift(date, days)),
+  ]);
+  return before && after ? { before, after } : null;
+}

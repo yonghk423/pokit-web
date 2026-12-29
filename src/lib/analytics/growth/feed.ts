@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { accessToken, searchHistory } from "../google";
-import { dateIn } from "../model";
+import { dateIn, shift } from "../model";
 import { published, mergeReports } from "./reports";
 import { records, documentFor, mutate } from "../sanity";
 import { combine } from "./morning";
@@ -14,7 +14,8 @@ export async function loadGrowth(save = false): Promise<Growth> {
   );
   const [rows, [blog, gsc]] = await Promise.all([
     records(
-      'slot in ["archive","milestones"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-")',
+      'slot in ["archive","milestones"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-") || (string::startsWith(slot,"strategy:") && slot >= $from) || string::startsWith(slot,"receipt-")',
+      { from: "strategy:" + shift(dateIn("Asia/Seoul"), -30) },
     ),
     Promise.allSettled([published(), search()]),
   ]);
@@ -52,6 +53,14 @@ export async function loadGrowth(save = false): Promise<Growth> {
   );
   return {
     ...merged,
+    plans: rows
+      .filter((r) => r.id.startsWith("strategy:"))
+      .map((r) => r.payload),
+    receipts: Object.fromEntries(
+      rows
+        .filter((r) => r.id.startsWith("receipt-"))
+        .map((r) => [r.id, r.payload]),
+    ),
     work: combine(
       work,
       seo,

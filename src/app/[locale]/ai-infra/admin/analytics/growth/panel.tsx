@@ -1,4 +1,5 @@
 "use client";
+import { Strategy } from "./strategy";
 import { useEffect, useState } from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
 import { shift } from "@/lib/analytics/model";
@@ -165,6 +166,7 @@ function Panel({ data }: { data: Growth }) {
         신규 {work.reduce((a, v) => a + (v.created ?? 0), 0)}편 · 보강{" "}
         {work.reduce((a, v) => a + (v.updated ?? 0), 0)}회
       </p>
+      <Strategy data={data} select={select} />
       <div className={s.row}>
         <h3>Google 검색 · 사이트 전체</h3>
         <select
@@ -262,6 +264,7 @@ function Panel({ data }: { data: Growth }) {
         <>
           <div className={s.row}>
             <select
+              id="work-day"
               aria-label="작업일"
               value={date}
               onChange={(e) => select(e.target.value)}

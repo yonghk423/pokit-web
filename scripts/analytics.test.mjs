@@ -452,3 +452,66 @@ test("No impressions do not invalidate the position for other days", () => {
   );
   assert.equal(r.before.value.position, 1.5);
 });
+
+import {
+  evaluate,
+  findGaps,
+  nextPlan,
+  answerQuestion,
+} from "../src/lib/analytics/growth/strategy.ts";
+test("Strategy uses a complete independent page window and only the intended next morning", () => {
+  const date = "2026-12-01",
+    key = date + ":7";
+  const work = [
+    {
+      ...pending(date),
+      published: true,
+      updated: 1,
+      guides: ["daylight-demo"],
+    },
+  ];
+  const row = { clicks: 1, impressions: 50, position: 3 };
+  const data = { site: { "2026-12-15": row }, guides: {}, work };
+  assert.equal(evaluate(data).results[0].verdict, "기록 부족");
+  const totals = { [key]: { before: row, after: { ...row, clicks: 3 } } };
+  const e = evaluate(data, totals);
+  assert.equal(e.results[0].verdict, "클릭 증가");
+  assert.equal(e.results[1].verdict, "기간 대기");
+  work.push({ ...work[0], date: shift(date, 1) });
+  assert.equal(
+    evaluate(data, totals).results.find((v) => v.date === date).verdict,
+    "작업 겹침",
+  );
+  const plan = {
+    date,
+    target: shift(date, 1),
+    week: { prev: row, now: totals[key].after },
+    decision: {},
+  };
+  assert.equal(nextPlan([plan], shift(date, 1)), plan);
+  assert.equal(nextPlan([plan], shift(date, 2)), undefined);
+  assert.match(answerQuestion("7일 클릭", plan), /1 → 최근 7일 3/);
+  assert.equal(
+    findGaps(
+      ["pokit", "secret@example.com", "123456789"].map((label) => ({
+        ...row,
+        label,
+      })),
+    ).length,
+    1,
+  );
+});
+test("Public requests cannot start a paid strategy evaluation", async () => {
+  const api = await import("../src/app/api/analytics/strategy/route.ts");
+  for (const method of ["GET", "POST"])
+    assert.equal(
+      (
+        await api[method](
+          new Request("https://www.pokitstory.com/api/analytics/strategy", {
+            method,
+          }),
+        )
+      ).status,
+      401,
+    );
+});

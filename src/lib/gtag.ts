@@ -12,9 +12,21 @@ declare global {
   }
 }
 
+let trackingStore = false;
+function trackStoreClick(event: MouseEvent) {
+  if (!(event.target instanceof Element)) return;
+  const anchor = event.target.closest("a");
+  if (!anchor || !/^https:\/\/apps\.apple\.com\/[^?#]+\/id6762331629(?:[?#]|$)/.test(anchor.href)) return;
+  window.gtag?.("event", "daylight_store_click", { send_to: GA_MEASUREMENT_ID });
+}
+
 export function pageview(url: string, referrer: string) {
   if (!GA_MEASUREMENT_ID || typeof window === "undefined" || typeof window.gtag !== "function") return;
 
+  if (!trackingStore) {
+    document.addEventListener("click", trackStoreClick, true);
+    trackingStore = true;
+  }
   window.gtag("event", "page_view", {
     send_to: GA_MEASUREMENT_ID,
     page_location: url,

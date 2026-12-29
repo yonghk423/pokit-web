@@ -43,7 +43,7 @@ export function mutate(mutations: object[]) {
 export type Slot = { id: string; payload: unknown; updated_at?: string };
 export function documentFor({ id, payload, updated_at }: Slot) {
   if (
-    !/^(settings|latest|report:\d{4}-\d\d-\d\d|archive|milestones|source-seo:\d{4}-\d\d-\d\d|(?:seo|geo|extra|status-(?:seo|geo|extra)):\d{4}-\d\d-\d\d)$/.test(
+    !/^(settings|latest|report:\d{4}-\d\d-\d\d|archive|milestones|source-seo:\d{4}-\d\d-\d\d|(?:strategy|receipt-(?:seo|geo|extra)|seo|geo|extra|status-(?:seo|geo|extra)):\d{4}-\d\d-\d\d)$/.test(
       id,
     )
   )

@@ -3,7 +3,8 @@ import fs from "node:fs";
 import { homedir } from "node:os";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
-import { dateIn } from "../src/lib/analytics/model.ts";
+import { nextPlan, tactics } from "../src/lib/analytics/growth/strategy.ts";
+import { shift, dateIn } from "../src/lib/analytics/model.ts";
 import {
   answer,
   mergeReports,
@@ -13,7 +14,28 @@ import {
 import { jobs, states, pending } from "../src/lib/analytics/growth/morning.ts";
 import { documentFor, mutate, records } from "../src/lib/analytics/sanity.ts";
 process.env.INFRA_SANITY_TOKEN ??= process.env.SANITY_API_WRITE_TOKEN;
-const [job, status, date = dateIn("Asia/Seoul")] = process.argv.slice(2);
+const [job, status, ...args] = process.argv.slice(2);
+const date = args.find((v) => !v.startsWith("--")) ?? dateIn("Asia/Seoul");
+const receipt = "receipt-" + job + ":" + date;
+async function strategy() {
+  const slot = "strategy:" + shift(date, -1);
+  const rows = await records("slot in $keys", { keys: [slot, receipt] });
+  const plan = nextPlan(
+    rows.filter((r) => r.id === slot).map((r) => r.payload),
+    date,
+  );
+  if (!plan) return;
+  const d = plan.decision;
+  return {
+    target: date,
+    tactic: tactics[d.tactic],
+    keyword: plan.opportunities[d.choice]?.label ?? null,
+    focus: d[job],
+    topic: d.topic,
+    weekly: d.weekly,
+    receipt: rows.find((r) => r.id === receipt)?.payload,
+  };
+}
 if (
   !Object.hasOwn(jobs, job) ||
   !Object.hasOwn(states, status) ||
@@ -96,6 +118,23 @@ async function source() {
 }
 async function save(state, rows = []) {
   const all = [...rows, { id: "status-" + job + ":" + date, payload: state }];
+  if (state === "running") {
+    const plan = await strategy();
+    if (plan) {
+      console.log("STRATEGY_DATA", JSON.stringify(plan));
+      if (!plan.receipt) all.push({ id: receipt, payload: "read" });
+    } else console.log("NO_PLAN");
+  } else if (args.includes("--applied") || args.includes("--skipped")) {
+    const plan = await strategy();
+    if (plan?.receipt)
+      all.push({
+        id: receipt,
+        payload:
+          state !== "failed" && args.includes("--applied")
+            ? "applied"
+            : "skipped",
+      });
+  }
   const changes = all.map((row) => ({ createOrReplace: documentFor(row) }));
   if (job === "geo" && rows.length && !rows[0].payload.published)
     changes[0] = { createIfNotExists: documentFor(rows[0]) };
@@ -115,6 +154,10 @@ async function save(state, rows = []) {
       throw Error("Verification failed");
   }
   console.log(date, job, state, "Sanity verified", stored.length);
+}
+if (args.includes("--preview")) {
+  console.log(JSON.stringify((await strategy()) ?? null));
+  process.exit(0);
 }
 try {
   let rows = [];
