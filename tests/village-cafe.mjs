@@ -87,7 +87,9 @@ test("public chat authenticates writes, rejects identity fields and never calls 
     { name: "다른 사람" },
     { text: " " },
     { text: "a".repeat(301) },
-    { pose: 6 },
+    { pose: 36 },
+    { pose: -1 },
+    { pose: 2.5 },
     { share: "false" },
     { request: null },
   ]) {
@@ -102,6 +104,16 @@ test("public chat authenticates writes, rejects identity fields and never calls 
   assert.equal(calls[1].document, viewId);
   assert.equal(calls[1].session_hash.length, 64);
   assert.equal(calls[1].csrf_hash.length, 64);
+  reply = { messages: [{ pose: 35 }] };
+  const newest = { ...input, pose: 35 };
+  const current = await send(newest, { ...auth, "x-cafe-cast": "2" });
+  assert.equal(current.status, 200);
+  assert.equal(calls.at(-1).data.pose, 35);
+  assert.equal((await current.json()).messages[0].pose, 35);
+  assert.equal(
+    (await (await send({ action: "list" }, {})).json()).messages[0].pose,
+    0,
+  );
   reply = { error: "slow" };
   assert.equal((await send(input)).status, 429);
   reply = { error: "disabled" };
@@ -261,14 +273,15 @@ test("authorized chat streams replies after a reservation and stores the complet
   assert.deepEqual(calls, ["reserve", "openai", "finish"]);
 });
 
-test("café resolves only issued cards, batches 50 guests and removes departed guests", async (t) => {
+test("café resolves only issued cards, batches 100 guests and removes departed guests", async (t) => {
   const { joinCafe } = require("../src/app/app/village/cafe/room.ts");
   const events = {},
     waves = [],
     tracked = [];
-  const state = Array.from({ length: 50 }, (_, i) => ({
+  const batches = [];
+  const state = Array.from({ length: 100 }, (_, i) => ({
     ticket: "guest" + i,
-    pose: 1,
+    pose: i === 99 ? 36 : i % 36,
     drink: -1,
   }));
   state.push({ ticket: "invalid", pose: 1, drink: -1 });
@@ -292,6 +305,7 @@ test("café resolves only issued cards, batches 50 guests and removes departed g
   t.mock.method(globalThis, "fetch", async (url, opts) => {
     assert.equal(url, "/api/library-notes/v1/live/visitors");
     const list = JSON.parse(opts.body);
+    batches.push(list.length);
     return Response.json(
       list.map((id) =>
         id === "invalid" ? null : { id, expires: Date.now() / 1000 + 60 },
@@ -309,7 +323,11 @@ test("café resolves only issued cards, batches 50 guests and removes departed g
   try {
     events.sync();
     await new Promise(setImmediate);
-    assert.equal(result.visitors.length, 50);
+    assert.equal(result.visitors.length, 100);
+    assert.deepEqual(batches, [64, 37]);
+    assert.equal(result.visitors.find((v) => v.id === "guest35").pose, 35);
+    assert.equal(result.visitors.find((v) => v.id === "guest99").pose, 0);
+    assert.equal(new Set(result.visitors.map((v) => v.pose)).size, 36);
     assert.equal(result.visitors[0].id, "guest2");
     const notifications = [];
     const stop = result.onMessages((...args) => notifications.push(args));
@@ -326,7 +344,7 @@ test("café resolves only issued cards, batches 50 guests and removes departed g
     state.shift();
     events.sync();
     await new Promise(setImmediate);
-    assert.equal(result.visitors.length, 49);
+    assert.equal(result.visitors.length, 99);
   } finally {
     leave();
     delete globalThis.window;

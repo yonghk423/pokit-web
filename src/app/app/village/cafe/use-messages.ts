@@ -37,6 +37,7 @@ async function request(
       credentials: visit.member ? "same-origin" : "omit",
       headers: {
         "Content-Type": "application/json",
+        "x-cafe-cast": "2",
         ...visit.presenceHeaders(),
       },
       body: JSON.stringify(body),

@@ -3,7 +3,7 @@ import { PillButton } from "@/components/pill-button";
 import type { Locale } from "../copy";
 import type { Visit } from "../visit";
 import { Reader } from "../sky/readers";
-import { poses } from "./cafe";
+import { poses } from "@/lib/village-poses";
 import { labels } from "./labels";
 import type { Room } from "./room";
 import { useMessages, type Line } from "./use-messages";
@@ -308,8 +308,8 @@ export function PublicChat({
                     className="bc-avatar"
                   >
                     <Reader
-                      person={poses[line.pose]}
-                      x={line.pose === 1 ? 26 : line.pose === 2 ? 11 : 18}
+                      person={(poses[line.pose] ?? poses[0]).id}
+                      x={(poses[line.pose] ?? poses[0]).faceX}
                       floor={92}
                       height={88}
                     />

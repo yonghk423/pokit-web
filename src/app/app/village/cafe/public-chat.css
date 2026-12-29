@@ -153,11 +153,8 @@ main.library-root[data-room] .reading-desk .bc:has(> .bc-chat) {
     margin-top: 4px;
     background: var(--chat-soft);
   }
-  & .bc-avatar image {
-    filter: grayscale(1) contrast(1.25);
-  }
-  html:has(.village-sky[data-night="true"]) & .bc-avatar image {
-    filter: grayscale(1) invert(1);
+  html:has(.village-sky[data-night="true"]) & .bc-avatar {
+    background: var(--color-village-sheet);
   }
   & .bc-chat-body {
     min-width: 0;

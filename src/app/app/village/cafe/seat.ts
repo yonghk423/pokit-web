@@ -1,3 +1,4 @@
+import { isCafePose, poses } from "@/lib/village-poses";
 import { drinks, type Activity } from "./room";
 
 // Keep only the local seat in this browsing tab. Never cache names, visitor
@@ -8,12 +9,11 @@ const tabKey = "village.cafe.open.v1";
 export function readSeat(): Activity {
   try {
     const raw = sessionStorage.getItem(seatKey);
-    if (!raw) return { pose: Math.floor(Math.random() * 6), drink: -1 };
+    if (!raw)
+      return { pose: Math.floor(Math.random() * poses.length), drink: -1 };
     const { pose, drink } = JSON.parse(raw);
     if (
-      Number.isInteger(pose) &&
-      pose >= 0 &&
-      pose < 6 &&
+      isCafePose(pose) &&
       Number.isInteger(drink) &&
       drink >= -1 &&
       drink < drinks.length

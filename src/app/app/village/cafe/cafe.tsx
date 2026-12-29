@@ -4,23 +4,10 @@ import { Reader } from "../sky/readers";
 import type { Locale } from "../copy";
 import { labels } from "./labels";
 import { drinks, reactions, type Room, type Activity } from "./room";
+import { poses } from "@/lib/village-poses";
 
-export const poses = [
-  "browsing",
-  "seated-reader",
-  "seated-coffee",
-  "neighbor",
-  "standing-reader",
-  "coffee-to-go",
-] as const;
-const status = [
-  "browsing",
-  "reading",
-  "break",
-  "browsing",
-  "reading",
-  "break",
-] as const;
+const visibleLimit = 100;
+
 const menu = ["latte", "tea", "cocoa", "cookie"] as const;
 const greetings = ["wave", "heart", "clap", "coffee"] as const;
 
@@ -60,11 +47,21 @@ export function Cafe({
     { ...activity, self: true, id: self?.id ?? "", name: undefined },
     ...(room?.visitors.filter((guest) => !guest.self) ?? []),
   ];
+  const density =
+    visitors.length <= 5
+      ? "few"
+      : visitors.length <= 15
+        ? "small"
+        : visitors.length <= 36
+          ? "medium"
+          : visitors.length <= 64
+            ? "large"
+            : "full";
   useEffect(() => {
     if (panel) {
       modal.current?.showModal();
       modal.current
-        ?.querySelector('[data-selected="true"]')
+        ?.querySelector('[data-selected="true"], [aria-pressed="true"]')
         ?.scrollIntoView({ block: "nearest" });
     } else modal.current?.close();
   }, [panel, selected]);
@@ -96,7 +93,7 @@ export function Cafe({
     return (
       <span className="bc-portrait">
         <svg aria-hidden="true" viewBox="0 0 84 116">
-          <Reader person={poses[user.pose]} x={42} floor={108} height={96} />
+          <Reader person={poses[user.pose].id} x={42} floor={108} height={96} />
         </svg>
         {waves[user.id] !== undefined ? (
           <span className="bc-wave">{reactions[waves[user.id]]}</span>
@@ -125,29 +122,36 @@ export function Cafe({
           </small>
         )}
       </div>
-      <div className="bc-guests" data-scroll={visitors.length > 5}>
-        {visitors.slice(0, 15).map((u, i) => (
+      <div className="bc-guests" data-density={density}>
+        {visitors.slice(0, visibleLimit).map((u, i) => (
           <PillButton
             leadingIcon={false}
             key={u.self ? "my-seat" : u.id}
+            data-self={u.self}
             aria-label={
-              u.self ? t("mood") + " · " + t(status[u.pose]) : name(i)
+              (u.self ? t("mood") : name(i)) + " · " + t(poses[u.pose].status)
             }
             onClick={() => (u.self ? setPanel("mood") : open(u.id))}
           >
             {portrait(i)}
-            <small>{u.self ? t("me") : (u.name ?? "")}</small>
+            {density === "few" && (
+              <small>{u.self ? t("me") : (u.name ?? "")}</small>
+            )}
           </PillButton>
         ))}
-        {visitors.length > 15 && (
-          <PillButton leadingIcon={false} onClick={() => open()}>
-            +{visitors.length - 15} ›
-          </PillButton>
-        )}
       </div>
+      {visitors.length > visibleLimit && (
+        <PillButton
+          leadingIcon={false}
+          className="bc-more"
+          onClick={() => open()}
+        >
+          +{visitors.length - visibleLimit} · {t("all")} ›
+        </PillButton>
+      )}
       <div className="bc-line">
         <PillButton leadingIcon={false} onClick={() => setPanel("mood")}>
-          {t("mood")} · {t(status[activity.pose])} ›
+          {t("mood")} · {t(poses[activity.pose].status)} ›
         </PillButton>
         <PillButton
           className="bc-action"
@@ -193,6 +197,7 @@ export function Cafe({
       <p role="status">{message}</p>
       <dialog
         ref={modal}
+        data-panel={panel}
         aria-label={t(panel === "people" ? "here" : (panel ?? "cafe"))}
         onClose={() => setPanel(undefined)}
       >
@@ -205,13 +210,13 @@ export function Cafe({
         {panel === "people" &&
           visitors.map((u, i) => (
             <div
-              key={u.id}
+              key={u.self ? "my-seat" : u.id}
               className="bc-line bc-person"
               data-selected={selected === u.id}
             >
               {portrait(i)}
               <bdi>{name(i)}</bdi>
-              <small>{t(status[u.pose])}</small>
+              <small>{t(poses[u.pose].status)}</small>
             </div>
           ))}
         {panel === "hello" && <p className="bc-note">{t("helloHint")}</p>}
@@ -251,22 +256,25 @@ export function Cafe({
             )}
           </>
         )}
-        {panel === "mood" &&
-          poses.map((item, i) => (
-            <PillButton
-              key={item}
-              leadingIcon={
-                <svg width="42" height="52" viewBox="0 0 84 116">
-                  <Reader person={item} x={42} floor={108} height={96} />
+        {panel === "mood" && (
+          <div className="bc-cast">
+            {poses.map(({ id, status }, i) => (
+              <PillButton
+                key={id}
+                leadingIcon={false}
+                aria-pressed={activity.pose === i}
+                aria-label={t("mood") + " " + (i + 1) + " · " + t(status)}
+                title={t(status)}
+                onClick={() => update({ ...activity, pose: i })}
+              >
+                <svg aria-hidden="true" viewBox="0 0 84 116">
+                  <Reader person={id} x={42} floor={108} height={96} />
                 </svg>
-              }
-              aria-pressed={activity.pose === i}
-              onClick={() => update({ ...activity, pose: i })}
-            >
-              {t(status[i])}
-              {activity.pose === i && <span aria-hidden="true">✓</span>}
-            </PillButton>
-          ))}
+                {activity.pose === i && <span aria-hidden="true">✓</span>}
+              </PillButton>
+            ))}
+          </div>
+        )}
       </dialog>
     </section>
   );

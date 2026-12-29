@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
+import { poses } from "@/lib/village-poses";
 import { issuer } from "@/lib/village-live.mjs";
 import { headers } from "../../rpc";
 import { liveConfig } from "../../live-server";
@@ -21,7 +22,10 @@ const action = z.discriminatedUnion("action", [
           !/[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(text),
       ),
     request: z.uuid(),
-    pose: z.int().min(0).max(5),
+    pose: z
+      .int()
+      .min(0)
+      .max(poses.length - 1),
     share: z.boolean(),
   }),
   z.strictObject({
@@ -78,7 +82,14 @@ export async function POST(req: NextRequest) {
     if (!result) return fail(401);
     if (result.error) return fail(result.error === "slow" ? 429 : 403);
     if (!Array.isArray(result.messages)) return fail(503);
-    return Response.json({ messages: result.messages }, { headers });
+    // A retained, older WebView only knows the original six portraits.
+    const messages =
+      req.headers.get("x-cafe-cast") === "2"
+        ? result.messages
+        : result.messages.map((line: { pose: number }) =>
+            line.pose < 6 ? line : { ...line, pose: 0 },
+          );
+    return Response.json({ messages }, { headers });
   } catch {
     return fail(503);
   }

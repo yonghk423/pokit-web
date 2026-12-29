@@ -1,5 +1,7 @@
 import type { RealtimeClient } from "@supabase/realtime-js";
 
+import { isCafePose } from "@/lib/village-poses";
+
 export const reactions = ["👋", "❤️", "👏", "☕"] as const;
 export const drinks = ["☕", "🍵", "🍫", "🍪"] as const;
 export type Activity = { pose: number; drink: number };
@@ -98,10 +100,7 @@ export function joinCafe(
       for (const row of state) {
         const identity = identities.get(row.ticket);
         if (!identity || identity.expires * 1000 <= Date.now()) continue;
-        const pose =
-          Number.isInteger(row.pose) && row.pose >= 0 && row.pose < 6
-            ? row.pose
-            : 0;
+        const pose = isCafePose(row.pose) ? row.pose : 0;
         const drink =
           Number.isInteger(row.drink) && drinks[row.drink] ? row.drink : -1;
         const prev = members.get(identity.id);

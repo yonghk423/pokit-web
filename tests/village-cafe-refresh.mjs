@@ -67,12 +67,25 @@ for (const engine of [chromium, webkit]) {
       await seat.waitFor();
       assert.equal(await tabs.count(), app ? 3 : 2);
       await seat.click();
-      await cafe.locator("dialog button[aria-pressed]").last().click();
+      const choices = cafe.locator(".bc-cast button[aria-pressed]");
+      assert.equal(await choices.count(), 36);
+      assert.equal(
+        new Set(
+          await choices
+            .locator("[data-person]")
+            .evaluateAll((nodes) => nodes.map((n) => n.dataset.person)),
+        ).size,
+        36,
+      );
+      await choices.nth(5).click();
       assert.equal(await pose(), "coffee-to-go");
+      await seat.click();
+      await choices.last().click();
+      assert.equal(await pose(), "violet-skater");
       await button("주문하기").click();
       await button("말차").click();
       assert.equal(await seat.locator(".bc-cup").innerText(), "🍵");
-      assert.equal(await pose(), "coffee-to-go");
+      assert.equal(await pose(), "violet-skater");
       if (app) {
         await cafe.getByRole("switch").check();
         assert.match(await cafe.locator(".bc-share").innerText(), /나무/);
@@ -82,7 +95,7 @@ for (const engine of [chromium, webkit]) {
       await page.reload({ waitUntil: "domcontentloaded" });
       await seat.waitFor();
       await page.evaluate(() => document.fonts.ready);
-      assert.equal(await pose(), "coffee-to-go");
+      assert.equal(await pose(), "violet-skater");
       assert.equal(await seat.locator(".bc-cup").innerText(), "🍵");
       assert.equal(await tabs.nth(1).getAttribute("aria-pressed"), "true");
       assert.ok(Math.abs((await top()) - y) < 2);

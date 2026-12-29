@@ -78,35 +78,111 @@ main.library-root[data-room] .reading-desk .bc {
     border-radius: 50%;
     background: var(--color-village-leaf);
   }
-  /* A single row keeps the controls below the seats fixed through reconnects. */
   & .bc-guests {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    padding-block: 10px 12px;
+    overflow-anchor: none;
+    border-bottom: 1px solid var(--room-edge);
+    --columns: 5;
+    --seat-height: clamp(62px, 19vw, 94px);
+  }
+  & .bc-guests[data-density="few"] {
     display: flex;
     align-items: center;
     justify-content: space-evenly;
     padding-block: 14px 10px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    overflow-anchor: none;
-    scrollbar-width: none;
-    border-bottom: 1px solid var(--room-edge);
   }
-  & .bc-guests::-webkit-scrollbar {
-    display: none;
+  & .bc-guests[data-density="medium"] {
+    --columns: 6;
+    --seat-height: clamp(56px, 16vw, 78px);
   }
-  & .bc-guests[data-scroll="true"] {
-    justify-content: flex-start;
+  & .bc-guests[data-density="large"] {
+    --columns: 8;
+    --seat-height: clamp(48px, 13vw, 66px);
+  }
+  & .bc-guests[data-density="full"] {
+    --columns: 10;
+    --seat-height: clamp(40px, 11.4vw, 54px);
   }
   & .bc-guests button.button-pill {
-    flex: 0 0 20%;
+    position: relative;
     padding: 0;
-    height: calc(clamp(88px, 24vw, 122px) + 24px);
+    height: var(--seat-height);
+    min-height: 0;
     flex-direction: column;
-    gap: 4px;
     text-decoration: none;
-    align-items: center;
   }
-  & .bc-guests button.button-pill:only-child {
+  & .bc-guests[data-density="few"] button.button-pill {
+    flex: 0 0 20%;
+    gap: 4px;
+    height: calc(clamp(88px, 24vw, 122px) + 24px);
+  }
+  & .bc-guests[data-density="few"] button.button-pill:only-child {
     flex-basis: min(112px, 42%);
+  }
+  & .bc-guests:not([data-density="few"]) {
+    & .bc-portrait > svg {
+      height: var(--seat-height);
+    }
+    & button[data-self="true"] {
+      background: color-mix(
+        in srgb,
+        var(--color-village-leaf) 15%,
+        transparent
+      );
+    }
+    & button[data-self="true"]::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      width: 40%;
+      height: 2px;
+      background: var(--color-village-leaf);
+    }
+    & .bc-cup,
+    & .bc-wave {
+      top: -2px;
+      font-size: clamp(10px, 2.8vw, 13px);
+    }
+    & .bc-wave {
+      z-index: 1;
+      font-size: 16px;
+    }
+  }
+  & button.bc-more {
+    width: 100%;
+    font-size: 14px;
+  }
+  @media (max-width: 959.98px) {
+    /* Reserve space above the collapsed chat dock, also when the app tab bar
+       reduces the WebView's own height. Keep short landscape screens scrollable. */
+    &
+      .bc-content:has(
+        .bc-guests:is([data-density="large"], [data-density="full"])
+      ) {
+      padding-top: 0;
+      & > .bc-line:first-child {
+        min-height: 44px;
+      }
+    }
+    & .bc-guests:is([data-density="large"], [data-density="full"]) {
+      padding-block: 6px;
+      --free-height: calc(
+        100svh - var(--cafe-chrome, 420px) - env(safe-area-inset-bottom)
+      );
+    }
+    & .bc-guests[data-density="full"] {
+      --seat-height: clamp(27px, calc(var(--free-height) / 10), 51px);
+    }
+    & .bc-guests[data-density="large"] {
+      --seat-height: clamp(32px, calc(var(--free-height) / 8), 62px);
+    }
+    & .bc-guests[data-density="full"] :is(.bc-cup, .bc-wave) {
+      top: -1px;
+      right: -1px;
+      font-size: 10px;
+    }
   }
   & .bc-guests button:focus-visible {
     outline-offset: -2px;
@@ -124,10 +200,10 @@ main.library-root[data-room] .reading-desk .bc {
     width: 100%;
     height: clamp(88px, 24vw, 122px);
     display: block;
-    filter: grayscale(1) contrast(1.6);
   }
-  html:has(.village-sky[data-night="true"]) & .bc-portrait > svg {
-    filter: grayscale(1) invert(1);
+  /* Preserve the color accents against either paper color. */
+  html:has(.village-sky[data-night="true"]) & :is(.bc-portrait, .bc-cast) svg {
+    filter: drop-shadow(0 0 0.6px var(--room-text));
   }
   & .bc-cup,
   & .bc-wave {
@@ -228,11 +304,53 @@ main.library-root[data-room] .reading-desk .bc {
   & dialog p {
     margin-block: 12px;
   }
-  & dialog > button > span > svg {
-    filter: grayscale(1);
+  & dialog[data-panel="mood"] {
+    width: min(96vw, 514px);
+    max-height: 90dvh;
+    padding: 0 12px 14px;
   }
-  html:has(.village-sky[data-night="true"]) & dialog > button > span > svg {
-    filter: grayscale(1) invert(1);
+  & dialog[data-panel="mood"] > .bc-line,
+  & dialog[data-panel="people"] > .bc-line:first-child {
+    position: sticky;
+    top: 0;
+    background: var(--room-surface);
+    z-index: 2;
+  }
+  & .bc-cast {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    margin-top: 8px;
+    scroll-margin-top: 56px;
+  }
+  & .bc-cast button.button-pill {
+    position: relative;
+    padding: 1px;
+    scroll-margin-top: 60px;
+    height: clamp(57px, 16vw, 84px);
+  }
+  & .bc-cast button > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  & .bc-cast [aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--room-text);
+    background: color-mix(in srgb, var(--color-village-leaf) 15%, transparent);
+  }
+  & .bc-cast [aria-pressed="true"] > span:last-child {
+    position: absolute;
+    right: 1px;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--room-text);
+    color: var(--room-surface);
+    font: bold 11px/16px system-ui;
+  }
+  & .bc-person {
+    scroll-margin-top: 60px;
   }
   & .bc-person .bc-portrait {
     width: 54px;
@@ -334,6 +452,26 @@ main.library-root[data-room] .reading-desk .bc {
     font: 13px/1.65 system-ui;
     opacity: 0.83;
     margin-block: 8px;
+  }
+}
+/* In a busy room, share one row with the moon control instead of
+   using a full-width banner above ten rows of readers. */
+@media (max-width: 959.98px) {
+  main.library-root[data-compact="village"][data-room="cafe"]:has(
+      .bc-guests:is([data-density="large"], [data-density="full"])
+    ) {
+    &:not([data-surface="web"]) {
+      --cafe-chrome: 360px;
+    }
+    &
+      .compact-scene:not(:has(.village-provider-row, #village-login-update))
+      .compact-interior {
+      position: absolute;
+      width: min(38vw, 150px);
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
   }
 }
 @keyframes bc-enter {
