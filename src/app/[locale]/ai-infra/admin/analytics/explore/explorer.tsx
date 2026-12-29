@@ -269,7 +269,6 @@ export default function Explorer({
             <PillButton
               key={n}
               disabled={busy}
-              leadingIcon={false}
               aria-pressed={
                 days === n && data?.end === board.snapshots[source]?.end
               }
@@ -295,7 +294,6 @@ export default function Explorer({
             <PillButton
               disabled={busy}
               key={k}
-              leadingIcon={false}
               aria-pressed={view === k}
               onClick={() => switchView(k)}
             >

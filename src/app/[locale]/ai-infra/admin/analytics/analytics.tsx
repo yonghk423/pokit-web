@@ -301,7 +301,6 @@ function Overview({ board }: { board: Board }) {
           {tabs.map((label) => (
             <PillButton
               key={label}
-              leadingIcon={false}
               aria-pressed={tab === label}
               onClick={() => {
                 setTab(label);
@@ -316,7 +315,6 @@ function Overview({ board }: { board: Board }) {
           {periods.map((n) => (
             <PillButton
               key={n}
-              leadingIcon={false}
               aria-pressed={period === n && !fixed}
               onClick={() => {
                 setPeriod(n);
