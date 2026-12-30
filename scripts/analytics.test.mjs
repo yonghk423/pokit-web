@@ -943,3 +943,55 @@ test("retries and old observations cannot imply a new successful run", () => {
   delete w.executions;
   assert.equal(dailyTasks({ seo: [] }, w)[2].status, "기록 있음");
 });
+
+import { collectAiTraffic } from "../src/lib/analytics/growth/visibility.ts";
+test("Google AI performance is isolated and GA4 session totals come from period reports", async () => {
+  const row = (key, value) => ({
+    dimensionValues: [{ value: key }],
+    metricValues: [{ value: String(value) }],
+  });
+  const web = async (body) => {
+    const f = JSON.stringify(body.dimensionFilter);
+    const all = !f.includes("sessionSource"),
+      store = f.includes("daylight_store_click");
+    if (!all) assert.match(f, /chatgpt/);
+    if (store) assert.match(f, /6762331629/);
+    return {
+      metadata: { timeZone: "Asia/Seoul" },
+      rows: body.dimensions.length
+        ? [
+            row("20261228", all ? 8 : store ? 1 : 3),
+            row("20261229", all ? 9 : store ? 0 : 4),
+          ]
+        : [row("last30", store ? 1 : 6), row("last1", store ? 0 : 4)],
+    };
+  };
+  const gsc = async (body) => {
+    assert.equal(body.scope, "generativeAi");
+    assert.equal(body.dataState, "final");
+    assert.deepEqual(body.dimensions, ["date"]);
+    return { rows: [{ keys: ["2026-12-28"], impressions: 4, clicks: 0 }] };
+  };
+  const result = await collectAiTraffic(web, gsc, "2026-12-30");
+  assert.deepEqual(result.chatTotals.windows[30], { sessions: 6, store: 1 });
+  assert.deepEqual(result.chat["2026-12-29"], { sessions: 4, store: 0 });
+  assert.deepEqual(result.google["2026-12-28"], { impressions: 4, clicks: 0 });
+  assert.equal(result.google["2026-12-29"], undefined);
+  const blocked = async () => ({
+    metadata: { timeZone: "Asia/Seoul", subjectToThresholding: true },
+  });
+  const next = await collectAiTraffic(blocked, gsc, "2026-12-31", result);
+  assert.equal(next.chatChecked, "2026-12-30");
+  assert.deepEqual(next.chatTotals, result.chatTotals);
+  await assert.rejects(
+    collectAiTraffic(blocked, async () => ({}), "2026-12-31", next),
+  );
+  const missing = await collectAiTraffic(
+    web,
+    async () => ({}),
+    "2026-12-31",
+    result,
+  );
+  assert.deepEqual(missing.google, result.google);
+  assert.equal(missing.googleChecked, "2026-12-30");
+});

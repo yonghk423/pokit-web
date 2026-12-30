@@ -158,6 +158,7 @@ export default function GrowthPanel({
         </p>
       )}
       <TrafficPanel
+        growth={data}
         web={web}
         period={period}
         change={setPeriod}

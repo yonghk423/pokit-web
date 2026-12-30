@@ -1,3 +1,4 @@
+import { refreshAiTraffic } from "@/lib/analytics/growth/visibility";
 import { loadGrowth, refreshHealth } from "@/lib/analytics/growth/feed";
 import { authorized, Busy, dashboard, reply } from "@/lib/analytics/service";
 
@@ -8,9 +9,10 @@ export async function GET(req: Request) {
   if (!process.env.ANALYTICS_GOOGLE_JSON)
     return reply({ ok: false, skipped: true });
   try {
-    const [board, growth] = await Promise.allSettled([
+    const [board, growth, traffic] = await Promise.allSettled([
       dashboard("run"),
       loadGrowth(true),
+      refreshAiTraffic(),
     ]);
     if (board.status === "rejected") throw board.reason;
     const result = board.value;
@@ -20,6 +22,8 @@ export async function GET(req: Request) {
       );
     }
     const ok =
+      traffic.status === "fulfilled" &&
+      traffic.value &&
       growth.status === "fulfilled" &&
       growth.value.searchLive &&
       Object.values(result.snapshots).some((s) => s.success && !s.error);

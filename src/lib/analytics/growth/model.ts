@@ -51,7 +51,20 @@ export type History = {
   app: Daily;
   guides: Record<string, Daily>;
 };
+export type AiSessions = { sessions: number; store: number | null };
+export type AiTraffic = {
+  chatTotals?: {
+    end: string;
+    windows: Record<import("../model").TrafficPeriod, AiSessions>;
+  };
+  chat: Record<string, AiSessions>;
+  google: Record<string, { impressions: number; clicks: number }>;
+  chatChecked?: string;
+  storeChecked?: string;
+  googleChecked?: string;
+};
 export type Growth = History & {
+  aiTraffic?: AiTraffic;
   audits?: Record<string, import("./audit").Audit>;
   health?: SearchHealth;
   work: Work[];

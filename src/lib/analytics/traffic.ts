@@ -38,7 +38,7 @@ const filter = (fieldName: string, value: string, matchType = "EXACT") => ({
 const organic = filter("sessionDefaultChannelGroup", "Organic Search");
 // GA4 enhanced measurement and our own event can both fire on a single tap.
 // Filter their union in Google and use totalUsers, never sum the event counts.
-const store = {
+export const store = {
   orGroup: {
     expressions: [
       filter("eventName", "daylight_store_click"),

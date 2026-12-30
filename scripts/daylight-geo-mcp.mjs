@@ -232,7 +232,7 @@ async function getGoogleAccessToken(serviceAccount) {
   return tokenBody.access_token;
 }
 
-async function querySearchConsolePeriod(accessToken, property, startDate, endDate, dimensions = [], dimensionFilterGroups = []) {
+async function querySearchConsolePeriod(accessToken, property, startDate, endDate, dimensions = []) {
   const endpoint = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(property)}/searchAnalytics/query`;
   const response = await fetch(endpoint, {
     method: "POST",
@@ -240,7 +240,7 @@ async function querySearchConsolePeriod(accessToken, property, startDate, endDat
       authorization: `Bearer ${accessToken}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify({ startDate, endDate, dimensions, dimensionFilterGroups, rowLimit: 1000 }),
+    body: JSON.stringify({ startDate, endDate, dimensions, type: "web", scope: "generativeAi", dataState: "final", rowLimit: 1000 }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Search Console returned HTTP ${response.status}`);
@@ -254,10 +254,6 @@ function shiftIsoDate(date, days) {
   return copy.toISOString().slice(0, 10);
 }
 
-function isGenerativeAiAppearance(value = "") {
-  return /AI[_\s-]*(OVERVIEW|MODE)|GENERATIVE[_\s-]*AI/i.test(value);
-}
-
 async function getGoogleAiSearchVisibility() {
   const keyFile = process.env.GSC_SERVICE_ACCOUNT_KEY_FILE;
   const property = process.env.GSC_SITE_URL || "sc-domain:pokitstory.com";
@@ -266,7 +262,7 @@ async function getGoogleAiSearchVisibility() {
       configured: false,
       source: "Google Search Console API",
       reason: "GSC_SERVICE_ACCOUNT_KEY_FILE is not configured",
-      setup: "Configure the read-only Search Console service account. Only AI Overview / AI Mode appearance data is eligible for the GEO performance section; regular web-search totals are excluded.",
+      setup: "Configure the read-only Search Console service account. Only AI Overview / AI Mode generativeAi scope is eligible for the GEO performance section; regular web-search totals are excluded.",
     };
   }
 
@@ -277,31 +273,18 @@ async function getGoogleAiSearchVisibility() {
     const currentStart = shiftIsoDate(endDate, -6);
     const previousEnd = shiftIsoDate(currentStart, -1);
     const previousStart = shiftIsoDate(previousEnd, -6);
-    const [currentAppearances, previousAppearances] = await Promise.all([
-      querySearchConsolePeriod(accessToken, property, currentStart, endDate, ["searchAppearance"]),
-      querySearchConsolePeriod(accessToken, property, previousStart, previousEnd, ["searchAppearance"]),
+    // Query the AI-only scope directly. Property totals cannot be reconstructed
+    // by adding page impressions when multiple URLs occur in one answer.
+    const [current, previous, pageRows, previousPageRows] = await Promise.all([
+      querySearchConsolePeriod(accessToken, property, currentStart, endDate),
+      querySearchConsolePeriod(accessToken, property, previousStart, previousEnd),
+      querySearchConsolePeriod(accessToken, property, currentStart, endDate, ["page"]),
+      querySearchConsolePeriod(accessToken, property, previousStart, previousEnd, ["page"]),
     ]);
-    const currentAiAppearances = currentAppearances.filter(row => isGenerativeAiAppearance(row.keys?.[0]));
-    const previousAiAppearances = previousAppearances.filter(row => isGenerativeAiAppearance(row.keys?.[0]));
-    const appearanceNames = [...new Set(currentAiAppearances.map(row => row.keys[0]))];
-    const previousAppearanceNames = [...new Set(previousAiAppearances.map(row => row.keys[0]))];
-    const appearances = [...new Set([...appearanceNames, ...previousAppearanceNames])];
-    const [currentPagesByAppearance, previousPagesByAppearance] = appearances.length
-      ? await Promise.all([
-        Promise.all(appearances.map(appearance => querySearchConsolePeriod(
-          accessToken, property, currentStart, endDate, ["page"], [{ groupType: "and", filters: [{ dimension: "searchAppearance", operator: "equals", expression: appearance }] }],
-        ))),
-        Promise.all(appearances.map(appearance => querySearchConsolePeriod(
-          accessToken, property, previousStart, previousEnd, ["page"], [{ groupType: "and", filters: [{ dimension: "searchAppearance", operator: "equals", expression: appearance }] }],
-        ))),
-      ])
-      : [[], []];
     const toMetrics = rows => rows.reduce((total, row) => ({
       clicks: total.clicks + (row.clicks || 0),
       impressions: total.impressions + (row.impressions || 0),
     }), { clicks: 0, impressions: 0 });
-    const pageRows = currentPagesByAppearance.flat();
-    const previousPageRows = previousPagesByAppearance.flat();
     const topPages = new Map();
     for (const row of pageRows) {
       const page = row.keys?.[0];
@@ -322,17 +305,17 @@ async function getGoogleAiSearchVisibility() {
     }
     return {
       configured: true,
-      available: appearances.length > 0,
-      source: "Google Search Console API — AI Overview / AI Mode search appearances only",
+      available: current.length > 0,
+      source: "Google Search Console API — AI Overviews + AI Mode (generativeAi)",
       property,
-      appearances,
-      currentPeriod: { startDate: currentStart, endDate, metrics: toMetrics(currentAiAppearances) },
-      previousPeriod: { startDate: previousStart, endDate: previousEnd, metrics: toMetrics(previousAiAppearances) },
+      appearances: ["AI Overviews + AI Mode (합산)"],
+      currentPeriod: { startDate: currentStart, endDate, metrics: toMetrics(current) },
+      previousPeriod: { startDate: previousStart, endDate: previousEnd, metrics: previous.length ? toMetrics(previous) : null },
       topPages: [...topPages.values()]
         .sort((a, b) => b.impressions - a.impressions)
         .slice(0, 10)
         .map(row => ({ ...row, previousImpressions: previousPages.get(row.page)?.impressions || 0 })),
-      note: "Uses only AI Overview / AI Mode searchAppearance rows exposed by the Search Console API. Missing rows mean this API did not return AI-specific data; they do not prove that the site had no AI visibility. The API result is never replaced with regular search totals. Uses the last seven complete days ending three days ago.",
+      note: "Search Console generativeAi scope only. No per-prompt recommendations or separate AI Mode totals. Seven final days ending three days ago.",
     };
   } catch (error) {
     return {
@@ -357,15 +340,15 @@ function renderDailyReport(audit, aiSearch) {
   } else if (!aiSearch.available) {
     lines.push(aiSearch.reason
       ? `- Google AI Overview / AI Mode 전용 데이터를 조회하지 못했습니다 (${aiSearch.reason}).`
-      : "- Search Console API에서 Google AI Overview / AI Mode 전용 search appearance 행이 반환되지 않았습니다. 이는 AI 노출이 0이라는 뜻이 아닙니다.");
+      : "- Search Console API에서 Google AI Overview / AI Mode 전용 실적이 반환되지 않았습니다. 이는 AI 노출이 0이라는 뜻이 아닙니다.");
     lines.push("- 일반 Google 검색 클릭·노출·순위는 GEO 성과로 대체하지 않았습니다.");
   } else {
     const current = aiSearch.currentPeriod.metrics;
     const previous = aiSearch.previousPeriod.metrics;
     lines.push(`- 수집 범위: ${aiSearch.currentPeriod.startDate}–${aiSearch.currentPeriod.endDate} (비교 ${aiSearch.previousPeriod.startDate}–${aiSearch.previousPeriod.endDate})`);
     lines.push(`- 포함된 AI 검색 유형: ${aiSearch.appearances.join(", ")}`);
-    lines.push(`- AI 기능 노출: ${current.impressions}회 (이전 ${previous.impressions}회)`);
-    lines.push(`- AI 기능에서 발생한 클릭: ${current.clicks}회 (이전 ${previous.clicks}회)`);
+    lines.push(`- AI 기능 노출: ${current.impressions}회 (이전 ${previous?.impressions ?? "미확인"}회)`);
+    lines.push(`- AI 기능에서 발생한 클릭: ${current.clicks}회 (이전 ${previous?.clicks ?? "미확인"}회)`);
     lines.push("- 상위 노출 페이지:");
     for (const page of aiSearch.topPages) lines.push(`  - ${page.page}: 노출 ${page.impressions}회, 클릭 ${page.clicks}회 (이전 노출 ${page.previousImpressions}회)`);
   }
@@ -408,7 +391,7 @@ async function startMcpServer() {
     "get_google_ai_search_visibility",
     {
       title: "Get Google AI search visibility",
-      description: "Read-only Search Console AI Overview / AI Mode search-appearance visibility only. Regular organic-search totals and queries are excluded. Requires the configured read-only service account.",
+      description: "Read-only Search Console AI Overview / AI Mode generativeAi scope only. Regular organic-search totals and queries are excluded. Requires the configured read-only service account.",
       inputSchema: z.object({}),
     },
     async () => textResult(await getGoogleAiSearchVisibility()),
