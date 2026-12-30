@@ -39,7 +39,49 @@ const { POST: messages } = require(root + "live/messages/route.ts");
 const { POST: chat } = require(root + "ai/route.ts");
 const { exchange } = require(root + "exchange.ts");
 const { authorized } = require(root + "ai/guard.ts");
-const { bookRequest, payload, charge, consume } = require(root + "ai/model.ts");
+const {
+  bookRequest,
+  payload,
+  charge,
+  consume,
+  isGreeting,
+  tokenCost,
+} = require(root + "ai/model.ts");
+
+test("only explicit greetings in the reader's language are eligible for Nano", () => {
+  for (const [locale, greeting, question] of [
+    ["ko", "안녕하세요!", "안녕, 지난번 그 책은 어땠어?"],
+    ["en", " Hello! ", "Hi, suggest a story"],
+    ["ja", "こんにちは！", "こんにちは。おすすめは？"],
+    ["zh-TW", "你好。", "你好，推薦一本書"],
+  ]) {
+    assert.equal(isGreeting(greeting, locale), true);
+    assert.equal(isGreeting(question, locale), false);
+  }
+  for (const text of [
+    "왜?",
+    "안녕하세요?",
+    "힘들어요",
+    "응",
+    "Hello",
+    "그다음",
+    "고마워",
+    "책 추천",
+  ])
+    assert.equal(isGreeting(text, "ko"), false);
+  assert.equal(
+    charge("gpt-5.4-mini", {
+      prompt_tokens: 1000,
+      completion_tokens: 100,
+      prompt_tokens_details: { cached_tokens: 800 },
+    }),
+    660,
+  );
+  assert.equal(
+    tokenCost("gpt-5.4-nano", { prompt_tokens: -1, completion_tokens: 5 }),
+    null,
+  );
+});
 function post(path, input, extra = {}) {
   const body = JSON.stringify(input);
   return new NextRequest(origin + "/api/library-notes/v1/" + path, {
@@ -224,6 +266,8 @@ test("catalogue stream boundaries, verified indices, truncated output and conser
 });
 
 test("authorized chat streams replies after a reservation and stores the completed exchange", async (t) => {
+  const logs = [];
+  t.mock.method(console, "info", (line) => logs.push(JSON.parse(line)));
   const app = await session(
     post("session", { viewId, code: randomUUID() + randomUUID() }),
   );
@@ -271,6 +315,63 @@ test("authorized chat streams replies after a reservation and stores the complet
     [{ delta: "반가워요." }, { done: true }],
   );
   assert.deepEqual(calls, ["reserve", "openai", "finish"]);
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].usage.estimated_micro_usd, 165);
+  assert.ok(
+    logs[0].first_text_ms >= 0 && logs[0].total_ms >= logs[0].first_text_ms,
+  );
+  assert.ok(!JSON.stringify(logs).includes("안녕하세요"));
+});
+
+test("the reserved greeting model matches the stream, cost and settlement", async (t) => {
+  const app = await session(
+    post("session", { viewId, code: randomUUID() + randomUUID() }),
+  );
+  const cookie = ["village", "village-app-chat"]
+    .map((name) => name + "=" + app.cookies.get(name).value)
+    .join("; ");
+  const logs = [];
+  t.mock.method(console, "info", (line) => logs.push(JSON.parse(line)));
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    const data = JSON.parse(opts.body);
+    if (data.operation === "reserve") {
+      assert.equal(data.data.greeting, true);
+      calls.push("reserve");
+      return Response.json({
+        history: [],
+        preference: "",
+        reservation: "r",
+        generation: "g",
+        model: "gpt-5.4-nano",
+      });
+    }
+    if (data.operation === "finish") {
+      calls.push("finish");
+      assert.equal(data.data.micro, 45);
+      assert.equal(data.data.item.answer, "반가워요.");
+      return Response.json({ ok: true });
+    }
+    calls.push(data.model);
+    return new Response(
+      'data: {"choices":[{"delta":{"content":"반가워요. 카탈"}}]}\n\ndata: {"choices":[{"delta":{"content":"로그는 없어요."},"finish_reason":"stop"}]}\n\ndata: {"usage":{"prompt_tokens":100,"completion_tokens":20}}\n\ndata: [DONE]\n\n',
+    );
+  });
+  const response = await chat(
+    post(
+      "ai",
+      { action: "chat", text: "안녕하세요", locale: "ko" },
+      { ...auth, cookie },
+    ),
+  );
+  const visible = await response.text();
+  assert.match(visible, /반가워요/);
+  assert.doesNotMatch(visible, /카탈/);
+  assert.deepEqual(calls, ["reserve", "gpt-5.4-nano", "finish"]);
+  assert.equal(logs[0].model, "gpt-5.4-nano");
+  assert.ok(logs[0].provider_first_ms >= 0);
+  assert.ok(logs[0].provider_first_ms <= logs[0].first_text_ms);
+  assert.equal(logs[0].usage.estimated_micro_usd, 45);
 });
 
 test("café resolves only issued cards, batches 100 guests and removes departed guests", async (t) => {

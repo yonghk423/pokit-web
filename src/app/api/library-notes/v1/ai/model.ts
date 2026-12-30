@@ -2,6 +2,22 @@ import type { Entry } from "@/app/app/village/types";
 import type { Locale } from "@/i18n/config";
 import { getInitialLibraryChart } from "@/lib/library-shelves";
 export type Turn = { question: string; answer: string; entry?: Entry };
+// Only unambiguous greetings in the current UI language qualify. Supabase
+// checks for prior turns and reader preferences inside the reservation.
+const greetings: Record<Locale, string[]> = {
+  ko: ["안녕하세요", "반가워요"],
+  en: ["hello", "good morning"],
+  ja: ["こんにちは", "こんばんは"],
+  "zh-TW": ["你好", "早安"],
+};
+export function isGreeting(text: string, locale: Locale) {
+  const greeting = text
+    .trim()
+    .toLowerCase()
+    .replace(/[!！.。~]+$/u, "");
+  return greetings[locale].includes(greeting);
+}
+
 export function bookRequest(text: string) {
   return /추천|골라\s*줘|뭐\s*읽|읽을\s*책|recommend|suggest|find me a book|what (?:to|should i) read|おすすめ|お薦め|推薦|推介/i.test(
     text,
@@ -22,18 +38,29 @@ export async function candidates(locale: Locale): Promise<Entry[]> {
       book: { itemId, title, author, coverUrl, link },
     }));
 }
-type Usage = { prompt_tokens: number; completion_tokens: number };
-export function charge(model: string, usage?: Usage) {
+type Usage = {
+  prompt_tokens: number;
+  completion_tokens: number;
+  prompt_tokens_details?: { cached_tokens?: number };
+};
+export function tokenCost(model: string, usage?: Usage) {
+  if (!usage) return null;
+  const { prompt_tokens: input, completion_tokens: output } = usage;
+  const cached = usage.prompt_tokens_details?.cached_tokens ?? 0;
   if (
-    !usage ||
-    !Number.isSafeInteger(usage.prompt_tokens) ||
-    !Number.isSafeInteger(usage.completion_tokens)
+    ![input, output, cached].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    cached > input
   )
-    return 25000;
-  const [input, output] = model === "gpt-5.4-mini" ? [0.75, 4.5] : [0.2, 1.25];
-  return Math.ceil(
-    usage.prompt_tokens * input + usage.completion_tokens * output,
-  );
+    return null;
+  // Integer rates per 1,000 tokens in micro-USD avoid rounding the ledger up twice.
+  const rates = model === "gpt-5.4-mini" ? [750, 75, 4500] : [200, 20, 1250];
+  const estimated_micro_usd =
+    ((input - cached) * rates[0] + cached * rates[1] + output * rates[2]) /
+    1000;
+  return { input, cached, output, estimated_micro_usd };
+}
+export function charge(model: string, usage?: Usage) {
+  return Math.ceil(tokenCost(model, usage)?.estimated_micro_usd ?? 25000);
 }
 export function payload(
   model: string,
@@ -92,11 +119,63 @@ export function payload(
     messages,
   };
 }
+// A greeting occasionally includes a catalogue outage or a second questionnaire.
+// Emit complete sentences, then keep draining the stream for its usage record.
+function greetingStream(locale: Locale, write: (delta: string) => void) {
+  const fallback = {
+    ko: "반가워요! 오늘은 어떤 책 이야기를 나눠볼까요?",
+    en: "Welcome to Daylight’s book café! What have you been reading lately?",
+    ja: "こんにちは、ナナです。今日はどんな本のお話をしましょうか？",
+    "zh-TW": "你好，歡迎來到 Daylight！最近在讀什麼書呢？",
+  };
+  const script = {
+    ko: /\p{Script=Hangul}/u,
+    en: /[a-z]/i,
+    ja: /[\p{Script=Hiragana}\p{Script=Katakana}]/u,
+    "zh-TW": /\p{Script=Han}/u,
+  };
+  let pending = "";
+  let answer = "";
+  let remaining = 3;
+  return {
+    append(delta: string) {
+      if (!remaining) return;
+      pending += delta;
+      while (remaining > 0) {
+        const end = pending.search(/[.!?。！？]/u);
+        if (end === -1) return;
+        const sentence = pending.slice(0, end + 1);
+        pending = pending.slice(end + 1);
+        if (
+          !script[locale].test(sentence) ||
+          /catalog|목록|카탈로그|カタログ|書單|館藏|目錄|https?:|www\./iu.test(
+            sentence,
+          )
+        ) {
+          remaining = 0;
+          return;
+        }
+        answer += sentence;
+        write(sentence);
+        remaining = /[?？]/u.test(sentence) ? 0 : remaining - 1;
+      }
+    },
+    finish() {
+      if (answer) return answer;
+      write(fallback[locale]);
+      return fallback[locale];
+    },
+  };
+}
+
 export async function consume(
   stream: ReadableStream<Uint8Array<ArrayBuffer>>,
   books: Entry[],
   write: (delta: string) => void,
+  greetingLocale?: Locale,
+  onFirstToken?: () => void,
 ) {
+  const greeting = greetingLocale && greetingStream(greetingLocale, write);
   let buffer = "",
     answer = "",
     prefix = "",
@@ -121,6 +200,7 @@ export async function consume(
         if (choice?.finish_reason === "stop") stop = true;
         let delta = choice?.delta?.content;
         if (!delta) continue;
+        if (!prefix && !answer) onFirstToken?.();
         if (books.length && !entry) {
           prefix += delta;
           if (!prefix.includes("\n")) continue;
@@ -131,12 +211,13 @@ export async function consume(
           delta = rest.join("\n");
         }
         answer += delta;
-        if (delta) write(delta);
+        if (greeting) greeting.append(delta);
+        else if (delta) write(delta);
       }
     }
   } finally {
     await reader.cancel().catch(() => {});
   }
   if (!stop || !answer.trim()) throw Error("incomplete");
-  return { answer, entry, usage };
+  return { answer: greeting ? greeting.finish() : answer, entry, usage };
 }

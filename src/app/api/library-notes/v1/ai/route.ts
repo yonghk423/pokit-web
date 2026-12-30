@@ -2,7 +2,16 @@ import type { NextRequest } from "next/server";
 import { isLocale } from "@/i18n/config";
 import { headers, target } from "../rpc";
 import { authorized, chatStore } from "./guard";
-import { bookRequest, candidates, charge, consume, payload } from "./model";
+import {
+  bookRequest,
+  candidates,
+  charge,
+  consume,
+  isGreeting,
+  payload,
+  tokenCost,
+} from "./model";
+import { ChatMetrics } from "./metrics";
 export const maxDuration = 60;
 const fail = (status: number) =>
   Response.json(
@@ -36,7 +45,8 @@ export async function POST(req: NextRequest) {
     !["read", "preference", "clear", "chat"].includes(action)
   )
     return fail(400);
-  const store = chatStore(token, doc, csrf);
+  const metrics = new ChatMetrics();
+  const store = metrics.measure(chatStore(token, doc, csrf));
   try {
     if (action !== "chat") {
       if (action === "preference" && text.length > 200) return fail(400);
@@ -50,14 +60,25 @@ export async function POST(req: NextRequest) {
     const key = process.env.VILLAGE_AI_KEY || process.env.WORKSPACE_OPENAI_KEY;
     if (!key || !text.trim()) return fail(503);
     const recommend = bookRequest(text);
-    const model = "gpt-5.4-mini";
-    const state = await store("reserve", { model });
-    if (!state) return fail(401);
-    if (state.error) return fail(state.error === "limit" ? 429 : 503);
+    const greeting =
+      !recommend &&
+      process.env.VILLAGE_NANA_MINI_ONLY !== "1" &&
+      isGreeting(text, locale);
+    const state = await store("reserve", { model: "gpt-5.4-mini", greeting });
+    if (!state || state.error) {
+      metrics.report(state?.error === "limit" ? "limited" : "blocked");
+      return fail(!state ? 401 : state.error === "limit" ? 429 : 503);
+    }
     const { reservation, generation } = state;
+    // An older RPC returns no selected model and reserves Mini.
+    const model =
+      greeting && state.model === "gpt-5.4-nano"
+        ? "gpt-5.4-nano"
+        : "gpt-5.4-mini";
     const books = recommend ? await candidates(locale) : [];
     if (recommend && !books.length) {
       await store("finish", { reservation, generation, micro: 0 });
+      metrics.report("error");
       return fail(503);
     }
     const abort = new AbortController();
@@ -66,19 +87,32 @@ export async function POST(req: NextRequest) {
       abort.signal,
       AbortSignal.timeout(30000),
     ]);
-    const finishFailed = () =>
-      store("finish", { reservation, generation, micro: 25000 }).catch(
-        () => {},
+    const finishFailed = () => {
+      metrics.end();
+      return store("finish", {
+        reservation,
+        generation,
+        micro: Math.ceil(metrics.usage?.estimated_micro_usd ?? 25000),
+      }).catch(() => {});
+    };
+    let bodyData: string;
+    try {
+      bodyData = JSON.stringify(
+        payload(model, locale, text, state.history, state.preference, books),
       );
+    } catch {
+      await store("finish", { reservation, generation, micro: 0 });
+      metrics.report("error");
+      return fail(503);
+    }
+    metrics.begin(model);
     const result = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + key,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(
-        payload(model, locale, text, state.history, state.preference, books),
-      ),
+      body: bodyData,
       signal,
       cache: "no-store",
       redirect: "error",
@@ -87,11 +121,13 @@ export async function POST(req: NextRequest) {
       throw error;
     });
     if (!result.ok || !result.body) {
+      metrics.end();
       await store("finish", {
         reservation,
         generation,
         micro: result.status >= 500 ? 25000 : 0,
       });
+      metrics.report("error");
       return fail(502);
     }
     const body = result.body;
@@ -106,8 +142,15 @@ export async function POST(req: NextRequest) {
             const { answer, entry, usage } = await consume(
               body,
               books,
-              (delta) => send({ delta }),
+              (delta) => {
+                metrics.firstText();
+                send({ delta });
+              },
+              model === "gpt-5.4-nano" ? locale : undefined,
+              () => metrics.firstToken(),
             );
+            metrics.end();
+            metrics.usage = tokenCost(model, usage);
             const saved = await store("finish", {
               reservation,
               generation,
@@ -116,8 +159,14 @@ export async function POST(req: NextRequest) {
             });
             if (!saved?.ok) throw Error("store");
             send({ done: true, entry });
+            metrics.report("ok");
           } catch {
             await finishFailed();
+            metrics.report(
+              abort.signal.aborted || req.signal.aborted
+                ? "cancelled"
+                : "error",
+            );
             if (!signal.aborted) send({ error: true });
           } finally {
             if (!abort.signal.aborted) controller.close();
@@ -136,6 +185,8 @@ export async function POST(req: NextRequest) {
       },
     );
   } catch {
+    if (action === "chat")
+      metrics.report(req.signal.aborted ? "cancelled" : "error");
     return fail(503);
   }
 }
