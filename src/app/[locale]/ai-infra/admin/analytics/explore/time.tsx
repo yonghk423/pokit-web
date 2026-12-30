@@ -1,15 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useId } from "react";
-import { scaleLinear } from "d3-scale";
-import { brushX, type D3BrushEvent } from "d3-brush";
-import { select } from "d3-selection";
-import { area, line, curveMonotoneX } from "d3-shape";
-import { max } from "d3-array";
+import { Chart, type Options } from "../engine";
+import { useMemo } from "react";
 import type { Point } from "@/lib/analytics/model";
 import { spikes, type Exploration } from "@/lib/analytics/explore";
 import { PillButton } from "@/components/pill-button";
 const ink = "var(--color-ink)",
-  teal = "var(--color-library-focus)",
-  gold = "var(--color-village-terracotta)";
+  teal = "var(--color-library-focus)";
 export function Time({
   data,
   focus,
@@ -21,54 +16,74 @@ export function Time({
   choose: (day: string) => void;
   zoom: (start: string, end: string) => void;
 }) {
-  const id = useId(),
-    brush = useRef<SVGGElement>(null);
   const { days, points, view } = data;
-  const current = points.slice(days),
-    old = points.slice(0, days);
-  const peak = max(points, (p) => p.value ?? 0) || 1;
-  const x = scaleLinear([0, days - 1], [58, 734]),
-    y = scaleLinear([0, peak], [240, 26]).nice();
-  const path = line<Point>()
-    .defined((p) => p.value !== null)
-    .x((_, i) => x(i))
-    .y((p) => y(p.value!))
-    .curve(curveMonotoneX);
-  const fill = area<Point>()
-    .defined((p) => p.value !== null)
-    .x((_, i) => x(i))
-    .y0(240)
-    .y1((p) => y(p.value!))
-    .curve(curveMonotoneX);
-  const marks = spikes(points).filter((p) => p.date >= data.start);
+  const current = useMemo(() => points.slice(days), [points, days]),
+    old = useMemo(() => points.slice(0, days), [points, days]);
+  const peak = Math.max(1, ...points.map((p) => p.value ?? 0));
+  const marks = useMemo(
+    () => spikes(points).filter((p) => p.date >= data.start),
+    [points, data.start],
+  );
   const index = current.findIndex((p) => p.date === focus);
   const day = index < 0 ? days - 1 : index;
   const offset = (new Date(data.start).getUTCDay() + 6) % 7;
   const size = Math.min(46, 660 / Math.ceil((days + offset) / 7));
-  const selectRange = useEffectEvent((a: number, b: number) => {
-    const i = Math.round(x.invert(a)),
-      j = Math.round(x.invert(b));
-    if (i !== 0 || j !== days - 1) zoom(current[i].date, current[j].date);
-  });
-  useEffect(() => {
-    if (!brush.current || days < 2) return;
-    const node = select(brush.current);
-    const b = brushX()
-      .extent([
-        [58, 298],
-        [734, 344],
-      ])
-      .on("end", (e: D3BrushEvent<unknown>) => {
-        if (!e.sourceEvent || !e.selection) return;
-        const [a, b] = e.selection as number[];
-        selectRange(a, b);
-      });
-    node.call(b);
-    return () => {
-      node.on(".brush", null);
-      node.selectAll("*").remove();
-    };
-  }, [days, view, data.start, data.end]);
+  const options = useMemo<Options>(
+    () => (color) => ({
+      grid: { left: 48, right: 20, top: 24, bottom: 78 },
+      tooltip: { trigger: "axis", showContent: false },
+      xAxis: {
+        type: "category",
+        boundaryGap: false,
+        data: current.map((p) => p.date.slice(5)),
+        axisLabel: { hideOverlap: true },
+      },
+      yAxis: { type: "value", min: 0, splitNumber: 4 },
+      dataZoom:
+        days > 1
+          ? [
+              {
+                type: "slider",
+                realtime: false,
+                bottom: 8,
+                height: 30,
+                brushSelect: true,
+                borderColor: color("library-rule"),
+                handleStyle: { color: color("library-focus") },
+              },
+            ]
+          : [],
+      series: [
+        {
+          type: "line",
+          smooth: 0.25,
+          lineStyle: { type: "dashed", opacity: 0.5 },
+          color: color("ink"),
+          data: old.map((p) => p.value),
+        },
+        {
+          type: "line",
+          smooth: 0.25,
+          color: color("library-focus"),
+          areaStyle: { opacity: 0.12 },
+          symbol: "circle",
+          showAllSymbol: true,
+          data: current.map((p) =>
+            marks.some((m) => m.date === p.date)
+              ? {
+                  value: p.value,
+                  symbolSize: 10,
+                  itemStyle: { color: color("village-terracotta") },
+                }
+              : p.value,
+          ),
+        },
+      ],
+    }),
+    [current, old, days, marks],
+  );
+  if (!days || points.length !== days * 2)
+    return <p>이 기간에 비교할 일별 자료가 없어요.</p>;
   const item = (p: Point, i: number) => ({
     onClick: () => choose(p.date),
     onMouseEnter: () => choose(p.date),
@@ -146,95 +161,22 @@ export function Time({
           })}
         </svg>
       ) : (
-        <svg
-          viewBox="0 0 760 358"
-          role="group"
-          aria-label="일별 추세와 직전 기간 비교"
-        >
-          <defs>
-            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor={teal} stopOpacity=".35" />
-              <stop offset="100%" stopColor={teal} stopOpacity=".02" />
-            </linearGradient>
-          </defs>
-          {y.ticks(4).map((v) => (
-            <g key={v}>
-              <path stroke="var(--edge)" d={"M58," + y(v) + "H734"} />
-              <text x={50} y={y(v) + 5} textAnchor="end" fontSize={15}>
-                {Intl.NumberFormat("en", { notation: "compact" }).format(v)}
-              </text>
-            </g>
-          ))}
-          <path fill={"url(#" + id + ")"} d={fill(current) ?? ""} />
-          {[old, current].map((a, k) => (
-            <g key={k} fill={k ? teal : ink} opacity={k ? 1 : 0.45}>
-              <path
-                fill="none"
-                stroke={k ? teal : ink}
-                strokeWidth={k ? 3 : 2}
-                strokeDasharray={k ? "" : "6 5"}
-                d={path(a) ?? ""}
-              />
-              {a.map(
-                (p, i) =>
-                  p.value !== null && (
-                    <circle
-                      key={i}
-                      cx={x(i)}
-                      cy={y(p.value)}
-                      r={day === i ? 6 : days > 32 ? 1.7 : 3}
-                    />
-                  ),
-              )}
-            </g>
-          ))}
-          <path stroke={ink} opacity={0.5} d={"M" + x(day) + " 15V242"} />
-          {current.map((p, i) => (
-            <g key={i} {...item(p, i)}>
-              {marks.some((m) => m.date === p.date) && (
-                <circle
-                  cx={x(i)}
-                  cy={y(p.value!)}
-                  r={data.highlight === p.date ? 10 : 6}
-                  stroke="var(--color-white)"
-                  strokeWidth={2}
-                  fill={gold}
-                />
-              )}
-              {(i === 0 ||
-                i === days - 1 ||
-                (i === Math.floor(days / 2) && days > 3)) && (
-                <text x={x(i)} y={269} fontSize={16} textAnchor="middle">
-                  {p.date.slice(5)}
-                </text>
-              )}
-              <rect
-                x={x(i) - 338 / Math.max(1, days - 1)}
-                width={676 / Math.max(1, days - 1)}
-                height={244}
-                fill="transparent"
-              />
-            </g>
-          ))}
-          {days > 1 && (
-            <>
-              <rect
-                x={58}
-                y={298}
-                width={676}
-                height={46}
-                rx={6}
-                fill="var(--color-library-cloth)"
-              />
-              <path
-                transform="translate(0 295) scale(1 .18)"
-                d={fill(current) ?? ""}
-                fill={teal}
-              />
-              <g ref={brush} />
-            </>
-          )}
-        </svg>
+        <Chart
+          options={options}
+          label="일별 추세와 직전 기간 비교"
+          height={310}
+          axis
+          pick={(i) => {
+            if (current[i]) choose(current[i].date);
+          }}
+          zoom={(start, end) => {
+            const date = (pct: number) =>
+              current[Math.round(((days - 1) * pct) / 100)]?.date;
+            const a = date(start),
+              b = date(end);
+            if (a && b && (a !== data.start || b !== data.end)) zoom(a, b);
+          }}
+        />
       )}
       <small>
         {view === "calendar"

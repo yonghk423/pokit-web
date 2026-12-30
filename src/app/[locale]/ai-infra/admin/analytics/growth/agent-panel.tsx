@@ -1,7 +1,6 @@
 "use client";
+import { Chart } from "../engine";
 import { useEffect, useState } from "react";
-import { scaleLinear, scalePoint } from "d3-scale";
-import { line, curveMonotoneX } from "d3-shape";
 import { PillButton, PillLink } from "@/components/pill-button";
 import {
   labels,
@@ -32,22 +31,7 @@ function Goals({ run, history }: { run: Run; history: Run[] }) {
       day: h.date,
       value: h.metrics.find((m) => m.id === key)?.rate ?? null,
     }));
-  const x = scalePoint<string>()
-    .domain(values.map((v) => v.day))
-    .range([10, 610]);
-  const y = scaleLinear()
-    .domain([
-      Math.min(0, ...values.map((v) => v.value ?? 0)),
-      Math.max(focus.target, ...values.map((v) => v.value ?? 0)),
-    ])
-    .nice()
-    .range([82, 10]);
-  const path = line<(typeof values)[number]>()
-    .defined((v) => v.value != null)
-    .x((v) => x(v.day)!)
-    .y((v) => y(v.value!))
-    .curve(curveMonotoneX);
-  const percent = scaleLinear().domain([0, 100]).range([0, 100]).clamp(true);
+  const percent = (n: number) => Math.min(100, Math.max(0, n));
   return (
     <>
       <div className={s.cards}>
@@ -99,42 +83,40 @@ function Goals({ run, history }: { run: Run; history: Run[] }) {
       </p>
       <details>
         <summary>목표 추이 · 저장된 평가 {values.length}회</summary>
-        <svg
+        <Chart
           className={s.history}
-          viewBox="0 0 620 98"
-          role="img"
-          aria-label={labels[key] + " 평가 추이"}
-        >
-          <line
-            x1="8"
-            x2="612"
-            y1={y(focus.target)}
-            y2={y(focus.target)}
-            stroke="var(--color-indigo)"
-            strokeDasharray="5 5"
-          />
-          <path
-            d={path(values) ?? ""}
-            fill="none"
-            stroke="var(--color-library-focus)"
-            strokeWidth="2"
-          />
-          {values.map((v) =>
-            v.value == null ? null : (
-              <circle
-                key={v.day}
-                cx={x(v.day)}
-                cy={y(v.value)}
-                r={5}
-                fill="var(--color-library-pine)"
-              >
-                <title>
-                  {v.day} · {fmt(v.value)}%
-                </title>
-              </circle>
-            ),
-          )}
-        </svg>
+          height={110}
+          label={labels[key] + " 평가 추이"}
+          options={(color) => ({
+            grid: { top: 12, bottom: 12, left: 12, right: 12 },
+            xAxis: {
+              type: "category",
+              data: values.map((v) => v.day),
+              show: false,
+              boundaryGap: false,
+            },
+            yAxis: { type: "value", show: false },
+            tooltip: { trigger: "axis", renderMode: "richText", confine: true },
+            series: [
+              {
+                type: "line",
+                name: "목표 (%)",
+                symbol: "none",
+                lineStyle: { type: "dashed" },
+                color: color("indigo"),
+                data: values.map(() => focus.target),
+              },
+              {
+                type: "line",
+                name: "실제 (%)",
+                symbol: "circle",
+                symbolSize: 9,
+                color: color("library-focus"),
+                data: values.map((v) => v.value),
+              },
+            ],
+          })}
+        />{" "}
         <small>
           {values[0].day} ~ {values.at(-1)?.day} · 점선은 선택한 평가의
           목표예요. 기록이 쌓이면 추세선이 이어져요.

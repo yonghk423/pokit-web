@@ -1,6 +1,5 @@
+import { Chart } from "../engine";
 import { useState, useEffect, useRef } from "react";
-import { scaleBand, scaleLinear } from "d3-scale";
-import { area, curveMonotoneX } from "d3-shape";
 import { engines, sample, type Growth } from "@/lib/analytics/growth/model";
 import s from "./panel.module.css";
 export function Timeline({
@@ -26,22 +25,8 @@ export function Timeline({
     return () => o.disconnect();
   }, []);
   const map = new Map(data.work.map((w) => [w.date, w]));
-  const x = scaleBand<string>()
-    .domain(days)
-    .range([76, width - 12])
-    .paddingInner(0.15);
-  const center = (d: string) => x(d)! + x.bandwidth() / 2;
+  const band = (width - 88) / Math.max(1, days.length);
   const value = (d: string) => data.site[d]?.[metric];
-  const y = scaleLinear()
-    .domain([0, Math.max(1, ...days.map((d) => value(d) ?? 0))])
-    .nice()
-    .range([105, 15]);
-  const path = area<string>()
-    .defined((d) => value(d) != null)
-    .x(center)
-    .y0(105)
-    .y1((d) => y(value(d)))
-    .curve(curveMonotoneX)(days);
   const [hover, setHover] = useState("");
   const active = days.includes(hover)
     ? hover
@@ -54,36 +39,52 @@ export function Timeline({
     days.length / Math.max(2, Math.floor((width - 76) / 64)),
   );
   return (
-    <div ref={ref}>
+    <div ref={ref} style={{ position: "relative" }}>
+      <div
+        style={{
+          position: "absolute",
+          inset: "0 0 auto",
+          pointerEvents: "none",
+        }}
+      >
+        <Chart
+          height={115}
+          options={(color) => ({
+            grid: { left: 76, right: 12, top: 15, bottom: 10 },
+            xAxis: { type: "category", data: days, show: false },
+            yAxis: {
+              type: "value",
+              min: 0,
+              splitNumber: 3,
+              splitLine: {
+                lineStyle: { type: "dashed", color: color("library-rule") },
+              },
+            },
+            series: [
+              {
+                type: "line",
+                smooth: 0.25,
+                symbol: "circle",
+                showAllSymbol: true,
+                color: color("library-focus"),
+                areaStyle: { opacity: 0.1 },
+                data: days.map((d) => ({
+                  value: value(d) ?? null,
+                  symbolSize: d === active ? 8 : Math.min(band, 4),
+                })),
+              },
+            ],
+          })}
+        />
+      </div>
       <svg
+        style={{ position: "relative" }}
         width="100%"
         height="242"
         role="img"
         aria-label="날짜별 검색 성과, 발행 작업, 세 그룹의 추천 비율. 아래 날짜 선택으로 상세 기록을 확인할 수 있습니다."
         onPointerLeave={() => setHover("")}
       >
-        {y.ticks(3).map((t) => (
-          <g key={t}>
-            <text x={60} y={y(t) + 4} textAnchor="end">
-              {t}
-            </text>
-            <line
-              x1={76}
-              x2={width - 12}
-              y1={y(t)}
-              y2={y(t)}
-              stroke="var(--edge)"
-              strokeDasharray="3 4"
-            />
-          </g>
-        ))}
-        <path
-          d={path ?? ""}
-          fill={ink}
-          fillOpacity=".1"
-          stroke={ink}
-          strokeWidth="1.5"
-        />
         {["작업", "Google 6", "ChatGPT 6", "별도 7"].map((t, i) => (
           <text key={t} x={0} y={133 + i * 23}>
             {t}
@@ -91,20 +92,13 @@ export function Timeline({
         ))}
         {days.map((d, i) => {
           const w = map.get(d),
-            left = x(d)!,
-            bw = x.bandwidth();
+            left = 76 + (i + 0.075) * band,
+            bw = band * 0.85,
+            mid = left + bw / 2;
           return (
             <g key={d}>
-              {value(d) != null && (
-                <circle
-                  cx={center(d)}
-                  cy={y(value(d))}
-                  r={active === d ? 4 : Math.min(x.step() / 2, 1.8)}
-                  fill={ink}
-                />
-              )}
               {i % step === 0 && left < width - 35 && (
-                <text x={center(d)} textAnchor="middle" y={229}>
+                <text x={mid} textAnchor="middle" y={229}>
                   {d.slice(5).replace("-", "/")}
                 </text>
               )}
@@ -165,8 +159,8 @@ export function Timeline({
               )}
               <rect
                 className={s.hit}
-                x={center(d) - x.step() / 2}
-                width={x.step()}
+                x={mid - band / 2}
+                width={band}
                 height={215}
                 fill="transparent"
                 onPointerEnter={() => setHover(d)}

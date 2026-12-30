@@ -209,7 +209,7 @@ export default function Explorer({
             ? "유입 채널 → 화면 · 조회"
             : "유입 채널 → 첫 페이지 · 세션"
         : view === "map"
-          ? "국가별 " + unit + " · 원 크기는 집계 규모"
+          ? "국가별 " + unit + " · 진한 청록일수록 집계 규모가 커요"
           : "검색어와 노출 페이지 · 같은 페이지로 연결된 검색어";
   const entry = rows[active];
   return (

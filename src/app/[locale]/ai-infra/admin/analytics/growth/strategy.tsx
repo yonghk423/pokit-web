@@ -1,5 +1,5 @@
+import { Chart } from "../engine";
 import { useState } from "react";
-import { scaleLinear, scaleSqrt } from "d3-scale";
 import { PillButton, PillLink } from "@/components/pill-button";
 import {
   answerQuestion,
@@ -13,68 +13,45 @@ function Gaps({ plan }: { plan: Plan }) {
   const [index, choose] = useState(plan.decision.choice);
   const item = list[index];
   if (!item) return <p>5회 이상 노출된 검색어를 기다리고 있어요.</p>;
-  const x = scaleLinear()
-    .domain([1, Math.max(2, ...list.map((o) => o.position!))])
-    .nice()
-    .range([30, 320]);
-  const y = scaleLinear()
-    .domain([0, Math.max(1, ...list.map((o) => percent(o)!))])
-    .nice()
-    .range([130, 19]);
-  const r = scaleSqrt()
-    .domain([0, Math.max(...list.map((o) => o.impressions))])
-    .range([3, 14]);
+  const peak = Math.max(1, ...list.map((o) => o.impressions));
   return (
     <>
-      <svg
-        viewBox="0 0 350 158"
-        role="group"
-        aria-label="검색어별 순위, 클릭률과 노출"
-      >
-        {y.ticks(3).map((t) => (
-          <g key={t}>
-            <line x1="30" x2="325" y1={y(t)} y2={y(t)} stroke="var(--edge)" />
-            <text x="26" y={y(t) + 3} textAnchor="end">
-              {t}%
-            </text>
-          </g>
-        ))}
-        {x.ticks(5).map((t) => (
-          <text key={t} x={x(t)} y="156" textAnchor="middle">
-            {t}위
-          </text>
-        ))}
-        {list.map((o, i) => (
-          <circle
-            key={i}
-            role="button"
-            tabIndex={0}
-            aria-label={o.label}
-            aria-pressed={i === index}
-            onClick={() => choose(i)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                choose(i);
-              }
-            }}
-            cx={x(o.position!)}
-            cy={y(percent(o)!)}
-            r={r(o.impressions)}
-            fill={
-              i === index
-                ? "var(--color-village-terracotta)"
-                : "var(--color-library-focus)"
-            }
-            fillOpacity={i === index ? 1 : 0.45}
-            stroke="var(--surface)"
-          >
-            <title>
-              {o.label} · {o.impressions}회 노출
-            </title>
-          </circle>
-        ))}
-      </svg>
+      <Chart
+        label="검색어별 순위, 클릭률과 노출"
+        height={200}
+        pick={choose}
+        options={(color) => ({
+          grid: { left: 44, right: 24, top: 20, bottom: 36 },
+          xAxis: {
+            type: "value",
+            min: 1,
+            axisLabel: { formatter: "{value}위" },
+            splitNumber: 4,
+          },
+          yAxis: {
+            type: "value",
+            axisLabel: { formatter: "{value}%" },
+            splitNumber: 3,
+          },
+          series: [
+            {
+              type: "scatter",
+              clip: false,
+              data: list.map((o, i) => ({
+                row: i,
+                value: [o.position, percent(o)],
+                symbolSize: 6 + 22 * Math.sqrt(o.impressions / peak),
+                itemStyle: {
+                  color: color(
+                    i === index ? "village-terracotta" : "library-focus",
+                  ),
+                  opacity: i === index ? 1 : 0.45,
+                },
+              })),
+            },
+          ],
+        })}
+      />
       <select
         aria-label="검색 기회 선택"
         value={index}
@@ -107,9 +84,8 @@ function Funnel({ plan: p }: { plan: Plan }) {
     "자연 검색 세션",
     "스토어 이동 세션",
   ];
-  const width = scaleSqrt()
-    .domain([0, Math.max(1, ...nums.map((n) => n ?? 0))])
-    .range([0, 190]);
+  const peak = Math.max(1, ...nums.map((n) => n ?? 0));
+  const width = (n: number) => 190 * Math.sqrt(n / peak);
   return (
     <>
       <svg

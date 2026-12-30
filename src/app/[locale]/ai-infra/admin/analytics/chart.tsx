@@ -1,7 +1,5 @@
-import { useId, useState } from "react";
-import { max } from "d3-array";
-import { scaleLinear } from "d3-scale";
-import { area, curveMonotoneX, line } from "d3-shape";
+import { useState, useMemo } from "react";
+import { Chart, type Options } from "./engine";
 import {
   format,
   metrics,
@@ -24,130 +22,58 @@ export function Plot({
   bar?: boolean;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  const uid = useId();
-  const data = fact.points.slice(-fact.period);
-  const before = fact.points.slice(0, -fact.period);
-  const h = mini ? 42 : 182,
-    w = mini ? 170 : 600;
-  const x = scaleLinear([0, data.length - 1], [12, w - 12]);
-  const y = scaleLinear(
-    [0, max(mini ? data : fact.points, (p) => p.value ?? 0) || 1],
-    [h - 6, 8],
-  ).nice(4);
-  const path = line<Point>()
-    .defined((p) => p.value != null)
-    .x((_, i) => x(i))
-    .y((p) => y(p.value!))
-    .curve(curveMonotoneX);
-  const fill = area<Point>()
-    .defined((p) => p.value != null)
-    .x((_, i) => x(i))
-    .y0(y(0))
-    .y1((p) => y(p.value!))
-    .curve(curveMonotoneX);
-  const bars = bar || fact.period === 1;
-  const width = Math.min((w / fact.period) * 0.36, 24);
-  const mark = (points: Point[], old = false) => (
-    <g opacity={old ? 0.42 : 1}>
-      {!bars && (
-        <>
-          {!old && <path d={fill(points) ?? ""} fill={"url(#" + uid + ")"} />}
-          <path
-            d={path(points) ?? ""}
-            fill="none"
-            stroke="currentColor"
-            strokeDasharray={old ? "5 5" : undefined}
-            strokeWidth={mini ? 1.8 : 2.4}
-            vectorEffect="non-scaling-stroke"
-          />
-        </>
-      )}
-      {points.map((p, i) =>
-        p.value == null ? null : bars ? (
-          <rect
-            key={p.date}
-            x={x(i) + (old ? -width : 0)}
-            y={y(p.value)}
-            width={width - 1}
-            height={y(0) - y(p.value)}
-            fill="currentColor"
-            rx="2"
-          />
-        ) : (
-          (!mini || data.length <= 7 || i === data.length - 1) && (
-            <circle
-              key={p.date}
-              cx={x(i)}
-              cy={y(p.value)}
-              r={hover === i ? 5 : mini ? 1.8 : 2.6}
-              fill="currentColor"
-            />
-          )
-        ),
-      )}
-    </g>
+  const data = useMemo(() => fact.points.slice(-fact.period), [fact]);
+  const before = useMemo(() => fact.points.slice(0, -fact.period), [fact]);
+  const options = useMemo<Options>(
+    () => (color) => {
+      const bars = bar || fact.period === 1;
+      const series = (points: Point[], old = false) => ({
+        type: bars ? "bar" : "line",
+        data: points.map((p) => p.value),
+        barMaxWidth: 24,
+        smooth: 0.25,
+        symbol: "circle",
+        symbolSize: mini ? 4 : 6,
+        showSymbol: !mini || fact.period <= 7,
+        itemStyle: { color: color("green"), opacity: old ? 0.42 : 1 },
+        lineStyle: { type: old ? "dashed" : "solid", opacity: old ? 0.42 : 1 },
+        areaStyle: old || bars ? undefined : { opacity: 0.12 },
+        silent: mini,
+      });
+      return {
+        grid: { left: 8, right: 8, top: 8, bottom: 6 },
+        xAxis: {
+          type: "category",
+          show: false,
+          data: data.map((p) => p.date),
+          boundaryGap: bars,
+        },
+        yAxis: {
+          type: "value",
+          min: 0,
+          splitNumber: 4,
+          axisLabel: { show: false },
+          splitLine: {
+            show: !mini,
+            lineStyle: { color: color("library-rule"), opacity: 0.45 },
+          },
+        },
+        tooltip: mini ? undefined : { trigger: "axis", showContent: false },
+        series: mini ? [series(data)] : [series(before, true), series(data)],
+      };
+    },
+    [fact, bar, mini, data, before],
   );
   const index = hover ?? data.length - 1;
   return (
     <>
-      <svg
+      <Chart
+        options={options}
         className={mini ? styles.mini : styles.plot}
-        viewBox={`0 0 ${w} ${h}`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        onPointerLeave={() => setHover(null)}
-        onPointerMove={
-          mini
-            ? undefined
-            : (e) => {
-                const box = e.currentTarget.getBoundingClientRect();
-                setHover(
-                  Math.min(
-                    data.length - 1,
-                    Math.max(
-                      0,
-                      Math.round(
-                        x.invert(((e.clientX - box.left) * w) / box.width),
-                      ),
-                    ),
-                  ),
-                );
-              }
-        }
-      >
-        <defs>
-          <linearGradient id={uid} x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor="currentColor" stopOpacity=".2" />
-            <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
-          </linearGradient>
-        </defs>
-        {!mini &&
-          y
-            .ticks(4)
-            .map((v) => (
-              <line
-                key={v}
-                x1="0"
-                x2={w}
-                y1={y(v)}
-                y2={y(v)}
-                stroke="currentColor"
-                opacity=".14"
-              />
-            ))}
-        {!mini && mark(before, true)}
-        {mark(data)}
-        {hover !== null && !mini && (
-          <line
-            x1={x(index)}
-            x2={x(index)}
-            y1="0"
-            y2={h}
-            stroke="currentColor"
-            strokeDasharray="2 3"
-          />
-        )}
-      </svg>
+        axis={!mini}
+        pick={mini ? undefined : setHover}
+        leave={() => setHover(null)}
+      />
       {!mini && (
         <>
           <div className={styles.row}>
@@ -215,10 +141,7 @@ export function Detail({ fact, bar }: { fact: Evidence; bar: boolean }) {
   );
 }
 export function Ranking({ rank }: { rank: Rank }) {
-  const scale = scaleLinear(
-    [0, max(rank.rows, (row) => row.value) || 1],
-    [0, 100],
-  );
+  const peak = Math.max(1, ...rank.rows.map((r) => r.value));
   return (
     <table className={styles.ranking}>
       <caption>{rank.title}</caption>
@@ -228,7 +151,7 @@ export function Ranking({ rank }: { rank: Rank }) {
             <tr key={i}>
               <td>
                 <span title={label}>{label}</span>
-                <i style={{ width: scale(value) + "%" }} />
+                <i style={{ width: (100 * value) / peak + "%" }} />
               </td>
               <td>
                 {value.toLocaleString("ko-KR")} {rank.unit}
