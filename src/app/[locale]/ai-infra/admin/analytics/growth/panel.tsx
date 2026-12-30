@@ -115,16 +115,6 @@ function Panel({ data }: { data: Growth }) {
     [days, windowSize] = useState(7),
     [scope, change] = useState("site"),
     [metric, measure] = useState<"clicks" | "impressions">("impressions");
-  useEffect(() => {
-    function follow() {
-      if (location.hash === "#growth") {
-        document.getElementById("growth")?.scrollIntoView();
-      }
-    }
-    follow();
-    window.addEventListener("hashchange", follow);
-    return () => window.removeEventListener("hashchange", follow);
-  }, []);
   function select(day: string) {
     if (month && !day.startsWith(month)) zoom(day.slice(0, 7));
     pick(day);
@@ -152,7 +142,7 @@ function Panel({ data }: { data: Growth }) {
         compare(scope === "app" ? data.app : site, v.date, days).complete,
     );
   return (
-    <section id="growth" className={s.panel}>
+    <section className={s.panel}>
       <div className={s.row}>
         <div>
           <b className={s.green}>POKIT STORY　/　SEO + GEO</b>

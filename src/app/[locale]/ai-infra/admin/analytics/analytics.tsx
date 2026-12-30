@@ -58,7 +58,31 @@ function Logo({ visitor = true }: { visitor?: boolean }) {
     </div>
   );
 }
+const dashboardTabs = [
+  { id: "overview", label: "통합 지표" },
+  { id: "growth", label: "SEO·GEO 성과" },
+] as const;
+type Tab = (typeof dashboardTabs)[number]["id"];
+
 export function Analytics() {
+  const [tab, setTab] = useState<Tab>("overview");
+  const [growthOpened, openGrowth] = useState(false);
+  function activate(next: Tab) {
+    setTab(next);
+    if (next === "growth") openGrowth(true);
+  }
+  function switchTab(next: Tab) {
+    if (next !== tab) {
+      window.history.pushState(
+        null,
+        "",
+        next === "growth" ? "#growth" : location.pathname + location.search,
+      );
+      activate(next);
+    }
+    document.getElementById("tab-" + next)?.focus();
+  }
+
   const [board, setBoard] = useState<Board>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -174,6 +198,7 @@ export function Analytics() {
   );
   useEffect(() => {
     const show = () => {
+      activate(location.hash === "#growth" ? "growth" : "overview");
       const match = /^#open=([\w-]{43})$/.exec(window.location.hash);
       if (match) {
         entry.current = match[1];
@@ -188,6 +213,7 @@ export function Analytics() {
     const initial = window.setTimeout(show, 0);
     const followLink = () => {
       if (window.location.hash.startsWith("#open=")) show();
+      else activate(location.hash === "#growth" ? "growth" : "overview");
     };
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) show();
@@ -239,38 +265,90 @@ export function Analytics() {
             　·　최근 실행 {stamp(board.snapshots.search?.checked)}
           </p>
         </div>
-        <div className={styles.group}>
+        {tab === "overview" && (
+          <div className={styles.group}>
+            <PillButton
+              disabled={!!busy}
+              onClick={() => {
+                setError("");
+                setEdit(true);
+              }}
+            >
+              지표 편집
+            </PillButton>
+            <PillButton
+              disabled={!!busy}
+              className={styles.primary}
+              onClick={() => send(board.visitor ? "view" : "run")}
+            >
+              {board.visitor
+                ? busy
+                  ? "조회 중…"
+                  : "새로고침"
+                : busy === "run"
+                  ? "분석 중…"
+                  : board.google
+                    ? "지금 수집"
+                    : "저장 자료 분석"}
+            </PillButton>
+          </div>
+        )}
+      </div>
+      <div
+        className={styles.sections}
+        role="tablist"
+        aria-label="대시보드 보기"
+      >
+        {dashboardTabs.map(({ id, label }) => (
           <PillButton
-            disabled={!!busy}
-            onClick={() => {
-              setError("");
-              setEdit(true);
+            key={id}
+            id={"tab-" + id}
+            role="tab"
+            aria-controls={"panel-" + id}
+            aria-selected={tab === id}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => switchTab(id)}
+            onKeyDown={(e) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key))
+                return;
+              e.preventDefault();
+              switchTab(
+                e.key === "Home"
+                  ? "overview"
+                  : e.key === "End"
+                    ? "growth"
+                    : id === "overview"
+                      ? "growth"
+                      : "overview",
+              );
             }}
           >
-            지표 편집
+            {label}
           </PillButton>
-          <PillButton
-            disabled={!!busy}
-            className={styles.primary}
-            onClick={() => send(board.visitor ? "view" : "run")}
-          >
-            {board.visitor
-              ? busy
-                ? "조회 중…"
-                : "새로고침"
-              : busy === "run"
-                ? "분석 중…"
-                : board.google
-                  ? "지금 수집"
-                  : "저장 자료 분석"}
-          </PillButton>
-        </div>
+        ))}
       </div>
       {!edit && error && <p role="alert">{error}</p>}
       <div role="status">{message}</div>
-      <AgentPanel admin={!board.visitor} />
-      <GrowthPanel />
-      <Overview board={board} />
+      <div
+        role="tabpanel"
+        id="panel-overview"
+        aria-labelledby="tab-overview"
+        hidden={tab !== "overview"}
+      >
+        <AgentPanel
+          admin={!board.visitor}
+          onGrowth={() => switchTab("growth")}
+        />
+        <Overview board={board} />
+      </div>
+      <div
+        role="tabpanel"
+        id="panel-growth"
+        aria-labelledby="tab-growth"
+        hidden={tab !== "growth"}
+      >
+        {growthOpened && <GrowthPanel />}
+      </div>
       {edit && (
         <SettingsDialog
           settings={board.settings}

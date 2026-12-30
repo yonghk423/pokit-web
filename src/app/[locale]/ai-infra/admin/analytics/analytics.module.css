@@ -434,3 +434,36 @@
     font-size: 12px;
   }
 }
+
+.sections {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 32px;
+  background: var(--surface);
+  margin-bottom: 20px;
+}
+.sections button[role="tab"] {
+  min-height: 42px;
+  background: transparent;
+  color: var(--color-muted);
+}
+.sections button[aria-selected="true"] {
+  background: var(--color-ink);
+  color: var(--color-white);
+}
+.sections button[aria-selected="false"]:hover {
+  background: var(--color-library-mint);
+}
+@media (max-width: 520px) {
+  .sections {
+    width: 100%;
+  }
+  .sections button {
+    flex: 1;
+    padding-inline: 6px;
+  }
+}

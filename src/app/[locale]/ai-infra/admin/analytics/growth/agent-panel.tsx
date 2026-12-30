@@ -187,7 +187,13 @@ function Inspection({
     </>
   );
 }
-export default function AgentPanel({ admin }: { admin: boolean }) {
+export default function AgentPanel({
+  admin,
+  onGrowth,
+}: {
+  admin: boolean;
+  onGrowth: () => void;
+}) {
   const [state, set] = useState<AgentState>(),
     [day, pick] = useState(""),
     [notice, message] = useState(""),
@@ -455,7 +461,15 @@ export default function AgentPanel({ admin }: { admin: boolean }) {
       {notice && <p role="status">{notice}</p>}
       <div className={s.row}>
         <small>한국 시간 19시 30분 조사 · 20시 전략 수립</small>
-        <PillLink href="#growth">전략과 실행 검증 보기</PillLink>
+        <PillLink
+          href="#growth"
+          onNavigate={(e) => {
+            e.preventDefault();
+            onGrowth();
+          }}
+        >
+          전략과 실행 검증 보기
+        </PillLink>
       </div>
     </section>
   );
