@@ -7,10 +7,16 @@ export type Milestone = {
   summary: string;
   slug?: string;
 };
+export type Job = "seo" | "geo" | "extra";
+export type Execution = {
+  state: "done" | "partial" | "failed" | "running";
+  time?: string;
+};
 export type Work = {
   milestone?: Milestone;
   historical?: boolean;
   runs?: string[];
+  executions?: Partial<Record<Job, Execution>>;
   date: string;
   // published refers only to an archived blog post with an original URL.
   published: boolean;

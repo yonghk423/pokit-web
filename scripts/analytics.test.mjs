@@ -796,3 +796,87 @@ test("GEO input cannot declare a blog post, publish draft fields or mislabel a d
   }
   assert.equal(parse({ guides: [], updated: 0 }).extra.length, 0);
 });
+
+import { dailyTasks } from "../src/lib/analytics/growth/workflow.ts";
+
+test("the workflow orders independent jobs by KST updates and shows only the selected day's evidence", () => {
+  const date = "2026-12-30";
+  const reading = {
+    date,
+    end: "2026-12-27",
+    total: { now: { impressions: 1489, clicks: 24 } },
+  };
+  const [work] = combine(
+    [{ ...pending(date), source: "infra", created: 0, updated: 1 }],
+    [],
+    [
+      {
+        id: "status-geo:" + date,
+        payload: "partial",
+        updated_at: date + "T00:14:00Z",
+      },
+      {
+        id: "status-seo:" + date,
+        payload: "done",
+        updated_at: "2026-12-29T23:04:00Z",
+      },
+      {
+        id: "status-extra:" + date,
+        payload: "partial",
+        updated_at: date + "T00:04:00Z",
+      },
+      {
+        id: "extra:" + date,
+        payload: [{ question: "점검", google: null, chat: null }],
+      },
+    ],
+  );
+  const [seo, extra, geo] = dailyTasks(
+    {
+      seo: [{ ...reading, date: "2026-12-29", total: { now: null } }, reading],
+      audits: { ["audit-geo:" + date]: { facts: ["본문 변경"] } },
+    },
+    work,
+  );
+  assert.deepEqual(
+    [seo.time, extra.time, geo.time],
+    ["08:04", "09:04", "09:14"],
+  );
+  assert.equal(seo.status, "완료");
+  assert.match(seo.summary, /1,489회.*24회/);
+  assert.equal(extra.status, "일부 완료");
+  assert.match(extra.summary, /모두 미측정/);
+  assert.equal(geo.summary, "기존 1편 보강");
+  assert.deepEqual(geo.facts, ["본문 변경"]);
+  work.extra[0].chat = false;
+  assert.match(dailyTasks({ seo: [] }, work)[1].summary, /추천 0회/);
+});
+
+test("retries and old observations cannot imply a new successful run", () => {
+  const date = "2026-12-29";
+  const [w] = combine(
+    [{ ...pending(date), published: true, created: 1 }],
+    [],
+    [
+      {
+        id: "status-geo:" + date,
+        payload: "failed",
+        updated_at: "2026-12-30T00:04:00Z",
+      },
+      { id: "status-extra:" + date, payload: "running" },
+    ],
+  );
+  const tasks = dailyTasks(
+    { seo: [], audits: { ["audit-geo:" + date]: { facts: ["old"] } } },
+    w,
+  );
+  assert.deepEqual(
+    tasks.map((t) => t.status),
+    ["기록 없음", "진행 중", "실패"],
+  );
+  assert.equal(tasks[2].time, undefined);
+  assert.deepEqual(tasks[2].facts, []);
+  assert.doesNotMatch(tasks[2].summary, /신규/);
+  delete w.executions;
+  assert.equal(dailyTasks({ seo: [] }, w)[2].status, "기록 있음");
+});

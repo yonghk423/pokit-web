@@ -1,4 +1,4 @@
-import type { Work, Probe, Reading, Milestone } from "./model";
+import type { Work, Probe, Reading, Milestone, Job, Execution } from "./model";
 export const jobs = { seo: "SEO", geo: "GEO", extra: "ChatGPT 별도 점검" };
 export const states = {
   done: "완료",
@@ -36,17 +36,26 @@ export function combine(
       const probes = payload as Probe[];
       if (probes.length) w.extra = probes;
     } else if (kind.startsWith("status-")) {
-      const job = jobs[kind.slice(7) as keyof typeof jobs];
-      const state = states[payload as keyof typeof states];
-      if (job && state) {
+      const key = kind.slice(7);
+      if (
+        Object.hasOwn(jobs, key) &&
+        typeof payload === "string" &&
+        Object.hasOwn(states, payload)
+      ) {
+        const job = key as Job;
+        const state = payload as Execution["state"];
         const saved =
           updated_at && Number.isFinite(Date.parse(updated_at))
             ? new Date(Date.parse(updated_at) + 9 * 3600000).toISOString()
             : "";
-        const stamp = saved.startsWith(date + "T")
-          ? saved.slice(11, 16) + " "
-          : "";
-        w.runs = [...(w.runs ?? []), stamp + job + " " + state].sort();
+        const time = saved.startsWith(date + "T")
+          ? saved.slice(11, 16)
+          : undefined;
+        w.executions = { ...w.executions, [job]: { state, time } };
+        w.runs = [
+          ...(w.runs ?? []),
+          (time ? time + " " : "") + jobs[job] + " " + states[state],
+        ].sort();
       }
     }
     days.set(date, w);

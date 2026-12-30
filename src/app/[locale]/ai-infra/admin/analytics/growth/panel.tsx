@@ -2,8 +2,16 @@
 import { Technical } from "./technical";
 import { AreaChart, Area, ResponsiveContainer } from "recharts";
 
-import { Activity, useEffect, useState, useRef } from "react";
+import {
+  Activity,
+  useEffect,
+  useState,
+  useRef,
+  useImperativeHandle,
+  type Ref,
+} from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
+import { DailyWorkflow } from "./workflow";
 import { TrafficPanel } from "./traffic";
 import {
   shift,
@@ -73,6 +81,7 @@ function Metrics({ prev, now }: { prev: Count | null; now: Count | null }) {
     </div>
   );
 }
+type ComparisonControl = { showDay: (date: string, guide?: string) => void };
 export default function GrowthPanel({
   admin,
   active,
@@ -89,23 +98,65 @@ export default function GrowthPanel({
   const [period, setPeriod] = useState<TrafficPeriod>(180);
   const [data, set] = useState<Growth>(),
     [error, fail] = useState(false),
-    [retry, again] = useState(0);
+    [retry, again] = useState(0),
+    [refreshing, setRefreshing] = useState(false);
+  const control = useRef<ComparisonControl>(null);
+  function refresh() {
+    fail(false);
+    setRefreshing(true);
+    again((n) => n + 1);
+  }
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/analytics/growth", { signal: controller.signal })
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
       .then((d) => {
         if (!d?.work?.length || !Object.keys(d.site ?? {}).length)
           throw Error();
-        set(d);
+        if (!controller.signal.aborted) set(d);
       })
       .catch(() => {
         if (!controller.signal.aborted) fail(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRefreshing(false);
       });
     return () => controller.abort();
   }, [retry]);
+  // Keep an open dashboard current while morning tasks are still running.
+  useEffect(() => {
+    if (!active || !data || refreshing || error) return;
+    const running = Object.values(data.work.at(-1)?.executions ?? {}).some(
+      (run) => run.state === "running",
+    );
+    const update = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const timer = window.setInterval(update, running ? 60_000 : 900_000);
+    return () => window.clearInterval(timer);
+  }, [data, active, refreshing, error]);
   return (
     <Activity mode={active ? "visible" : "hidden"}>
+      {data ? (
+        <DailyWorkflow
+          data={data}
+          onCompare={(day, guide) => control.current?.showDay(day, guide)}
+          busy={refreshing}
+          error={error}
+          refresh={refresh}
+        />
+      ) : (
+        <p role="status">
+          {error ? (
+            <PillButton onClick={refresh}>SEO · GEO 다시 불러오기</PillButton>
+          ) : (
+            "AI 작업 기록을 불러오는 중이에요."
+          )}
+        </p>
+      )}
       <TrafficPanel
         web={web}
         period={period}
@@ -113,32 +164,25 @@ export default function GrowthPanel({
         loading={loading}
         reload={reload}
       />
-      {data ? (
-        <Panel key={period} data={data} admin={admin} period={period} />
-      ) : (
-        <p role="status">
-          {error ? (
-            <PillButton
-              onClick={() => {
-                fail(false);
-                again(retry + 1);
-              }}
-            >
-              SEO · GEO 다시 불러오기
-            </PillButton>
-          ) : (
-            "SEO · GEO 기록을 불러오는 중이에요."
-          )}
-        </p>
+      {data && (
+        <Panel
+          ref={control}
+          key={period}
+          data={data}
+          admin={admin}
+          period={period}
+        />
       )}
     </Activity>
   );
 }
 function Panel({
+  ref,
   data,
   admin,
   period,
 }: {
+  ref: Ref<ComparisonControl>;
   data: Growth;
   admin: boolean;
   period: TrafficPeriod;
@@ -169,7 +213,7 @@ function Panel({
     pick(day);
     if (scope !== "app") change("site");
   }
-  const w = work.find((v) => v.date === date)!,
+  const w = work.find((v) => v.date === date) ?? last,
     record = data.seo.find((v) => v.date === date);
   const recentWork = work.filter((v) => inView(v.date)).reverse();
   const current = {
@@ -200,6 +244,12 @@ function Panel({
     comparison.current?.focus({ preventScroll: true });
     comparison.current?.scrollIntoView({ block: "start" });
   }
+  useImperativeHandle(ref, () => ({
+    showDay(day, guide) {
+      openComparison(day);
+      change(guide ?? "site");
+    },
+  }));
   const health = data.health;
   const audits = ["geo", "extra", "seo"]
     .flatMap((job) => data.audits?.["audit-" + job + ":" + date]?.facts ?? [])
