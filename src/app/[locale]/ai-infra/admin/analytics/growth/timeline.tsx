@@ -2,6 +2,7 @@ import { AreaChart, Area, CartesianGrid, XAxis, YAxis } from "recharts";
 import { useState, useEffect, useRef } from "react";
 import {
   engines,
+  recorded,
   sample,
   performanceLabels,
   performanceSeries,
@@ -139,7 +140,7 @@ export function Timeline({
                     fill={
                       w.historical
                         ? "var(--color-library-navy)"
-                        : !w.published
+                        : !recorded(w)
                           ? "var(--edge)"
                           : w.created
                             ? "var(--color-village-terracotta)"
@@ -226,7 +227,7 @@ export function Timeline({
       <small>
         작업　
         <span style={{ color: "var(--color-library-navy)" }}>■ 초기 개선</span>
-        　<span className={s.red}>■ 신규 포함</span>　■ 보강·점검　◻ 미발행　
+        　<span className={s.red}>■ 신규 포함</span>　■ 보강·점검　◻ 기타 점검　
         /　추천　<span className={s.green}>■ 추천 있음</span>　회색 0건　점선
         미측정
       </small>

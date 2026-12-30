@@ -728,3 +728,71 @@ test("long range charts align older snapshots without inventing measurements", (
   assert.equal(fact.value, null);
   assert.equal(fact.previous, null);
 });
+
+import { parseInfraReport } from "../src/lib/analytics/growth/reports.ts";
+import { recorded } from "../src/lib/analytics/growth/model.ts";
+const directReport = {
+  date: "2026-12-31",
+  title: "GEO 점검",
+  summary: "공개 가이드 본문 보강",
+  guides: ["daylight-test"],
+  created: 0,
+  updated: 1,
+  facts: [],
+  checks: [],
+  fixed: [
+    "다이어리 앱 추천",
+    "감성 다이어리 앱",
+    "예쁜 다이어리 앱",
+    "독서 기록 앱 추천",
+    "내 서재 앱 추천",
+    "사진 일기와 독서 기록을 한곳에서 할 수 있는 앱 추천",
+  ].map((question, i) => ({
+    question,
+    google: i === 0 ? null : i === 1,
+    chat: false,
+  })),
+};
+test("GEO edits count without a blog URL and coexist with independent ChatGPT checks", () => {
+  const work = parseInfraReport(directReport, directReport.date);
+  assert.equal(recorded(work), true);
+  assert.equal(work.published, false);
+  assert.equal(recorded(pending(work.date)), false);
+  assert.equal(recorded({ ...pending(work.date), published: true }), true);
+  const [day] = combine(
+    [work],
+    [{ date: work.date }],
+    [
+      {
+        id: "extra:" + work.date,
+        payload: [{ question: "q", chat: true, google: null }],
+      },
+    ],
+  );
+  assert.equal(day.extra.length, 1);
+  assert.equal(day.fixed.length, 6);
+  assert.equal(day.updated, 1);
+  assert.equal(sample(day, "google").n, 5);
+  const page = (text) =>
+    snapshot([{ slug: work.guides[0], body: [{ children: [{ text }] }] }]);
+  assert.equal(
+    verifyGuide("changes", day, page("기존"), page("변경")).result,
+    "confirmed",
+  );
+});
+test("GEO input cannot declare a blog post, publish draft fields or mislabel a date", () => {
+  const parse = (changes) =>
+    parseInfraReport({ ...directReport, ...changes }, directReport.date);
+  for (const invalid of [
+    { published: true },
+    { draft: "draft" },
+    { date: "2026-12-30" },
+    { guides: ["other"] },
+    { updated: 2 },
+    { fixed: Array(6).fill(directReport.fixed[0]) },
+    { facts: ["https://example.org/?secret"] },
+  ]) {
+    assert.throws(() => parse(invalid));
+  }
+  assert.equal(parse({ guides: [], updated: 0 }).extra.length, 0);
+});

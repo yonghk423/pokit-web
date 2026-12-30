@@ -11,7 +11,7 @@ export function pending(date: string): Work {
     date,
     published: false,
     title: "아침 검색 점검",
-    summary: "이 날짜의 공개 블로그 리포트는 아직 없어요.",
+    summary: "이 날짜에 수집한 점검 결과와 작업 상태를 표시해요.",
     created: null,
     updated: null,
     guides: [],

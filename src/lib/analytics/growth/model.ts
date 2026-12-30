@@ -12,7 +12,9 @@ export type Work = {
   historical?: boolean;
   runs?: string[];
   date: string;
+  // published refers only to an archived blog post with an original URL.
   published: boolean;
+  source?: "infra";
   title: string;
   summary: string;
   created: number | null;
@@ -23,6 +25,9 @@ export type Work = {
   checks: Probe[];
   facts: string[];
 };
+export function recorded(work: Work) {
+  return work.source === "infra" || work.published;
+}
 export type Count = {
   clicks: number;
   impressions: number;
@@ -45,7 +50,6 @@ export type Growth = History & {
   health?: SearchHealth;
   work: Work[];
   seo: Reading[];
-  blogLive: boolean;
   searchLive: boolean;
 };
 export const engines = ["google", "chat", "extra"] as const;

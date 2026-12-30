@@ -239,7 +239,9 @@ export function Analytics() {
       <header className={styles.row}>
         <Logo visitor={!board || board.visitor === true} />
       </header>
-      <h1 className={styles.title}>SEO·GEO 성과 통합 대시보드</h1>
+      <h1 className={styles.title}>
+        SEO·GEO 성과와 <span className="inline-block">AI 자동화 대시보드</span>
+      </h1>
       <div
         className={styles.sections}
         role="tablist"

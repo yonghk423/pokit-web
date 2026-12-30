@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Analytics } from "./analytics";
 
 export const metadata: Metadata = {
-  title: "POKIT Story · SEO·GEO 성과 통합 대시보드",
+  title: { absolute: "SEO·GEO 성과와 AI 자동화 대시보드 | POKIT Story" },
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 };

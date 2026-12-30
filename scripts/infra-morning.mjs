@@ -13,11 +13,9 @@ import { z } from "zod";
 import { shift, dateIn } from "../src/lib/analytics/model.ts";
 import {
   answer,
-  mergeReports,
-  parseReport,
-  published,
+  parseInfraReport,
 } from "../src/lib/analytics/growth/reports.ts";
-import { jobs, states, pending } from "../src/lib/analytics/growth/morning.ts";
+import { jobs, states } from "../src/lib/analytics/growth/morning.ts";
 import { documentFor, mutate, records } from "../src/lib/analytics/sanity.ts";
 process.env.INFRA_SANITY_TOKEN ??= process.env.SANITY_API_WRITE_TOKEN;
 const [job, status, ...args] = process.argv.slice(2);
@@ -79,24 +77,13 @@ async function source() {
     }));
     return [{ id: "extra:" + date, payload }];
   }
-  const post = mergeReports([], await published().catch(() => [])).find(
-    (w) => w.date === date,
-  );
-  if (post) return [{ id: "geo:" + date, payload: post }];
-  // Unpublished work contributes only measured values. Never send draft text.
-  const raw = read(root + "pokitstory-geo/" + date + "/report-content.json");
-  const { fixed, extra } = parseReport({
-    slug: "pokitstory-geo-daily-report-" + date,
-    body: raw.body
-      .filter((b) => b.rows)
-      .map((b) => ({ headers: b.headers, rows: b.rows.map((r) => r.cells) })),
-  });
-  if (!fixed.length && !extra.length) throw Error("No observations");
-  return [{ id: "geo:" + date, payload: { ...pending(date), fixed, extra } }];
+  const raw = read(root + "pokitstory-geo/" + date + "/infra.json");
+  const payload = parseInfraReport(raw, date);
+  return [{ id: "geo:" + date, payload }];
 }
 const baseline = "baseline-geo:" + date;
 const audit = "audit-" + job + ":" + date;
-async function inspect(rows) {
+async function inspect(rows, current) {
   if (job === "seo") {
     const raw = rows.find((r) => r.id === "source-seo:" + date).payload;
     const top = raw.queries
@@ -108,7 +95,7 @@ async function inspect(rows) {
     const before = (await records("slot==$slot", { slot: baseline }))[0]
       ?.payload;
     if (!before) return unknown("작업 전 공개 원문을 확보하지 못했어요.");
-    return verifyGuide("changes", rows[0].payload, before, await capture());
+    return verifyGuide("changes", rows[0].payload, before, current);
   }
   const previous = shift(date, -1);
   const refs = await records("slot in $slots", {
@@ -139,7 +126,18 @@ async function save(state, rows = []) {
     else console.warn("GEO baseline unavailable");
   }
   if (state === "done" || state === "partial") {
-    const result = await inspect(rows).catch(() =>
+    let current;
+    if (job === "geo") {
+      const { id, payload } = rows[0];
+      const previous = (await records("slot==$slot", { slot: id }))[0]?.payload;
+      if (previous?.published) throw Error("Archived report is read-only");
+      if (payload.guides.length) {
+        current = await capture();
+        if (!payload.guides.every((slug) => Object.hasOwn(current, slug)))
+          throw Error("Guide is not public");
+      }
+    }
+    const result = await inspect(rows, current).catch(() =>
       unknown("검증 원본을 읽지 못했어요."),
     );
     if (state === "partial" && result.result === "confirmed")
@@ -151,26 +149,24 @@ async function save(state, rows = []) {
       ? { createIfNotExists: documentFor(row) }
       : { createOrReplace: documentFor(row) },
   );
-  if (job === "geo" && rows.length && !rows[0].payload.published)
-    changes[0] = { createIfNotExists: documentFor(rows[0]) };
   await mutate(changes);
   const stored = await records("slot in $keys", { keys: all.map((r) => r.id) });
   for (const r of all) {
     const v = stored.find((s) => s.id === r.id);
-    if (
-      !v ||
-      (!isDeepStrictEqual(r.payload, v.payload) &&
-        !(
-          r.id.startsWith("geo:") &&
-          v.payload.published &&
-          !r.payload.published
-        ))
-    )
+    if (!v || !isDeepStrictEqual(r.payload, v.payload))
       throw Error("Verification failed");
   }
   console.log(date, job, state, "Sanity verified", stored.length);
 }
 if (args.includes("--preview")) {
+  if (status === "done" || status === "partial") {
+    try {
+      await source();
+    } catch {
+      console.error(date, job, "입력 파일의 날짜와 공개용 필드를 확인하세요.");
+      process.exit(1);
+    }
+  }
   console.log(date, job, "저장 전 미리보기");
   process.exit(0);
 }

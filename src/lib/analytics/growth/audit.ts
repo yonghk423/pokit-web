@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { dateIn } from "../model";
 import { answer } from "./reports";
 import { query } from "../sanity";
-import type { Work } from "./model";
+import { recorded, type Work } from "./model";
 
 export type Audit = {
   result: "confirmed" | "partial" | "different" | "unknown";
@@ -100,8 +100,8 @@ export function verifyGuide(
   base: Snapshot,
   after: Snapshot,
 ): Audit {
-  if (!work.published || !work.guides.length)
-    return unknown("당일 공개 리포트에서 검증 대상 가이드를 찾지 못했어요.");
+  if (!recorded(work) || !work.guides.length)
+    return unknown("당일 기록에 검증할 공개 가이드가 없어요.");
   const rule = {
     changes: "공개 가이드 변경 내역",
     title: "제목·설명 변경",
@@ -165,7 +165,7 @@ export function verifyGuide(
   }
   if (missing) facts.push("공개 원문 미확인 " + missing + "편");
   const conflict = changed < (work.created ?? 0) + (work.updated ?? 0);
-  if (conflict) facts.push("리포트의 발행·보강 수보다 실제 변경이 적어요.");
+  if (conflict) facts.push("기록한 발행·보강 수보다 실제 변경이 적어요.");
   const result = !links.length
     ? "unknown"
     : conflict

@@ -1,4 +1,4 @@
-import { defineQuery } from "groq";
+import { z } from "zod";
 import type { Answer, Probe, Work } from "./model";
 type Block = {
   style?: string;
@@ -9,10 +9,6 @@ type Block = {
 };
 type Post = { slug: string; body: Block[]; _updatedAt: string };
 const prefix = "pokitstory-geo-daily-report-";
-const query =
-  defineQuery(`*[_type=="post" && slug.current match "pokitstory-geo-daily-report-*" && !(_id in path("drafts.**"))] | order(_updatedAt asc){
- "slug":slug.current,_updatedAt,body[]{style,"text":pt::text(@),headers,"rows":rows[].cells,"links":markDefs[].href}
-}`);
 const fixed = [
   "다이어리 앱 추천",
   "감성 다이어리 앱",
@@ -32,6 +28,57 @@ export function answer(text = ""): Answer {
     ? true
     : null;
 }
+const publicText = (length: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(length)
+    .refine(
+      (s) => !/(?:https?:\/\/|@|Bearer\s|-----BEGIN|[\u0000-\u001f])/i.test(s),
+    );
+const observation = z.strictObject({
+  question: publicText(180),
+  google: z.boolean().nullable(),
+  chat: z.boolean().nullable(),
+});
+
+// Only this public summary goes to /infra. Drafts, raw answers, citations and
+// local debugging notes stay in the automation's dated working directory.
+const report = z.strictObject({
+  date: z.iso.date(),
+  title: publicText(150),
+  summary: publicText(400),
+  created: z.number().int().nonnegative(),
+  updated: z.number().int().nonnegative(),
+  guides: z
+    .array(
+      z
+        .string()
+        .max(140)
+        .regex(/^daylight-[a-z0-9-]+$/),
+    )
+    .max(20),
+  fixed: z.array(observation).length(fixed.length),
+  checks: z.array(observation).max(30),
+  facts: z.array(publicText(330)).max(20),
+});
+
+export function parseInfraReport(raw: unknown, date: string): Work {
+  const value = report.parse(raw);
+  if (date !== value.date) throw Error("Unexpected report date");
+  const questions = new Set(value.fixed.map((q) => q.question));
+  if (!fixed.every((q) => questions.has(q)))
+    throw Error("Invalid fixed questions");
+  if (
+    new Set(value.guides).size !== value.guides.length ||
+    value.created + value.updated !== value.guides.length
+  )
+    throw Error("Guide counts do not match");
+  return { ...value, source: "infra", published: false, extra: [] };
+}
+
+// Kept for offline imports of historical reports. Daily runs do not query the blog.
 const probe = (r: string[]): Probe => ({
   question: r[0].trim().slice(0, 150),
   google: answer(r[1]),
@@ -138,13 +185,11 @@ export function parseReport(post: Post): Work | undefined {
     facts,
     checks,
     fixed: rows.filter((r) => fixed.includes(r[0])).map(probe),
-    extra: other
-      .slice(0, 7)
-      .map((r) => ({
-        question: r[0].slice(0, 150),
-        google: null,
-        chat: answer(r[1]),
-      })),
+    extra: other.slice(0, 7).map((r) => ({
+      question: r[0].slice(0, 150),
+      google: null,
+      chat: answer(r[1]),
+    })),
   };
 }
 export function mergeReports(base: Work[], posts: Post[]) {
@@ -156,21 +201,4 @@ export function mergeReports(base: Work[], posts: Post[]) {
     byDate.set(row.date, row);
   }
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-}
-export async function published() {
-  const url = new URL(
-    "https://757pylzv.api.sanity.io/v2025-02-19/data/query/production",
-  );
-  url.searchParams.set("query", query);
-  url.searchParams.set("perspective", "published");
-  const res = await fetch(url, {
-    next: { revalidate: 900 },
-    signal: AbortSignal.timeout(10000),
-    redirect: "error",
-  });
-  if (!res.ok) throw Error("Blog unavailable");
-  const { result } = await res.json();
-  if (!Array.isArray(result) || !result.length)
-    throw Error("Missing blog data");
-  return result as Post[];
 }

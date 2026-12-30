@@ -12,6 +12,7 @@ import {
 } from "@/lib/analytics/model";
 import {
   dayRange,
+  recorded,
   recommendationWindow,
   span,
   compare,
@@ -191,7 +192,7 @@ function Panel({
     .reverse()
     .find(
       (v) =>
-        v.published &&
+        recorded(v) &&
         compare(scope === "app" ? data.app : site, v.date, days).complete,
     );
   function openComparison(day: string) {
@@ -289,11 +290,8 @@ function Panel({
         검색은 태평양 시간, 추천은 한국 시간 기준이에요. 추천율은 매일 같은
         6가지 질문에 대한 유효 응답 중 Daylight가 추천된 비율이에요.
       </small>
-      {(!data.searchLive || !data.blogLive) && (
-        <p role="status">
-          {!data.searchLive && "Search Console "}
-          {!data.blogLive && "블로그 "}연결이 지연돼 보관 기록을 표시해요.
-        </p>
+      {!data.searchLive && (
+        <p role="status">Search Console 연결이 지연돼 보관 기록을 표시해요.</p>
       )}
       <div className={s.layout}>
         <div className={s.chart}>
@@ -355,8 +353,8 @@ function Panel({
                     <b>
                       {v.historical
                         ? "사이트 개선"
-                        : !v.published
-                          ? "미발행"
+                        : !recorded(v)
+                          ? "점검 기록"
                           : v.created
                             ? "신규 " + v.created + "편"
                             : v.updated
@@ -408,8 +406,8 @@ function Panel({
                     {v.date} ·{" "}
                     {v.historical
                       ? v.title
-                      : !v.published
-                        ? "미발행"
+                      : !recorded(v)
+                        ? "점검 기록"
                         : v.created
                           ? "신규 " + v.created
                           : "보강·점검"}
@@ -446,7 +444,7 @@ function Panel({
                 <small>
                   출처 ·{" "}
                   {w.milestone?.slug ? "공개 기술 블로그" : "Git 변경 이력"} ·
-                  일일 리포트 집계에서 제외
+                  GEO 작업일 집계에서 제외
                 </small>
               )}
               <div className={s.links}>
@@ -619,8 +617,8 @@ function Panel({
       <section className={s.block}>
         <h2>누적 성과와 유입</h2>
         <p>
-          {work[0].date} ~ {last.date} · 공개 리포트{" "}
-          {work.filter((v) => v.published).length}편 · 가이드 신규{" "}
+          {work[0].date} ~ {last.date} · GEO 작업 기록{" "}
+          {work.filter(recorded).length}일 · 가이드 신규{" "}
           {work.reduce((a, v) => a + (v.created ?? 0), 0)}편 · 보강{" "}
           {work.reduce((a, v) => a + (v.updated ?? 0), 0)}회
         </p>
