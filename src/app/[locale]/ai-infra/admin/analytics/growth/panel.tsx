@@ -4,7 +4,12 @@ import { AreaChart, Area, ResponsiveContainer } from "recharts";
 
 import { Activity, useEffect, useState, useRef } from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
-import { shift } from "@/lib/analytics/model";
+import { TrafficPanel } from "./traffic";
+import {
+  shift,
+  type Snapshot,
+  type TrafficPeriod,
+} from "@/lib/analytics/model";
 import {
   dayRange,
   recommendationWindow,
@@ -70,10 +75,17 @@ function Metrics({ prev, now }: { prev: Count | null; now: Count | null }) {
 export default function GrowthPanel({
   admin,
   active,
+  web,
+  loading,
+  reload,
 }: {
+  web?: Snapshot;
+  loading: boolean;
+  reload: () => void;
   admin: boolean;
   active: boolean;
 }) {
+  const [period, setPeriod] = useState<TrafficPeriod>(180);
   const [data, set] = useState<Growth>(),
     [error, fail] = useState(false),
     [retry, again] = useState(0);
@@ -91,30 +103,45 @@ export default function GrowthPanel({
       });
     return () => controller.abort();
   }, [retry]);
-  if (!data)
-    return (
-      <p role="status">
-        {error ? (
-          <PillButton
-            onClick={() => {
-              fail(false);
-              again(retry + 1);
-            }}
-          >
-            SEO · GEO 다시 불러오기
-          </PillButton>
-        ) : (
-          "SEO · GEO 기록을 불러오는 중이에요."
-        )}
-      </p>
-    );
   return (
     <Activity mode={active ? "visible" : "hidden"}>
-      <Panel data={data} admin={admin} />
+      <TrafficPanel
+        web={web}
+        period={period}
+        change={setPeriod}
+        loading={loading}
+        reload={reload}
+      />
+      {data ? (
+        <Panel key={period} data={data} admin={admin} period={period} />
+      ) : (
+        <p role="status">
+          {error ? (
+            <PillButton
+              onClick={() => {
+                fail(false);
+                again(retry + 1);
+              }}
+            >
+              SEO · GEO 다시 불러오기
+            </PillButton>
+          ) : (
+            "SEO · GEO 기록을 불러오는 중이에요."
+          )}
+        </p>
+      )}
     </Activity>
   );
 }
-function Panel({ data, admin }: { data: Growth; admin: boolean }) {
+function Panel({
+  data,
+  admin,
+  period,
+}: {
+  data: Growth;
+  admin: boolean;
+  period: TrafficPeriod;
+}) {
   const { work, site } = data,
     last = work.at(-1)!,
     end = Object.keys(site).sort().at(-1)!;
@@ -122,7 +149,6 @@ function Panel({ data, admin }: { data: Growth; admin: boolean }) {
   const start = first < work[0].date ? first : work[0].date,
     finish = end > last.date ? end : last.date;
   const calendar = dayRange(start, finish);
-  const [period, setPeriod] = useState(28);
   const [month, zoom] = useState("recent");
   const comparison = useRef<HTMLElement>(null);
   // Keep the latest work visible while Search Console is still finalizing dates.
@@ -146,8 +172,12 @@ function Panel({ data, admin }: { data: Growth; admin: boolean }) {
     record = data.seo.find((v) => v.date === date);
   const recentWork = work.filter((v) => inView(v.date)).reverse();
   const current = {
-    before: span(site, baseline === "first" ? first : shift(end, -55), 28),
-    after: span(site, shift(end, -27), 28),
+    before: span(
+      site,
+      baseline === "first" ? first : shift(end, 1 - 2 * period),
+      period,
+    ),
+    after: span(site, shift(end, 1 - period), period),
   };
   const series =
     scope === "site"
@@ -169,10 +199,6 @@ function Panel({ data, admin }: { data: Growth; admin: boolean }) {
     comparison.current?.focus({ preventScroll: true });
     comparison.current?.scrollIntoView({ block: "start" });
   }
-  function selectLast() {
-    pick(last.date);
-    change("site");
-  }
   const health = data.health;
   const audits = ["geo", "extra", "seo"]
     .flatMap((job) => data.audits?.["audit-" + job + ":" + date]?.facts ?? [])
@@ -186,21 +212,7 @@ function Panel({ data, admin }: { data: Growth; admin: boolean }) {
             Google 검색 {end} 기준 · 추천 관찰 {last.date} 기준
           </small>
         </div>
-        <div className={s.period}>
-          {[7, 28].map((n) => (
-            <PillButton
-              key={n}
-              aria-pressed={period === n}
-              onClick={() => {
-                setPeriod(n);
-                zoom("recent");
-                selectLast();
-              }}
-            >
-              최근 {n}일
-            </PillButton>
-          ))}
-        </div>
+        <small>최근 {period}일</small>
       </div>
       <div className={s.kpis}>
         {(Object.keys(performanceLabels) as PerformanceKey[]).map((k) => {
@@ -625,35 +637,26 @@ function Panel({ data, admin }: { data: Growth; admin: boolean }) {
             value={baseline}
             onChange={(e) => baselineChange(e.target.value)}
           >
-            <option value="first">첫 28일과 비교</option>
-            <option value="previous">직전 28일과 비교</option>
+            <option value="first">첫 {period}일과 비교</option>
+            <option value="previous">직전 {period}일과 비교</option>
           </select>
         </div>
         <small>
-          {baseline === "first" ? first : shift(end, -55)} ~{" "}
-          {baseline === "first" ? shift(first, 27) : shift(end, -28)} →{" "}
-          {shift(end, -27)} ~ {end} · 태평양 시간
+          {baseline === "first" ? first : shift(end, 1 - 2 * period)} ~{" "}
+          {baseline === "first"
+            ? shift(first, period - 1)
+            : shift(end, -period)}{" "}
+          → {shift(end, 1 - period)} ~ {end} · 태평양 시간
         </small>
-        {current.before.count === 28 && current.after.count === 28 ? (
+        {current.before.count === period &&
+        current.after.count === period &&
+        (baseline !== "first" ||
+          shift(first, period) <= shift(end, 1 - period)) ? (
           <Metrics now={current.after.value} prev={current.before.value} />
         ) : (
-          <p>28일 비교 데이터 수집 중</p>
+          <p>{period}일 비교 데이터 수집 중</p>
         )}
 
-        {health && (
-          <>
-            <h3>Google 자연 검색에서 앱스토어까지</h3>
-            <p>
-              {shift(health.end, -27)} ~ {health.end} · 방문{" "}
-              {health.visits == null ? "미측정" : fmt(health.visits) + "세션"} ·
-              App Store 이동{" "}
-              {health.store == null ? "미측정" : fmt(health.store) + "세션"}
-            </p>
-            <small>
-              GA4 웹 세션 기준이에요. 스토어 이동은 앱 설치를 뜻하지 않아요.
-            </small>
-          </>
-        )}
         <Technical health={health} admin={admin} />
       </section>
       <p>

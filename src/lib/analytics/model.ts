@@ -5,7 +5,11 @@ export const sources = {
 } as const;
 export type Source = keyof typeof sources;
 export const sourceIds = Object.keys(sources) as Source[];
-export const periods = [1, 7, 28] as const;
+export const trafficPeriods = [1, 30, 90, 180] as const;
+export type TrafficPeriod = (typeof trafficPeriods)[number];
+export const periods = [1, 7, 28, 30, 90, 180] as const;
+export const periodLabel = (n: number) =>
+  n === 1 ? "하루" : n % 30 === 0 ? n / 30 + "개월" : n + "일";
 export type Period = (typeof periods)[number];
 export const metrics = {
   appActive: ["app", "활성 사용자", "명", "기간 내 고유 활성 사용자 수"],
@@ -80,6 +84,7 @@ export type Snapshot = {
   zone?: string;
   data: Partial<Record<Id, Series>>;
   ranks: Rank[];
+  traffic?: import("./traffic").Traffic;
 };
 export type Evidence = {
   id: Id;
@@ -145,16 +150,26 @@ export function evidence(
   const series = snapshot?.data[id];
   if (!snapshot?.end || !series) return;
   const points = series.points.slice(-2 * period);
+  // Older snapshots only covered 56 days. Keep both chart windows aligned.
+  if (points.length < 2 * period) {
+    const missing = 2 * period - points.length;
+    const end = snapshot.end;
+    points.unshift(
+      ...Array.from({ length: missing }, (_, i) => ({
+        date: shift(end, i + 1 - 2 * period),
+        value: null,
+      })),
+    );
+  }
   const pair = series.totals?.[period];
   const sum = (slice: Point[]) =>
     slice.length === period ? total(id, slice, snapshot.data) : null;
-  const unique = id === "appActive" || id === "webActive";
-  const value =
-    unique && period !== 1 ? (pair?.[0] ?? null) : sum(points.slice(-period));
-  const previous =
-    unique && period !== 1
-      ? (pair?.[1] ?? null)
-      : sum(points.slice(0, -period));
+  const useTotal =
+    period !== 1 && (pair || id === "appActive" || id === "webActive");
+  const value = useTotal ? (pair?.[0] ?? null) : sum(points.slice(-period));
+  const previous = useTotal
+    ? (pair?.[1] ?? null)
+    : sum(points.slice(0, -period));
   const change =
     value == null || previous == null
       ? null

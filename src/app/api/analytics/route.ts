@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     return reply({ error: "관리자 연결을 확인해 주세요." }, 401);
   if (
     req.headers.get("content-type")?.split(";")[0] !== "application/json" ||
-    Number(req.headers.get("content-length")) > 80000
+    Number(req.headers.get("content-length")) > (admin ? 300000 : 80000)
   )
     return reply({ error: "요청 형식을 확인해 주세요." }, 400);
   const parsed = input.safeParse(await req.json().catch(() => null));

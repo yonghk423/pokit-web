@@ -3,6 +3,7 @@ import { z } from "zod";
 import { acquire, records } from "./sanity";
 export { Busy } from "./sanity";
 import { brief } from "./briefing";
+import { collectTraffic } from "./traffic";
 import { accessToken, collect } from "./google";
 import {
   defaults,
@@ -120,6 +121,22 @@ export async function dashboard(
             ),
           )
         : Object.values(board.snapshots));
+    const web = snapshots.find((s) => s.source === "web");
+    if (
+      web?.end &&
+      !web.error &&
+      !imported &&
+      token &&
+      web.property === board.settings.web
+    ) {
+      try {
+        web.traffic = await collectTraffic(await token, web.property, web.end);
+      } catch {
+        // A limited or failed report must never replace measured traffic with zeroes.
+        web.traffic = board.snapshots.web?.traffic;
+        console.warn("Story traffic update delayed");
+      }
+    }
     for (const snapshot of snapshots) {
       const source = snapshot.source;
       const expected =

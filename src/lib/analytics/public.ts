@@ -23,6 +23,7 @@ export function publicBoard(board: Board): Board {
       property: "",
       data,
       ranks,
+      ...(source === "web" && s.traffic && { traffic: s.traffic }),
     };
     if (s.error) snapshot.error = "최근 업데이트 지연";
     if (s.warning) snapshot.warning = "일부 집계 제한";

@@ -626,3 +626,105 @@ test("URL inspection requires administrator access", async () => {
   );
   assert.equal(r.status, 401);
 });
+
+import { collectTraffic } from "../src/lib/analytics/traffic.ts";
+
+test("Story uses period uniques, retains early hours and ranks only public page paths", async (t) => {
+  const row = (dimensions, ...metrics) => ({
+    dimensionValues: dimensions.map((value) => ({ value })),
+    metricValues: metrics.map((v) => ({ value: String(v) })),
+  });
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    const body = JSON.parse(options.body);
+    const filters = JSON.stringify(body.dimensionFilter);
+    assert.match(filters, /platform.*web/);
+    const store = filters.includes("daylight_store_click");
+    if (store) {
+      assert.match(filters, /orGroup/);
+      assert.match(filters, /linkUrl.*id6762331629/);
+    }
+    const names = body.dimensions.map((d) => d.name).join(",");
+    const result = { metadata: { timeZone: "Asia/Seoul" }, rows: [] };
+    const period = "last180";
+    const organic = filters.includes("Organic Search");
+    if (names === "date") {
+      assert.equal(body.metrics[0].name, "totalUsers");
+      assert.deepEqual(
+        body.dateRanges.map((r) => r.name),
+        ["last1", "last30", "last90", "last180"],
+      );
+      assert.equal(body.dateRanges.at(-1).startDate, shift(end, -179));
+      result.rows = [
+        row(["20261226", period], 1),
+        row(["20261227", period], 1),
+      ];
+      result.totals = [
+        row(["RESERVED_TOTAL", period], store && organic ? 1 : 2),
+      ];
+    } else if (names === "countryId") result.rows = [row(["KR", period], 2)];
+    else if (names === "countryId,date")
+      result.rows = [row(["KR", "20261227"], 1)];
+    else if (names === "countryId,hour") {
+      assert.match(filters, /session_start/);
+      result.rows = [
+        row(["KR", "0", period], 1),
+        row(["KR", "8", period], 4),
+        row(["KR", "09", period], 2),
+        row(["KR", "21", period], 3),
+      ];
+    } else if (names === "landingPage")
+      result.rows = [
+        row(["/ko/app?private=yes", period], 5),
+        row(["/ko/admin/private", period], 30),
+        row(["(not set)", period], 10),
+      ];
+    else if (names === "pagePath")
+      result.rows = store
+        ? [row([organic ? "/ko" : "/en", period], 1)]
+        : [
+            row(["/ko", period], 90, 5),
+            row(["/ja", period], 20, 1),
+            row(["/invalid", period], 60, 0),
+          ];
+    return Response.json(result);
+  });
+  const traffic = await collectTraffic("test", "123456", end);
+  const w = traffic.windows[180];
+  assert.equal(w.organicStore, 1);
+  assert.equal(w.store, 2);
+  assert.equal(w.daily.length, 180);
+  assert.equal(w.daily[0].users, null);
+  assert.equal(w.countries[0].daily[end], 1);
+  assert.equal(w.countries[0].hours[8], 4);
+  assert.equal(
+    w.countries[0].hours.reduce((a, b) => a + b),
+    10,
+  );
+  assert.equal(w.engagement[0].path, "/ja");
+  assert.equal(w.frequent[0].value, 18);
+  assert.equal(w.organicPages[0].path, "/ko");
+  assert.equal(w.storePages[0].path, "/en");
+  assert.deepEqual(w.landings, [{ path: "/ko/app", value: 5 }]);
+  assert.doesNotMatch(JSON.stringify(traffic), /private|invalid|not set/);
+});
+
+test("limited traffic never becomes a zero-click report", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      metadata: { timeZone: "Asia/Seoul", subjectToThresholding: true },
+    }),
+  );
+  await assert.rejects(
+    collectTraffic("test", "123456", end),
+    /Incomplete traffic/,
+  );
+});
+
+test("long range charts align older snapshots without inventing measurements", () => {
+  const fact = evidence(data().snapshots.search, "clicks", 180);
+  assert.equal(fact.points.length, 360);
+  assert.equal(fact.points[0].date, shift(end, -359));
+  assert.equal(fact.points[0].value, null);
+  assert.equal(fact.value, null);
+  assert.equal(fact.previous, null);
+});

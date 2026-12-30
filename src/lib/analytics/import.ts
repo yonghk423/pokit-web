@@ -7,9 +7,12 @@ const reading = z.number().nonnegative().max(1e14).nullable();
 const series = z.strictObject({
   points: z
     .array(z.strictObject({ date: z.iso.date(), value: reading }))
-    .length(56),
+    .refine((points) => points.length === 56 || points.length === 360),
   totals: z
-    .partialRecord(z.enum(["7", "28"]), z.tuple([reading, reading]))
+    .partialRecord(
+      z.enum(["7", "28", "30", "90", "180"]),
+      z.tuple([reading, reading]),
+    )
     .optional(),
 });
 const source = z
@@ -66,7 +69,9 @@ const source = z
       (id) =>
         !s.data[id] ||
         (metrics[id][0] === s.source &&
-          s.data[id]!.points.every((p, i) => p.date === shift(end, i - 55))),
+          s.data[id]!.points.every(
+            (p, i) => p.date === shift(end, i + 1 - s.data[id]!.points.length),
+          )),
     );
   });
 export const imported = z

@@ -52,13 +52,16 @@ type Row = {
 };
 type Result = {
   rows?: Row[];
+  totals?: Row[];
+  rowCount?: number;
   metadata?: {
     timeZone?: string;
     subjectToThresholding?: boolean;
+    samplingMetadatas?: unknown[];
     dataLossFromOtherRow?: boolean;
   };
 };
-function google(token: string, source: Source, property: string) {
+export function google(token: string, source: Source, property: string) {
   return async (body: object): Promise<Result> => {
     const search = source === "search";
     const url = search
@@ -108,8 +111,8 @@ function checked(n: unknown) {
 }
 function daily(end: string, values: Map<string, number | null>): Series {
   return {
-    points: Array.from({ length: 56 }, (_, i) => {
-      const date = shift(end, i - 55);
+    points: Array.from({ length: 360 }, (_, i) => {
+      const date = shift(end, i - 359);
       return { date, value: values.get(date) ?? null };
     }),
   };
@@ -154,12 +157,12 @@ function gscBody(endDate: string, dimension: string, days = 7) {
     dimensions: [dimension],
     type: "web",
     dataState: "final",
-    rowLimit: dimension === "date" ? 90 : 10,
+    rowLimit: dimension === "date" ? 400 : 10,
   };
 }
 async function searchData(query: Query, snapshot: Snapshot) {
   const zone = "America/Los_Angeles";
-  const request = gscBody(shift(dateIn(zone), -1), "date", 65);
+  const request = gscBody(shift(dateIn(zone), -1), "date", 370);
   const all = await query(request);
   const dates = new Map<string, Row>();
   for (const row of all.rows ?? []) addRow(dates, row.keys?.[0] ?? "", row);
@@ -242,7 +245,7 @@ async function gaData(query: Query, snapshot: Snapshot) {
   const app = snapshot.source === "app";
   const names = ["activeUsers", "newUsers", "screenPageViews", "sessions"];
   const report = await query(
-    gaBody(app, "date", names, "60daysAgo", "yesterday"),
+    gaBody(app, "date", names, "370daysAgo", "yesterday"),
   );
   const dates = new Map<string, Row>();
   for (const row of report.rows ?? [])
@@ -268,13 +271,6 @@ async function gaData(query: Query, snapshot: Snapshot) {
       ),
     );
   });
-  const spans = [7, 28] as const;
-  const ranges = spans.flatMap((n) =>
-    [0, n].map((offset) => ({
-      startDate: shift(end, 1 - n - offset),
-      endDate: shift(end, -offset),
-    })),
-  );
   const { dimensionFilter } = gaBody(
     app,
     "date",
@@ -282,45 +278,59 @@ async function gaData(query: Query, snapshot: Snapshot) {
     "yesterday",
     "yesterday",
   );
-  const [unique, views] = await Promise.all(
-    [
-      query({
-        dateRanges: ranges,
-        metrics: [{ name: "activeUsers" }],
-        dimensionFilter,
-      }),
-      query(
-        gaBody(
-          app,
-          app ? "unifiedScreenClass" : "pagePath",
-          ["screenPageViews"],
-          shift(end, -6),
-          end,
-        ),
+  // GA4 accepts at most four date ranges per report. Keep the two older
+  // presets for alerts and compare each range against its own prior period.
+  for (const id of ids) snapshot.data[id]!.totals = {};
+  let limited = false;
+  for (const spans of [[7, 28], [30, 90], [180]] as const) {
+    const result = await query({
+      dateRanges: spans.flatMap((n) =>
+        [0, n].map((offset) => ({
+          startDate: shift(end, 1 - n - offset),
+          endDate: shift(end, -offset),
+        })),
       ),
-    ].map((p) => p.catch(() => null)),
-  );
-  const active = snapshot.data[ids[0]]!;
-  active.totals = {};
-  const get = (index: number) =>
-    checked(
-      unique?.rows?.find(
-        (row) => row.dimensionValues?.[0]?.value === "date_range_" + index,
-      )?.metricValues?.[0]?.value,
-    );
-  spans.forEach((n, i) => {
-    active.totals![n] = [get(i * 2), get(i * 2 + 1)];
-  });
+      metrics: names.map((name) => ({ name })),
+      dimensionFilter,
+    }).catch(() => null);
+    if (
+      !result ||
+      result.metadata?.subjectToThresholding ||
+      result.metadata?.dataLossFromOtherRow
+    ) {
+      limited = true;
+      continue;
+    }
+    ids.forEach((id, i) => {
+      const get = (index: number) =>
+        checked(
+          result.rows?.find(
+            (row) => row.dimensionValues?.[0]?.value === "date_range_" + index,
+          )?.metricValues?.[i]?.value,
+        );
+      spans.forEach((n, j) => {
+        snapshot.data[id]!.totals![n] = [get(j * 2), get(j * 2 + 1)];
+      });
+    });
+  }
+  const views = await query(
+    gaBody(
+      app,
+      app ? "unifiedScreenClass" : "pagePath",
+      ["screenPageViews"],
+      shift(end, -6),
+      end,
+    ),
+  ).catch(() => null);
   if (views)
     snapshot.ranks.push(
       rank(app ? "인기 화면" : "인기 페이지", "조회", views.rows),
     );
   if (
     !views ||
-    !unique ||
+    limited ||
     report.metadata?.subjectToThresholding ||
-    report.metadata?.dataLossFromOtherRow ||
-    unique?.metadata?.subjectToThresholding
+    report.metadata?.dataLossFromOtherRow
   )
     snapshot.warning =
       "일부 상세 자료가 없거나 Google의 집계 제한이 적용됐어요.";

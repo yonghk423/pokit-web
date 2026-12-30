@@ -10,6 +10,7 @@ import {
   format,
   metrics,
   periods,
+  periodLabel,
   range,
   sourceIds,
   sources,
@@ -280,6 +281,9 @@ export function Analytics() {
       >
         <GrowthPanel
           active={tab === "growth"}
+          web={board?.snapshots.web}
+          loading={!board && !error}
+          reload={() => send("view")}
           admin={board?.visitor === false}
         />
       </div>
@@ -439,7 +443,7 @@ function Overview({ board }: { board: Board }) {
                 pin(undefined);
               }}
             >
-              {n}일
+              {periodLabel(n)}
             </PillButton>
           ))}
         </div>
