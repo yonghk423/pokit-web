@@ -21,6 +21,30 @@ export function pending(date: string): Work {
     facts: [],
   };
 }
+// Only compare observations from the same day and questionnaire. A dedicated
+// run (or a retry) defines the roster. Null means no observation, false is data.
+export function mergeProbes(previous: Probe[], current: Probe[]): Probe[] {
+  const key = (p: Probe) => p.question.trim().normalize("NFC");
+  const answers = new Map<string, Probe>();
+  for (const p of [...previous, ...current]) {
+    const id = key(p);
+    const prior = answers.get(id);
+    answers.set(id, {
+      question: p.question,
+      google: p.google ?? prior?.google ?? null,
+      chat: p.chat ?? prior?.chat ?? null,
+    });
+  }
+  const roster = new Set(current.map(key));
+  const original = new Set(previous.map(key));
+  // A partial retry may contain only a subset of the same questions.
+  const ids =
+    roster.size < original.size && answers.size === original.size
+      ? original
+      : roster;
+  return Array.from(ids, (id) => answers.get(id)!);
+}
+
 export function combine(
   work: Work[],
   seo: Reading[],
@@ -34,7 +58,7 @@ export function combine(
     const w: Work = days.get(date) ?? pending(date);
     if (kind === "extra") {
       const probes = payload as Probe[];
-      if (probes.length) w.extra = probes;
+      if (probes.length) w.extra = mergeProbes(w.extra, probes);
     } else if (kind.startsWith("status-")) {
       const key = kind.slice(7);
       if (

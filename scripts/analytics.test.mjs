@@ -336,7 +336,11 @@ test("Search windows skip edit day, weight position and require coverage", () =>
 });
 
 import { documentFor } from "../src/lib/analytics/sanity.ts";
-import { combine, pending } from "../src/lib/analytics/growth/morning.ts";
+import {
+  combine,
+  mergeProbes,
+  pending,
+} from "../src/lib/analytics/growth/morning.ts";
 test("Sanity analytics storage is namespaced and rejects arbitrary keys", () => {
   const row = documentFor({ id: "report:2026-12-29", payload: { value: 10 } });
   assert.equal(row._id, "infra.v1.report.2026-12-29");
@@ -359,6 +363,65 @@ test("morning records can arrive before publishing and never double-count a date
   assert.equal(rows.length, 1);
   assert.equal(rows[0].published, true);
   assert.equal(rows[0].extra[0].chat, false);
+});
+
+test("an unmeasured extra run cannot hide the two answers in the same day's GEO report", () => {
+  const date = "2026-12-30";
+  const questions = Array.from({ length: 7 }, (_, i) => ({
+    question: "질문 " + i,
+    google: null,
+    chat: null,
+  }));
+  const work = {
+    ...pending(date),
+    fixed: [{ ...questions[1], chat: true, google: false }],
+    extra: questions.map((p, i) =>
+      i === 0 || i === 3 ? { ...p, chat: false } : p,
+    ),
+  };
+  const [yesterday, today] = combine(
+    [work],
+    [],
+    [
+      { id: "extra:2026-12-29", payload: questions },
+      { id: "extra:" + date, payload: questions.toReversed() },
+    ],
+  );
+  assert.deepEqual(sample(yesterday, "extra"), { yes: 0, n: 0, rate: null });
+  assert.deepEqual(sample(today, "extra"), { yes: 0, n: 2, rate: 0 });
+  assert.deepEqual(
+    today.extra.filter((p) => p.chat === false).map((p) => p.question),
+    ["질문 3", "질문 0"],
+  );
+  assert.equal(sample(today, "chat").yes, 1);
+  assert.equal(sample(today, "google").n, 1);
+  assert.equal(questions[0].chat, null);
+  const task = dailyTasks({ seo: [] }, today).find((t) => t.job === "extra");
+  assert.match(task.summary, /응답 2\/7개 · 추천 0회/);
+  assert.match(task.description, /5개 질문/);
+});
+
+test("retries merge each engine separately and keep the measured answer once per question", () => {
+  const before = [
+    { question: "독서", google: false, chat: true },
+    { question: "일기", google: true, chat: null },
+  ];
+  const retry = [
+    { question: " 독서 ".normalize("NFD"), google: null, chat: false },
+    { question: "독서", google: null, chat: null },
+  ];
+  const merged = mergeProbes(before, retry);
+  assert.deepEqual(merged, [{ ...before[0], chat: false }, before[1]]);
+  assert.deepEqual(mergeProbes(merged, retry), merged);
+  assert.equal(before[0].chat, true);
+  const changed = [
+    { question: "독서 앱", google: null, chat: null },
+    { ...before[1], chat: true, google: null },
+  ];
+  assert.deepEqual(mergeProbes(before, changed), [
+    changed[0],
+    { ...before[1], chat: true },
+  ]);
 });
 
 test("Historical changes stay separate from publication and coexist with daily observations", () => {

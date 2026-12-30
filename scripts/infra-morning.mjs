@@ -15,7 +15,11 @@ import {
   answer,
   parseInfraReport,
 } from "../src/lib/analytics/growth/reports.ts";
-import { jobs, states } from "../src/lib/analytics/growth/morning.ts";
+import {
+  jobs,
+  mergeProbes,
+  states,
+} from "../src/lib/analytics/growth/morning.ts";
 import { documentFor, mutate, records } from "../src/lib/analytics/sanity.ts";
 process.env.INFRA_SANITY_TOKEN ??= process.env.SANITY_API_WRITE_TOKEN;
 const [job, status, ...args] = process.argv.slice(2);
@@ -71,10 +75,12 @@ async function source() {
     if (raw.observedDate !== date || raw.rows.length !== 7)
       throw Error("Unexpected probe set");
     const payload = raw.rows.map((r) => ({
-      question: z.string().min(1).max(180).parse(r.question),
+      question: z.string().trim().min(1).max(180).parse(r.question),
       google: null,
       chat: r.status === "측정 완료" ? answer(r.daylightRecommendation) : null,
     }));
+    if (new Set(payload.map((p) => p.question.normalize("NFC"))).size !== 7)
+      throw Error("Duplicate probe");
     return [{ id: "extra:" + date, payload }];
   }
   const raw = read(root + "pokitstory-geo/" + date + "/infra.json");
@@ -127,10 +133,16 @@ async function save(state, rows = []) {
   }
   if (state === "done" || state === "partial") {
     let current;
-    if (job === "geo") {
+    if (job === "extra") {
+      const { id, payload } = rows[0];
+      const previous = (await records("slot==$slot", { slot: id }))[0]?.payload;
+      if (previous) rows[0].payload = mergeProbes(previous, payload);
+    } else if (job === "geo") {
       const { id, payload } = rows[0];
       const previous = (await records("slot==$slot", { slot: id }))[0]?.payload;
       if (previous?.published) throw Error("Archived report is read-only");
+      if (previous?.fixed)
+        payload.fixed = mergeProbes(previous.fixed, payload.fixed);
       if (payload.guides.length) {
         current = await capture();
         if (!payload.guides.every((slug) => Object.hasOwn(current, slug)))
