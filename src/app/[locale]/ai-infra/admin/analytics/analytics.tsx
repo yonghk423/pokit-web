@@ -251,49 +251,7 @@ export function Analytics() {
       <header className={styles.row}>
         <Logo visitor={board.visitor === true} />
       </header>
-      <div className={styles.heading}>
-        <div>
-          <h1>통합 대시보드</h1>
-          <p>
-            {board.visitor
-              ? "Google Analytics · Search Console"
-              : board.scheduled && board.google
-                ? "매일 오전 9시 예약 · 한국 시간"
-                : board.snapshots.search?.success
-                  ? "로컬 동기화 · 한국 시간"
-                  : "자동 수집 연결 대기"}
-            　·　최근 실행 {stamp(board.snapshots.search?.checked)}
-          </p>
-        </div>
-        {tab === "overview" && (
-          <div className={styles.group}>
-            <PillButton
-              disabled={!!busy}
-              onClick={() => {
-                setError("");
-                setEdit(true);
-              }}
-            >
-              지표 편집
-            </PillButton>
-            <PillButton
-              disabled={!!busy}
-              className={styles.primary}
-              onClick={() => send(board.visitor ? "view" : "run")}
-            >
-              {board.visitor
-                ? busy
-                  ? "조회 중…"
-                  : "새로고침"
-                : busy === "run"
-                  ? "분석 중…"
-                  : board.google
-                    ? "지금 수집"
-                    : "저장 자료 분석"}
-            </PillButton>
-          </div>
-        )}
-      </div>
+      <h1 className={styles.title}>통합 대시보드</h1>
       <div
         className={styles.sections}
         role="tablist"
@@ -326,6 +284,46 @@ export function Analytics() {
             {label}
           </PillButton>
         ))}
+      </div>
+      <div className={styles.row}>
+        <p>
+          {board.visitor
+            ? "Google Analytics · Search Console"
+            : board.scheduled && board.google
+              ? "매일 오전 9시 예약 · 한국 시간"
+              : board.snapshots.search?.success
+                ? "로컬 동기화 · 한국 시간"
+                : "자동 수집 연결 대기"}
+          　·　최근 실행 {stamp(board.snapshots.search?.checked)}
+        </p>
+        {tab === "overview" && (
+          <div className={styles.group}>
+            <PillButton
+              disabled={!!busy}
+              onClick={() => {
+                setError("");
+                setEdit(true);
+              }}
+            >
+              지표 편집
+            </PillButton>
+            <PillButton
+              disabled={!!busy}
+              className={styles.primary}
+              onClick={() => send(board.visitor ? "view" : "run")}
+            >
+              {board.visitor
+                ? busy
+                  ? "조회 중…"
+                  : "새로고침"
+                : busy === "run"
+                  ? "분석 중…"
+                  : board.google
+                    ? "지금 수집"
+                    : "저장 자료 분석"}
+            </PillButton>
+          </div>
+        )}
       </div>
       {!edit && error && <p role="alert">{error}</p>}
       <div role="status">{message}</div>
