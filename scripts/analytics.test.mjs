@@ -749,3 +749,45 @@ test("Two independent verified declines can pause an experiment, missing evidenc
   delete g.audits["audit-geo:2026-12-01"];
   assert.equal(shouldPause(outcomes(g, rows), "refresh"), false);
 });
+
+import {
+  dailyActivity,
+  activityKeys,
+} from "../src/lib/analytics/growth/activity.ts";
+test("KST activity orders records and separates reported execution from verification", () => {
+  const day = "2026-12-30";
+  const row = (key, payload, updated_at = "2026-12-30T00:20:00Z") => ({
+    id: key + ":" + day,
+    payload,
+    updated_at,
+  });
+  const rows = [
+    row("status-geo", "partial"),
+    row("receipt-geo", "applied"),
+    row("audit-geo", { result: "partial", facts: ["본문 보강"] }),
+    row("status-extra", "running", "2026-12-29T15:00:00Z"),
+    row("status-seo", "done", "2026-12-29T14:59:59Z"),
+  ];
+  const { entries } = dailyActivity(rows, day);
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].status, "진행 중");
+  assert.equal(entries[1].status, "일부 완료 · 전략 반영 보고 · 일부 검증");
+  assert.equal(entries[1].summary, "본문 보강");
+  assert.equal(entries[1].attention, true);
+  assert.ok(rows.every((r) => activityKeys(day).includes(r.id)));
+});
+test("activity omits unrecorded work and does not present rule fallback as AI", () => {
+  const day = "2026-12-31";
+  assert.deepEqual(dailyActivity([], day).entries, []);
+  const [e] = dailyActivity(
+    [
+      {
+        id: "report:" + day,
+        updated_at: day + "T00:01:00Z",
+        payload: { ai: false, notes: [] },
+      },
+    ],
+    day,
+  ).entries;
+  assert.equal(e.status, "규칙 기반");
+});

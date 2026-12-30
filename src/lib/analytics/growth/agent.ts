@@ -149,6 +149,7 @@ export type Run = {
   issues: number;
 };
 export type AgentState = {
+  today: ReturnType<typeof import("./activity").dailyActivity>;
   runs: Run[];
   targets: Targets;
   configured: boolean;

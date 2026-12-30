@@ -1,3 +1,4 @@
+import { activityKeys, dailyActivity } from "./activity";
 import { z } from "zod";
 import { generate, infraModel } from "../../ai/openai";
 import { accessToken, investigate, strategyMetrics } from "../google";
@@ -22,12 +23,14 @@ import {
 } from "./agent";
 
 export async function state(): Promise<AgentState> {
+  const today = dateIn("Asia/Seoul");
   const rows = await records(
-    'slot=="growthTargets" || (string::startsWith(slot,"agent:") && slot >= $from) || string::startsWith(slot,"vote:")',
-    { from: "agent:" + shift(dateIn("Asia/Seoul"), -30) },
+    'slot in $activity || slot=="growthTargets" || (string::startsWith(slot,"agent:") && slot >= $from) || string::startsWith(slot,"vote:")',
+    { activity: activityKeys(today), from: "agent:" + shift(today, -30) },
   );
   const targets = rows.find((r) => r.id === "growthTargets")?.payload;
   return {
+    today: dailyActivity(rows, today),
     configured: !!targets,
     targets: targets ?? defaults,
     runs: rows.filter((r) => r.id.startsWith("agent:")).map((r) => r.payload),

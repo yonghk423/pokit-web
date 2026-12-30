@@ -60,10 +60,16 @@ function Logo({ visitor = true }: { visitor?: boolean }) {
 }
 const dashboardTabs = [
   { id: "overview", label: "통합 지표" },
+  { id: "agent", label: "AI 성장 전략" },
   { id: "growth", label: "SEO·GEO 성과" },
 ] as const;
 type Tab = (typeof dashboardTabs)[number]["id"];
 
+function linkedTab(): Tab {
+  return (
+    dashboardTabs.find((t) => "#" + t.id === location.hash)?.id ?? "overview"
+  );
+}
 export function Analytics() {
   const [tab, setTab] = useState<Tab>("overview");
   const [growthOpened, openGrowth] = useState(false);
@@ -76,7 +82,7 @@ export function Analytics() {
       window.history.pushState(
         null,
         "",
-        next === "growth" ? "#growth" : location.pathname + location.search,
+        next === "overview" ? location.pathname + location.search : "#" + next,
       );
       activate(next);
     }
@@ -198,7 +204,7 @@ export function Analytics() {
   );
   useEffect(() => {
     const show = () => {
-      activate(location.hash === "#growth" ? "growth" : "overview");
+      activate(linkedTab());
       const match = /^#open=([\w-]{43})$/.exec(window.location.hash);
       if (match) {
         entry.current = match[1];
@@ -213,7 +219,7 @@ export function Analytics() {
     const initial = window.setTimeout(show, 0);
     const followLink = () => {
       if (window.location.hash.startsWith("#open=")) show();
-      else activate(location.hash === "#growth" ? "growth" : "overview");
+      else activate(linkedTab());
     };
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) show();
@@ -257,7 +263,7 @@ export function Analytics() {
         role="tablist"
         aria-label="대시보드 보기"
       >
-        {dashboardTabs.map(({ id, label }) => (
+        {dashboardTabs.map(({ id, label }, index) => (
           <PillButton
             key={id}
             id={"tab-" + id}
@@ -270,15 +276,15 @@ export function Analytics() {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key))
                 return;
               e.preventDefault();
-              switchTab(
+              const count = dashboardTabs.length;
+              const next =
                 e.key === "Home"
-                  ? "overview"
+                  ? 0
                   : e.key === "End"
-                    ? "growth"
-                    : id === "overview"
-                      ? "growth"
-                      : "overview",
-              );
+                    ? count - 1
+                    : (index + (e.key === "ArrowLeft" ? -1 : 1) + count) %
+                      count;
+              switchTab(dashboardTabs[next].id);
             }}
           >
             {label}
@@ -286,16 +292,18 @@ export function Analytics() {
         ))}
       </div>
       <div className={styles.row}>
-        <p>
-          {board.visitor
-            ? "Google Analytics · Search Console"
-            : board.scheduled && board.google
-              ? "매일 오전 9시 예약 · 한국 시간"
-              : board.snapshots.search?.success
-                ? "로컬 동기화 · 한국 시간"
-                : "자동 수집 연결 대기"}
-          　·　최근 실행 {stamp(board.snapshots.search?.checked)}
-        </p>
+        {tab !== "agent" && (
+          <p>
+            {board.visitor
+              ? "Google Analytics · Search Console"
+              : board.scheduled && board.google
+                ? "매일 오전 9시 예약 · 한국 시간"
+                : board.snapshots.search?.success
+                  ? "로컬 동기화 · 한국 시간"
+                  : "자동 수집 연결 대기"}
+            　·　최근 실행 {stamp(board.snapshots.search?.checked)}
+          </p>
+        )}
         {tab === "overview" && (
           <div className={styles.group}>
             <PillButton
@@ -333,7 +341,20 @@ export function Analytics() {
         aria-labelledby="tab-overview"
         hidden={tab !== "overview"}
       >
-        <Overview board={board} onGrowth={() => switchTab("growth")} />
+        <Overview board={board} />
+      </div>
+      <div
+        role="tabpanel"
+        id="panel-agent"
+        aria-labelledby="tab-agent"
+        hidden={tab !== "agent"}
+      >
+        {tab === "agent" && (
+          <AgentPanel
+            admin={!board.visitor}
+            onGrowth={() => switchTab("growth")}
+          />
+        )}
       </div>
       <div
         role="tabpanel"
@@ -379,7 +400,7 @@ export function Analytics() {
   );
 }
 
-function Overview({ board, onGrowth }: { board: Board; onGrowth: () => void }) {
+function Overview({ board }: { board: Board }) {
   const [tab, setTab] = useState<(typeof tabs)[number]>("전체");
   const [period, setPeriod] = useState<Period>(7);
   const [selected, select] = useState<Id>();
@@ -580,7 +601,6 @@ function Overview({ board, onGrowth }: { board: Board; onGrowth: () => void }) {
           )}
         </section>
       </div>
-      <AgentPanel admin={!board.visitor} onGrowth={onGrowth} />
       <Explorer
         key={tab + sourceIds.map((id) => board.snapshots[id]?.checked).join()}
         board={board}

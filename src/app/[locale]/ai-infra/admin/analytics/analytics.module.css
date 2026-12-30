@@ -465,3 +465,13 @@
 .sections button[aria-selected="false"]:hover {
   color: var(--color-green);
 }
+@media (max-width: 520px) {
+  .sections {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .sections button[role="tab"] {
+    font-size: clamp(12px, 3.6vw, 15px);
+    padding-inline: 1px;
+  }
+}
