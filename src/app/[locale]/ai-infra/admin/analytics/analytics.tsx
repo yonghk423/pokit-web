@@ -239,9 +239,10 @@ export function Analytics() {
       <header className={styles.row}>
         <Logo visitor={!board || board.visitor === true} />
       </header>
-      <h1 className={styles.title}>
-        SEO·GEO 성과와 <span className="inline-block">AI 자동화 대시보드</span>
-      </h1>
+      <hgroup className={styles.title} lang="en">
+        <h1>AI Workflow</h1>
+        <p>SEO &amp; GEO Automation</p>
+      </hgroup>
       <div
         className={styles.sections}
         role="tablist"
