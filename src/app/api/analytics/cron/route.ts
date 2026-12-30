@@ -1,4 +1,4 @@
-import { loadGrowth } from "@/lib/analytics/growth/feed";
+import { loadGrowth, refreshHealth } from "@/lib/analytics/growth/feed";
 import { authorized, Busy, dashboard, reply } from "@/lib/analytics/service";
 
 export const maxDuration = 90;
@@ -14,6 +14,11 @@ export async function GET(req: Request) {
     ]);
     if (board.status === "rejected") throw board.reason;
     const result = board.value;
+    if (growth.status === "fulfilled") {
+      await refreshHealth(growth.value, result.settings.web).catch(() =>
+        console.warn("Search health update delayed"),
+      );
+    }
     const ok =
       growth.status === "fulfilled" &&
       growth.value.searchLive &&

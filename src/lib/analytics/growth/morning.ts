@@ -24,12 +24,12 @@ export function pending(date: string): Work {
 export function combine(
   work: Work[],
   seo: Reading[],
-  logs: { id: string; payload: unknown }[],
+  logs: { id: string; payload: unknown; updated_at?: string }[],
   milestones: Milestone[] = [],
 ) {
   const days = new Map(work.map((w) => [w.date, { ...w }]));
   for (const r of seo) if (!days.has(r.date)) days.set(r.date, pending(r.date));
-  for (const { id, payload } of logs) {
+  for (const { id, payload, updated_at } of logs) {
     const [kind, date] = id.split(":");
     const w: Work = days.get(date) ?? pending(date);
     if (kind === "extra") {
@@ -38,7 +38,16 @@ export function combine(
     } else if (kind.startsWith("status-")) {
       const job = jobs[kind.slice(7) as keyof typeof jobs];
       const state = states[payload as keyof typeof states];
-      if (job && state) w.runs = [...(w.runs ?? []), job + " " + state];
+      if (job && state) {
+        const saved =
+          updated_at && Number.isFinite(Date.parse(updated_at))
+            ? new Date(Date.parse(updated_at) + 9 * 3600000).toISOString()
+            : "";
+        const stamp = saved.startsWith(date + "T")
+          ? saved.slice(11, 16) + " "
+          : "";
+        w.runs = [...(w.runs ?? []), stamp + job + " " + state].sort();
+      }
     }
     days.set(date, w);
   }

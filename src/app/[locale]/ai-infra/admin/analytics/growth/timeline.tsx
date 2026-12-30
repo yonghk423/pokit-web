@@ -1,6 +1,13 @@
 import { AreaChart, Area, CartesianGrid, XAxis, YAxis } from "recharts";
 import { useState, useEffect, useRef } from "react";
-import { engines, sample, type Growth } from "@/lib/analytics/growth/model";
+import {
+  engines,
+  sample,
+  performanceLabels,
+  performanceSeries,
+  type PerformanceKey,
+  type Growth,
+} from "@/lib/analytics/growth/model";
 import s from "./panel.module.css";
 export function Timeline({
   data,
@@ -13,28 +20,31 @@ export function Timeline({
   days: string[];
   date: string;
   select: (date: string) => void;
-  metric: "clicks" | "impressions";
+  metric: PerformanceKey;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(880);
+  const [width, setWidth] = useState(240);
   useEffect(() => {
     const o = new ResizeObserver(([entry]) =>
-      setWidth(Math.max(260, Math.floor(entry.contentRect.width))),
+      setWidth(Math.max(200, Math.floor(entry.contentRect.width))),
     );
     o.observe(ref.current!);
     return () => o.disconnect();
   }, []);
   const map = new Map(data.work.map((w) => [w.date, w]));
   const band = (width - 88) / Math.max(1, days.length);
-  const value = (d: string) => data.site[d]?.[metric];
+  const series = performanceSeries(data, metric, days);
+  const rate = metric === "google" || metric === "chat";
+
   const [hover, setHover] = useState("");
   const active = days.includes(hover)
     ? hover
     : days.includes(date)
       ? date
       : days[0];
+  const value = series.find((p) => p.day === active)?.value;
   const focused = map.get(active);
-  const ink = "var(--color-library-focus)";
+  const ink = rate ? "var(--color-library-navy)" : "var(--color-library-focus)";
   const step = Math.ceil(
     days.length / Math.max(2, Math.floor((width - 76) / 64)),
   );
@@ -49,8 +59,8 @@ export function Timeline({
       >
         <AreaChart
           width={width}
-          height={115}
-          data={days.map((day) => ({ day, value: value(day) ?? null }))}
+          height={151}
+          data={series}
           margin={{ top: 15, bottom: 10, left: 16, right: 12 }}
         >
           <CartesianGrid
@@ -59,7 +69,15 @@ export function Timeline({
             strokeDasharray="3 4"
           />
           <XAxis dataKey="day" hide scale="band" />
-          <YAxis width={60} tickCount={4} axisLine={false} tickLine={false} />
+          <YAxis
+            unit={rate ? "%" : ""}
+            allowDecimals={false}
+            domain={rate ? [0, 100] : [0, "auto"]}
+            width={60}
+            tickCount={4}
+            axisLine={false}
+            tickLine={false}
+          />
           <Area
             type="monotone"
             dataKey="value"
@@ -88,13 +106,13 @@ export function Timeline({
       <svg
         style={{ position: "relative" }}
         width="100%"
-        height="242"
+        height="278"
         role="img"
         aria-label="날짜별 검색 성과, 발행 작업, 세 그룹의 추천 비율. 아래 날짜 선택으로 상세 기록을 확인할 수 있습니다."
         onPointerLeave={() => setHover("")}
       >
-        {["작업", "Google 6", "ChatGPT 6", "별도 7"].map((t, i) => (
-          <text key={t} x={0} y={133 + i * 23}>
+        {["작업", "Google AI", "ChatGPT", "별도 질문"].map((t, i) => (
+          <text key={t} x={0} y={169 + i * 23}>
             {t}
           </text>
         ))}
@@ -106,7 +124,7 @@ export function Timeline({
           return (
             <g key={d}>
               {i % step === 0 && left < width - 35 && (
-                <text x={mid} textAnchor="middle" y={229}>
+                <text x={mid} textAnchor="middle" y={265}>
                   {d.slice(5).replace("-", "/")}
                 </text>
               )}
@@ -115,7 +133,7 @@ export function Timeline({
                   <rect
                     x={left}
                     width={bw}
-                    y={122}
+                    y={158}
                     height={12}
                     rx={2}
                     fill={
@@ -134,7 +152,7 @@ export function Timeline({
                       <rect
                         key={key}
                         x={left}
-                        y={144 + 23 * j}
+                        y={180 + 23 * j}
                         rx={2}
                         width={bw}
                         height={15}
@@ -158,7 +176,7 @@ export function Timeline({
                   x={left - 1}
                   width={bw + 2}
                   y={4}
-                  height={207}
+                  height={243}
                   fill={ink}
                   fillOpacity=".07"
                   stroke={ink}
@@ -166,14 +184,14 @@ export function Timeline({
                 />
               )}
               <rect
-                className={s.hit}
+                className={w ? s.hit : undefined}
                 x={mid - band / 2}
                 width={band}
-                height={215}
+                height={251}
                 fill="transparent"
                 onPointerEnter={() => setHover(d)}
                 onClick={() => {
-                  setHover("");
+                  setHover(d);
                   if (w) select(d);
                 }}
               />
@@ -182,7 +200,11 @@ export function Timeline({
         })}
       </svg>
       <div className={s.readout}>
-        {active}　{metric === "clicks" ? "클릭" : "노출"} {value(active) ?? "—"}
+        {active}　{performanceLabels[metric]}{" "}
+        {value == null
+          ? "미측정"
+          : value.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) +
+            (rate ? "%" : "회")}
         　
         {focused?.historical
           ? focused.title

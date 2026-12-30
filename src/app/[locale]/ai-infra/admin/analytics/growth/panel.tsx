@@ -1,6 +1,8 @@
 "use client";
-import { Strategy } from "./strategy";
-import { useEffect, useState } from "react";
+import { Technical } from "./technical";
+import { AreaChart, Area, ResponsiveContainer } from "recharts";
+
+import { Activity, useEffect, useState, useRef } from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
 import { shift } from "@/lib/analytics/model";
 import {
@@ -11,7 +13,9 @@ import {
   engines,
   engineNames,
   percent,
-  sample,
+  performance,
+  performanceLabels,
+  type PerformanceKey,
   type Count,
   type Growth,
 } from "@/lib/analytics/growth/model";
@@ -63,7 +67,13 @@ function Metrics({ prev, now }: { prev: Count | null; now: Count | null }) {
     </div>
   );
 }
-export default function GrowthPanel() {
+export default function GrowthPanel({
+  admin,
+  active,
+}: {
+  admin: boolean;
+  active: boolean;
+}) {
   const [data, set] = useState<Growth>(),
     [error, fail] = useState(false),
     [retry, again] = useState(0);
@@ -72,7 +82,8 @@ export default function GrowthPanel() {
     fetch("/api/analytics/growth", { signal: controller.signal })
       .then((r) => r.json())
       .then((d) => {
-        if (!d?.work?.length) throw Error();
+        if (!d?.work?.length || !Object.keys(d.site ?? {}).length)
+          throw Error();
         set(d);
       })
       .catch(() => {
@@ -97,9 +108,13 @@ export default function GrowthPanel() {
         )}
       </p>
     );
-  return <Panel data={data} />;
+  return (
+    <Activity mode={active ? "visible" : "hidden"}>
+      <Panel data={data} admin={admin} />
+    </Activity>
+  );
 }
-function Panel({ data }: { data: Growth }) {
+function Panel({ data, admin }: { data: Growth; admin: boolean }) {
   const { work, site } = data,
     last = work.at(-1)!,
     end = Object.keys(site).sort().at(-1)!;
@@ -107,21 +122,29 @@ function Panel({ data }: { data: Growth }) {
   const start = first < work[0].date ? first : work[0].date,
     finish = end > last.date ? end : last.date;
   const calendar = dayRange(start, finish);
-  const [month, zoom] = useState("");
-  const visible = calendar.filter((d) => d.startsWith(month));
+  const [period, setPeriod] = useState(28);
+  const [month, zoom] = useState("recent");
+  const comparison = useRef<HTMLElement>(null);
+  // Keep the latest work visible while Search Console is still finalizing dates.
+  const recent = shift(end < last.date ? end : last.date, 1 - period);
+  const inView = (d: string) =>
+    month === "recent" ? d >= recent : d.startsWith(month);
+
+  const visible = calendar.filter(inView);
   const total = span(site, visible[0], visible.length);
-  const [baseline, baselineChange] = useState("first");
+  const [baseline, baselineChange] = useState("previous");
   const [date, pick] = useState(last.date),
     [days, windowSize] = useState(7),
     [scope, change] = useState("site"),
-    [metric, measure] = useState<"clicks" | "impressions">("impressions");
+    [metric, measure] = useState<PerformanceKey>("impressions");
   function select(day: string) {
-    if (month && !day.startsWith(month)) zoom(day.slice(0, 7));
+    if (!inView(day)) zoom(day.slice(0, 7));
     pick(day);
     if (scope !== "app") change("site");
   }
   const w = work.find((v) => v.date === date)!,
     record = data.seo.find((v) => v.date === date);
+  const recentWork = work.filter((v) => inView(v.date)).reverse();
   const current = {
     before: span(site, baseline === "first" ? first : shift(end, -55), 28),
     after: span(site, shift(end, -27), 28),
@@ -141,117 +164,223 @@ function Panel({ data }: { data: Growth }) {
         v.published &&
         compare(scope === "app" ? data.app : site, v.date, days).complete,
     );
+  function openComparison(day: string) {
+    select(day);
+    comparison.current?.focus({ preventScroll: true });
+    comparison.current?.scrollIntoView({ block: "start" });
+  }
+  function selectLast() {
+    pick(last.date);
+    change("site");
+  }
+  const health = data.health;
+  const audits = ["geo", "extra", "seo"]
+    .flatMap((job) => data.audits?.["audit-" + job + ":" + date]?.facts ?? [])
+    .filter((f) => !f.includes("관찰 지시"));
   return (
     <section className={s.panel}>
-      <div className={s.row}>
+      <div className={s.topline}>
         <div>
-          <b className={s.green}>POKIT STORY　/　SEO + GEO</b>
-          <h2>SEO·GEO 개선 이력과 검색 성과</h2>
+          <h2>검색 유입과 Daylight 추천</h2>
+          <small>
+            Google 검색 {end} 기준 · 추천 관찰 {last.date} 기준
+          </small>
+        </div>
+        <div className={s.period}>
+          {[7, 28].map((n) => (
+            <PillButton
+              key={n}
+              aria-pressed={period === n}
+              onClick={() => {
+                setPeriod(n);
+                zoom("recent");
+                selectLast();
+              }}
+            >
+              최근 {n}일
+            </PillButton>
+          ))}
         </div>
       </div>
-      <p>
-        {work[0].date} ~ {last.date}　일일 리포트{" "}
-        {work.filter((v) => v.published).length}편 · 미발행{" "}
-        {work.filter((v) => !v.published && !v.historical).length}일　/　가이드
-        신규 {work.reduce((a, v) => a + (v.created ?? 0), 0)}편 · 보강{" "}
-        {work.reduce((a, v) => a + (v.updated ?? 0), 0)}회
-      </p>
-      <Strategy data={data} select={select} />
-      <div className={s.row}>
-        <h3>Google 검색 · 사이트 전체</h3>
-        <select
-          aria-label="비교 기준"
-          value={baseline}
-          onChange={(e) => baselineChange(e.target.value)}
-        >
-          <option value="first">첫 28일과 비교</option>
-          <option value="previous">직전 28일과 비교</option>
-        </select>
-      </div>
-      <small>
-        {baseline === "first" ? first : shift(end, -55)} ~{" "}
-        {baseline === "first" ? shift(first, 27) : shift(end, -28)} →{" "}
-        {shift(end, -27)} ~ {end} · 태평양 시간
-      </small>
-      {current.before.count === 28 && current.after.count === 28 ? (
-        <Metrics now={current.after.value} prev={current.before.value} />
-      ) : (
-        <p>28일 비교 데이터 수집 중</p>
-      )}
-      <div className={s.row}>
-        <b>AI 답변 속 Daylight 추천 · {last.date}</b>
-        {engines.map((k) => {
-          const a = sample(last, k);
+      <div className={s.kpis}>
+        {(Object.keys(performanceLabels) as PerformanceKey[]).map((k) => {
+          const geo = k === "google" || k === "chat";
+          const { now, before, diff, series } = performance(
+            data,
+            k,
+            geo ? last.date : end,
+            period,
+          );
+          const color = geo
+            ? "var(--color-library-navy)"
+            : "var(--color-library-focus)";
           return (
-            <span key={k}>
-              {engineNames[k]}　<b>{a.n ? a.yes + " / " + a.n : "미측정"}</b>
-            </span>
+            <PillButton
+              key={k}
+              className={s.kpi}
+              aria-label={performanceLabels[k] + " 추이"}
+              aria-pressed={k === metric}
+              leadingIcon={false}
+              onClick={() => measure(k)}
+            >
+              <span className={s.kpiLabel}>
+                {performanceLabels[k]}
+                <i style={{ background: color }} />
+              </span>
+              <strong>
+                {fmt(now.value)}
+                {now.value !== null && (geo ? "%" : "회")}
+              </strong>
+              <span className={s.change}>
+                {diff !== null ? (
+                  <>
+                    <b className={diff < 0 ? s.red : s.green}>
+                      {diff > 0 ? "+" : ""}
+                      {fmt(diff)}
+                      {geo ? "%p" : "%"}
+                    </b>{" "}
+                    직전 대비
+                  </>
+                ) : now.complete && before.complete && before.value === 0 ? (
+                  "직전 0회"
+                ) : geo ? (
+                  "응답 일부 미측정"
+                ) : (
+                  "비교 자료 부족"
+                )}
+              </span>
+              <div className={s.spark} aria-hidden="true">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={series}
+                    margin={{ top: 5, left: 4, right: 4, bottom: 4 }}
+                  >
+                    <Area
+                      dataKey="value"
+                      type="monotone"
+                      stroke={color}
+                      strokeWidth={2}
+                      fill={color}
+                      fillOpacity={0.1}
+                      dot={{ r: 1.7, fill: color }}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+              <small>{now.caption}</small>
+            </PillButton>
           );
         })}
       </div>
+      <small>
+        검색은 태평양 시간, 추천은 한국 시간 기준이에요. 추천율은 매일 같은
+        6가지 질문에 대한 유효 응답 중 Daylight가 추천된 비율이에요.
+      </small>
       {(!data.searchLive || !data.blogLive) && (
-        <p>
+        <p role="status">
           {!data.searchLive && "Search Console "}
-          {!data.blogLive && "블로그 "}연결 지연으로 보관 기록을 표시해요.
+          {!data.blogLive && "블로그 "}연결이 지연돼 보관 기록을 표시해요.
         </p>
       )}
-      <div className={s.row}>
-        <h3>검색 추이와 개선 작업</h3>
-        <select
-          aria-label="차트 기간"
-          value={month}
-          onChange={(e) => {
-            const m = e.target.value;
-            zoom(m);
-            const row = work.findLast((v) => v.date.startsWith(m));
-            if (row) {
-              pick(row.date);
-              change("site");
-            }
-          }}
-        >
-          <option value="">전체 기간</option>
-          {[...new Set(calendar.map((d) => d.slice(0, 7)))].map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="검색 지표"
-          value={metric}
-          onChange={(e) =>
-            measure(e.target.value === "clicks" ? "clicks" : "impressions")
-          }
-        >
-          <option value="impressions">사이트 노출</option>
-          <option value="clicks">사이트 클릭</option>
-        </select>
+      <div className={s.layout}>
+        <div className={s.chart}>
+          <div className={s.topline}>
+            <h3>{performanceLabels[metric]} 추이</h3>
+            <select
+              aria-label="차트 기간"
+              value={month}
+              onChange={(e) => {
+                const m = e.target.value;
+                zoom(m);
+                const row = work.findLast((v) =>
+                  m === "recent" ? v.date >= recent : v.date.startsWith(m),
+                );
+                if (row) {
+                  pick(row.date);
+                  change("site");
+                }
+              }}
+            >
+              <option value="recent">최근 {period}일과 집계 대기일</option>
+              <option value="">전체 기간</option>
+              {[...new Set(calendar.map((d) => d.slice(0, 7)))]
+                .reverse()
+                .map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <small>
+            {visible[0]} ~ {visible.at(-1)} · 검색 집계 {total.count}일 · 작업
+            기록 {recentWork.length}일
+          </small>
+          <Timeline
+            days={visible}
+            data={data}
+            date={date}
+            metric={metric}
+            select={select}
+          />
+        </div>
+        <div className={s.log}>
+          <h3>개선 기록</h3>
+          <small>날짜를 누르면 작업 내용과 전후 성과로 이동해요.</small>
+          <div className={s.list}>
+            {recentWork.map((v) => {
+              const counts = compare(site, v.date, days);
+              return (
+                <PillButton
+                  key={v.date}
+                  aria-pressed={date === v.date}
+                  leadingIcon={false}
+                  onClick={() => openComparison(v.date)}
+                >
+                  <span>
+                    {v.date}　
+                    <b>
+                      {v.historical
+                        ? "사이트 개선"
+                        : !v.published
+                          ? "미발행"
+                          : v.created
+                            ? "신규 " + v.created + "편"
+                            : v.updated
+                              ? "보강 " + v.updated + "편"
+                              : "점검"}
+                    </b>
+                  </span>
+                  <strong>{v.title}</strong>
+                  <small>
+                    {counts.complete
+                      ? "전후 " +
+                        days +
+                        "일 · 사이트 클릭 " +
+                        fmt(counts.before.value?.clicks) +
+                        " → " +
+                        fmt(counts.after.value?.clicks) +
+                        "회"
+                      : counts.before.count < days
+                        ? "비교 자료 부족"
+                        : "이후 " + counts.after.count + "/" + days + "일 집계"}
+                  </small>
+                </PillButton>
+              );
+            })}
+            {!recentWork.length && <p>이 기간에 기록된 작업이 없어요.</p>}
+          </div>
+        </div>
       </div>
-      <p>
-        {visible[0]} ~ {visible.at(-1)} · 검색 집계 {total.count}일 · 개선 기록{" "}
-        {work.filter((w) => w.date.startsWith(month)).length}일
-      </p>
-      <div className={s.readout}>
-        누적 클릭 <b>{fmt(total.value?.clicks)}</b>　노출{" "}
-        <b>{fmt(total.value?.impressions)}</b>　클릭률{" "}
-        <b>
-          {fmt(percent(total.value))}
-          {percent(total.value) != null ? "%" : ""}
-        </b>
-        　평균 순위 <b>{fmt(total.value?.position)}</b>
-      </div>
-      <Timeline
-        days={visible}
-        data={data}
-        date={date}
-        metric={metric}
-        select={select}
-      />
-      {!date.startsWith(month) ? (
-        <p>이 달은 별도의 개선 작업 기록이 없어 검색 실적만 표시해요.</p>
-      ) : (
-        <>
+      {inView(date) && (
+        <section
+          className={s.block}
+          ref={comparison}
+          tabIndex={-1}
+          aria-label="개선 전후 비교"
+        >
+          <h2>개선 전후 비교</h2>
           <div className={s.row}>
             <select
               id="work-day"
@@ -277,19 +406,29 @@ function Panel({ data }: { data: Growth }) {
             </select>
             {ready && (
               <PillButton onClick={() => select(ready.date)}>
-                최근 {days}일 비교 가능일
+                전후 {days}일 집계가 끝난 최근 작업
               </PillButton>
             )}
           </div>
           <div className={s.detail}>
             <div>
               <small>
-                {w.historical ? "사이트 개선 기록" : "AI 작업 기록"} · {date}{" "}
-                한국 시간
+                {w.historical ? "사이트 개선 기록" : "SEO·GEO 작업 기록"} ·{" "}
+                {date} 한국 시간
               </small>
-              {w.runs?.length ? <p>{w.runs.join(" · ")}</p> : null}
+              {w.runs?.length ? (
+                <p>작업별 최종 기록　{w.runs.join(" · ")}</p>
+              ) : null}
               <h3>{w.title}</h3>
               <p>{w.summary}</p>
+              {audits.length > 0 && (
+                <details>
+                  <summary>작업 검증 기록</summary>
+                  {audits.map((f, i) => (
+                    <p key={i}>{f}</p>
+                  ))}
+                </details>
+              )}
               {w.milestone && !w.historical && <p>{w.milestone.summary}</p>}
               {w.historical && (
                 <small>
@@ -405,8 +544,10 @@ function Panel({ data }: { data: Growth }) {
                       </b>
                     ) : (
                       <small>
-                        응답 확인 중 · 이전 {a.measured}/{a.expected}　이후{" "}
-                        {b.measured}/{b.expected}
+                        이전 {a.measured ? a.yes + "/" + a.measured : "미측정"}{" "}
+                        → 이후{" "}
+                        {b.measured ? b.yes + "/" + b.measured : "미측정"} ·
+                        기간별 {a.expected}개 응답 중 일부 미측정
                       </small>
                     )}
                   </div>
@@ -459,17 +600,64 @@ function Panel({ data }: { data: Growth }) {
               <Metrics {...record.total} />
               <h3>앱 소개</h3>
               <Metrics {...record.app} />
-              {record.ideas.map((idea) => (
-                <p key={idea}>제안 · {idea}</p>
-              ))}
             </details>
           )}
-        </>
+        </section>
       )}
+      <section className={s.block}>
+        <h2>누적 성과와 유입</h2>
+        <p>
+          {work[0].date} ~ {last.date} · 공개 리포트{" "}
+          {work.filter((v) => v.published).length}편 · 가이드 신규{" "}
+          {work.reduce((a, v) => a + (v.created ?? 0), 0)}편 · 보강{" "}
+          {work.reduce((a, v) => a + (v.updated ?? 0), 0)}회
+        </p>
+        <div className={s.readout}>
+          차트 선택 기간 {visible[0]} ~ {visible.at(-1)} · 검색 클릭{" "}
+          {fmt(total.value?.clicks)}회 · 노출 {fmt(total.value?.impressions)}회
+          · 클릭률 {fmt(percent(total.value))}% · 평균 순위{" "}
+          {fmt(total.value?.position)}위
+        </div>
+        <div className={s.row}>
+          <h3>Google 검색 · 사이트 전체</h3>
+          <select
+            aria-label="비교 기준"
+            value={baseline}
+            onChange={(e) => baselineChange(e.target.value)}
+          >
+            <option value="first">첫 28일과 비교</option>
+            <option value="previous">직전 28일과 비교</option>
+          </select>
+        </div>
+        <small>
+          {baseline === "first" ? first : shift(end, -55)} ~{" "}
+          {baseline === "first" ? shift(first, 27) : shift(end, -28)} →{" "}
+          {shift(end, -27)} ~ {end} · 태평양 시간
+        </small>
+        {current.before.count === 28 && current.after.count === 28 ? (
+          <Metrics now={current.after.value} prev={current.before.value} />
+        ) : (
+          <p>28일 비교 데이터 수집 중</p>
+        )}
+
+        {health && (
+          <>
+            <h3>Google 자연 검색에서 앱스토어까지</h3>
+            <p>
+              {shift(health.end, -27)} ~ {health.end} · 방문{" "}
+              {health.visits == null ? "미측정" : fmt(health.visits) + "세션"} ·
+              App Store 이동{" "}
+              {health.store == null ? "미측정" : fmt(health.store) + "세션"}
+            </p>
+            <small>
+              GA4 웹 세션 기준이에요. 스토어 이동은 앱 설치를 뜻하지 않아요.
+            </small>
+          </>
+        )}
+        <Technical health={health} admin={admin} />
+      </section>
       <p>
-        출처 · Git 변경 이력, 공개 블로그, Google Search Console, Sanity 아침
-        SEO 기록 {data.seo.length}일분. 발행된 일일 리포트와 검색 지표는 자동
-        갱신돼요.
+        출처 · Google Search Console, GA4, Sanity, 공개 블로그, Git 변경 이력
       </p>
     </section>
   );

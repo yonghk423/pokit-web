@@ -355,65 +355,6 @@ export async function collect(
     };
   }
 }
-// Only aggregate, pre-defined queries are exposed to the briefing model.
-export async function drilldown(
-  token: string,
-  s: Snapshot,
-  id: Id,
-  dimension: "country" | "deviceCategory" | "appVersion" | "page" | "query",
-) {
-  const end = s.end!;
-  const query = google(token, s.source, s.property);
-  if (s.source === "search" && ["clicks", "japan"].includes(id)) {
-    if (
-      (dimension !== "page" &&
-        dimension !== "query" &&
-        dimension !== "country") ||
-      (id === "japan" && dimension === "country")
-    )
-      return;
-    const rows = await query({
-      ...gscBody(end, dimension),
-      ...(id === "japan" ? japan : {}),
-    });
-    return rank(
-      dimension === "page"
-        ? "페이지별"
-        : dimension === "query"
-          ? "검색어별"
-          : "국가별",
-      "클릭",
-      rows.rows,
-    );
-  }
-  if (
-    s.source === "search" ||
-    dimension === "page" ||
-    dimension === "query" ||
-    (dimension === "appVersion" && s.source !== "app")
-  )
-    return;
-  const metric = id.endsWith("New")
-    ? "newUsers"
-    : id.endsWith("Views")
-      ? "screenPageViews"
-      : id.endsWith("Sessions")
-        ? "sessions"
-        : "activeUsers";
-  const result = await query(
-    gaBody(s.source === "app", dimension, [metric], shift(end, -6), end),
-  );
-  return rank(
-    dimension === "appVersion"
-      ? "앱 버전별"
-      : dimension === "country"
-        ? "국가별"
-        : "기기별",
-    metric === "activeUsers" || metric === "newUsers" ? "명" : "회",
-    result.rows,
-  );
-}
-
 export async function exploreGoogle(
   plan: Plan,
   snapshot: Snapshot,
@@ -531,7 +472,6 @@ export async function exploreGoogle(
     countries,
     terms,
     warning,
-    ai: false,
   };
 }
 
@@ -617,14 +557,13 @@ export async function searchHistory(token: string) {
 
 // Search Console clicks and GA4 sessions have different scopes. The two GA4
 // counts share the same session acquisition filter and reporting dates.
-export async function strategyMetrics(
+export async function organicTraffic(
   token: string,
   property: string,
   end: string,
 ) {
   const start = shift(end, -27);
-  const search = google(token, "search", site),
-    web = google(token, "web", property);
+  const web = google(token, "web", property);
   const sessions = async (event?: string) => {
     const filter = (fieldName: string, value: string, matchType = "EXACT") => ({
       filter: { fieldName, stringFilter: { matchType, value } },
@@ -654,117 +593,10 @@ export async function strategyMetrics(
       return null;
     return checked(result.rows?.[0]?.metricValues?.[0]?.value);
   };
-  const [keywords, visits, store, outbound] = await Promise.all([
-    search({ ...gscBody(end, "query", 28), rowLimit: 300 }),
+  const [visits, store, outbound] = await Promise.all([
     sessions().catch(() => null),
     sessions("daylight_store_click").catch(() => null),
     sessions("click").catch(() => null),
   ]);
-  const opportunities = (keywords.rows ?? []).map((r) => ({
-    label: safeLabel(r.keys?.[0] ?? ""),
-    impressions: r.impressions ?? 0,
-    clicks: r.clicks ?? 0,
-    position: r.position ?? null,
-  }));
-  const traffic: import("./growth/strategy").Traffic = {
-    visits,
-    store: outbound ?? store,
-    event: outbound !== null ? "outbound" : store !== null ? "store" : null,
-  };
-  return { opportunities, traffic };
-}
-
-// Request the complete window from GSC when sparse page rows cannot establish
-// a daily total. An empty response is still unknown, never a fabricated zero.
-export async function guideTotals(
-  token: string,
-  slug: string,
-  date: string,
-  days: number,
-) {
-  if (!/^daylight-[a-z0-9-]+$/.test(slug)) return null;
-  const read = async (end: string) => {
-    const r = await google(
-      token,
-      "search",
-      site,
-    )({
-      ...gscBody(end, "page", days),
-      dimensions: [],
-      aggregationType: "byPage",
-      dimensionFilterGroups: [
-        {
-          filters: [
-            {
-              dimension: "page",
-              operator: "includingRegex",
-              expression:
-                "^https://www[.]pokitstory[.]com/(ko|en|ja|zh-TW)/articles/" +
-                slug +
-                "/?([?#].*)?$",
-            },
-          ],
-        },
-      ],
-    });
-    const row = r.rows?.[0];
-    if (row?.clicks == null || row.impressions == null) return null;
-    return {
-      clicks: row.clicks,
-      impressions: row.impressions,
-      position: row.position ?? null,
-    };
-  };
-  const [before, after] = await Promise.all([
-    read(shift(date, -1)),
-    read(shift(date, days)),
-  ]);
-  return before && after ? { before, after } : null;
-}
-
-export async function investigate(
-  token: string,
-  board: import("./model").Board,
-  tool: import("./growth/agent").Tool,
-) {
-  const source = tool.startsWith("search")
-    ? "search"
-    : tool.startsWith("web")
-      ? "web"
-      : "app";
-  const s = board.snapshots[source];
-  if (!s?.end || s.error || s.warning) throw Error("Missing series");
-  const dimension =
-    tool === "searchPages"
-      ? "page"
-      : tool.endsWith("Country")
-        ? "country"
-        : tool === "appVersion"
-          ? "appVersion"
-          : "deviceCategory";
-  const id =
-    source === "search"
-      ? "clicks"
-      : source === "web"
-        ? "webActive"
-        : "appActive";
-  const [now, prev] = await Promise.all(
-    [s, { ...s, end: shift(s.end, -7) }].map((snapshot) =>
-      drilldown(token, snapshot, id, dimension),
-    ),
-  );
-  return (now?.rows ?? [])
-    .filter(
-      (r) =>
-        dimension !== "page" ||
-        /^https:\/\/www[.]pokitstory[.]com\/(ko|ja|en|zh-TW)(\/articles\/[^/?#]+|\/app|\/articles)?\/?$/.test(
-          r.label,
-        ),
-    )
-    .slice(0, 5)
-    .map((row) => ({
-      label: row.label.replace("https://www.pokitstory.com", ""),
-      value: row.value,
-      before: prev?.rows.find((r) => r.label === row.label)?.value ?? null,
-    }));
+  return { visits, store: outbound ?? store };
 }

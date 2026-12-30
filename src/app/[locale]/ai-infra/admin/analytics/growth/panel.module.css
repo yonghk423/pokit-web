@@ -1,13 +1,201 @@
 .panel {
-  margin: 20px 0;
-  padding: clamp(14px, 2vw, 28px);
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: 24px;
-  scroll-margin-top: 12px;
+  margin-top: 24px;
+  line-height: 1.55;
 }
-.panel h2 {
-  margin-top: 4px;
+.topline,
+.period,
+.kpiLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.topline h2 {
+  margin-bottom: 4px;
+}
+.period {
+  gap: 4px;
+}
+.period button {
+  background: transparent;
+}
+.period [aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-white);
+}
+.kpis,
+.layout {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 8px;
+}
+.panel .kpi,
+.block,
+.chart,
+.log {
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--surface);
+  min-width: 0;
+  padding: clamp(16px, 1.7vw, 24px);
+}
+.panel .kpi {
+  text-align: left;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.45;
+}
+.panel .kpi:hover,
+.panel .kpi[aria-pressed="true"] {
+  border-color: var(--color-green);
+}
+.panel .kpi[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-library-mint) 52%, var(--surface));
+}
+.kpiLabel {
+  font-size: 14px;
+  font-weight: 650;
+}
+.kpiLabel i {
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+}
+.kpi strong {
+  font-size: clamp(24px, 2.4vw, 34px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.change {
+  font-size: 12px;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.change b {
+  font-size: 13px;
+  margin-right: 3px;
+}
+.spark {
+  height: 48px;
+  margin: 5px 0;
+  pointer-events: none;
+  min-width: 0;
+}
+.kpi > span[aria-hidden] {
+  display: none;
+}
+.layout {
+  grid-template-columns: minmax(0, 2fr) minmax(268px, 1fr);
+  margin: 22px 0;
+}
+.chart > small {
+  display: block;
+  margin: 6px 0 8px;
+}
+.panel .chart .topline select {
+  width: auto;
+  max-width: 100%;
+  font-size: 13px;
+}
+.log {
+  display: flex;
+  flex-direction: column;
+}
+.list {
+  margin-top: 10px;
+  overflow: auto;
+  min-height: 0;
+  flex: 1 0 0;
+  height: 0;
+  scrollbar-width: thin;
+}
+.list button {
+  width: 100%;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+}
+.list button > span[aria-hidden] {
+  display: none;
+}
+.list button:hover {
+  background: var(--color-library-cloth);
+}
+.list button[aria-pressed="true"] {
+  background: var(--color-library-mint);
+  color: var(--color-library-pine);
+}
+.list span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.list b {
+  color: var(--color-green);
+}
+.list strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.block {
+  margin: 18px 0;
+}
+.tech a {
+  white-space: normal;
+  word-break: break-all;
+}
+.tech .probe small {
+  flex-basis: 100%;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list {
+    height: 245px;
+    flex: auto;
+  }
+}
+@media (max-width: 760px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .panel .kpi {
+    padding: 13px;
+    border-radius: 16px;
+  }
+  .kpiLabel {
+    font-size: 13px;
+  }
+  .spark {
+    height: 36px;
+  }
+  .panel .period button {
+    padding: 6px 10px;
+    min-height: 34px;
+  }
+  .topline {
+    gap: 10px;
+  }
+}
+@media (max-width: 400px) {
+  .kpiLabel i {
+    display: none;
+  }
+  .change b {
+    font-size: 12px;
+  }
+  .panel .kpi {
+    padding: 11px;
+  }
 }
 .row,
 .links,
@@ -21,7 +209,7 @@
 .probe {
   justify-content: space-between;
 }
-.row:not(:first-child),
+.block .row,
 .panel details,
 .probe {
   padding-top: 12px;
@@ -46,7 +234,7 @@
 }
 .metrics > div,
 .detail > div {
-  background: color-mix(in srgb, var(--color-indigo) 8%, var(--color-white));
+  background: var(--color-library-paper);
   border-radius: 14px;
   padding: 14px;
   min-width: 0;
@@ -125,4 +313,14 @@
 .panel .links select {
   width: auto;
   max-width: 100%;
+}
+
+.block {
+  scroll-margin-top: 18px;
+}
+.list button small {
+  font-size: 11px;
+}
+.panel .list button {
+  gap: 4px;
 }

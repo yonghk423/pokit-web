@@ -99,10 +99,7 @@ export function SettingsDialog({
             <p>표시할 지표와 순서, 차트 종류를 이 브라우저에만 저장해요.</p>
           ) : (
             <>
-              <p>
-                화면에서 빼도 분석과 알림은 별도로 유지돼요. 기존 리포트도
-                남아요.
-              </p>
+              <p>화면 표시와 변동 알림은 개별 설정할 수 있어요.</p>
               <p>
                 직전 7일 값이 최소값 이상이면 증감 기준을 적용해요. 중요도 5가
                 가장 높아요.
@@ -144,7 +141,6 @@ export function SettingsDialog({
                   {(
                     [
                       ["visible", "화면 표시"],
-                      ["ai", "AI 분석"],
                       ["alert", "화면 알림"],
                     ] as const
                   )
@@ -234,7 +230,7 @@ export function SettingsDialog({
           <div className={styles.row}>
             <small>
               {draft.widgets.filter((w) => w.visible).length}개 표시{" "}
-              {visitor ? "" : "· 다음 분석부터 적용"}
+              {visitor ? "" : "· 다음 수집부터 적용"}
             </small>
             <PillButton
               type="submit"

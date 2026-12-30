@@ -32,9 +32,12 @@ export function publicBoard(board: Board): Board {
     visitor: true,
     settings,
     snapshots,
-    reports: board.reports,
+    reports: board.reports.map(({ day, time, alerts }) => ({
+      day,
+      time,
+      alerts,
+    })),
     google: false,
     scheduled: false,
-    ai: false,
   };
 }

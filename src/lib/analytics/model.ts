@@ -37,7 +37,6 @@ export const ids = Object.keys(metrics) as Id[];
 export type Setting = {
   id: Id;
   visible: boolean;
-  ai: boolean;
   alert: boolean;
   priority: number;
   threshold: number;
@@ -52,7 +51,6 @@ export function defaults(): Settings {
     widgets: ids.map((id, i) => ({
       id,
       visible: i < 4,
-      ai: i < 4,
       alert: i < 4,
       priority: i < 4 ? 4 : 2,
       threshold: id === "ctr" ? 0.5 : 20,
@@ -93,28 +91,13 @@ export type Evidence = {
   previous: number | null;
   change: number | null;
 };
-export type Note = {
-  highlight?: string;
-  fact: Evidence;
-  hypothesis?: string;
-  action: string;
-  detail?: Rank;
-};
-export type Report = {
-  day: string;
-  time: string;
-  notes: Note[];
-  alerts: Evidence[];
-  message: string;
-  ai: boolean;
-};
+export type Report = { day: string; time: string; alerts: Evidence[] };
 export type Board = {
   visitor?: boolean;
   settings: Settings;
   snapshots: Partial<Record<Source, Snapshot>>;
   reports: Report[];
   google: boolean;
-  ai: boolean;
   scheduled: boolean;
 };
 export function dateIn(zone: string, date = new Date()) {

@@ -67,30 +67,25 @@ test("percentage points, weighted impressions and missing values", () => {
   search.data.clicks = values(0, 1);
   assert.equal(evidence(search, "clicks", 7).change, null);
 });
-test("hidden metrics still support independent analysis and alerts", async () => {
+test("threshold alerts are independent of visibility and legacy AI flags are ignored", () => {
   const board = data(),
     widget = board.settings.widgets.find((w) => w.id === "clicks");
   widget.visible = false;
-  const first = await brief(board, undefined, now);
-  assert.equal(first.notes[0].fact.value, 210);
-  assert.equal(first.alerts.length, 1);
-  widget.ai = false;
-  const second = await brief(board, undefined, now);
-  assert.equal(second.notes.length, 0);
-  assert.equal(second.alerts.length, 1);
+  widget.ai = true;
+  const report = brief(board, now);
+  assert.equal(report.alerts.length, 1);
+  assert.equal(report.alerts[0].value, 210);
+  assert.equal("notes" in report, false);
+  assert.equal("ai" in settingsSchema.parse(board.settings).widgets[0], false);
   widget.alert = false;
-  assert.equal((await brief(board, undefined, now)).alerts.length, 0);
-  assert.ok(settingsSchema.safeParse(board.settings).success);
+  assert.equal(brief(board, now).alerts.length, 0);
   board.settings.widgets[0] = widget;
   assert.ok(!settingsSchema.safeParse(board.settings).success);
 });
 test("keep last success on failure and suppress alerts for stale and partial data", async () => {
   const board = data();
   const old = board.snapshots.search;
-  assert.equal(
-    (await brief(board, undefined, new Date("2027-01-10"))).alerts.length,
-    0,
-  );
+  assert.equal((await brief(board, new Date("2027-01-10"))).alerts.length, 0);
   board.snapshots.search = await collect(
     "search",
     "",
@@ -99,76 +94,12 @@ test("keep last success on failure and suppress alerts for stale and partial dat
   );
   assert.equal(board.snapshots.search.end, end);
   assert.ok(!board.snapshots.search.error.includes("private detail"));
-  assert.equal((await brief(board, undefined, now)).alerts.length, 0);
+  assert.equal((await brief(board, now)).alerts.length, 0);
   old.data.clicks.points.at(-2).value = null;
   assert.equal(
-    (await brief({ ...board, snapshots: { search: old } }, undefined, now))
-      .alerts.length,
+    (await brief({ ...board, snapshots: { search: old } }, now)).alerts.length,
     0,
   );
-});
-test("structured AI sees only aggregate facts, restricts followups and falls back on failure", async (t) => {
-  const board = data();
-  board.snapshots.search.ranks = [
-    {
-      title: "keywords",
-      unit: "clicks",
-      rows: [{ label: "private@example.com", value: 4 }],
-    },
-  ];
-  const previous = process.env.WORKSPACE_OPENAI_KEY;
-  process.env.WORKSPACE_OPENAI_KEY = "test";
-  t.after(() => {
-    if (previous) process.env.WORKSPACE_OPENAI_KEY = previous;
-    else delete process.env.WORKSPACE_OPENAI_KEY;
-  });
-  const seen = [];
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    const body = JSON.parse(options.body);
-    seen.push(body);
-    if (url.endsWith("/responses")) {
-      const notes = [
-        {
-          id: "clicks",
-          highlight: "invalid",
-          hypothesis: "제목 변경 영향일 수 있어요.",
-          action: "검색어를 확인해 보세요.",
-          dimension: "query",
-        },
-        {
-          id: "appNew",
-          highlight: "",
-          hypothesis: "unsupported",
-          action: "check",
-          dimension: "country",
-        },
-      ];
-      return Response.json({
-        status: "completed",
-        output: [
-          {
-            type: "message",
-            content: [{ type: "output_text", text: JSON.stringify({ notes }) }],
-          },
-        ],
-      });
-    }
-    return Response.json({ rows: [{ keys: ["term"], clicks: 3 }] });
-  });
-  const report = await brief(board, token, now);
-  assert.ok(report.ai);
-  assert.equal(report.notes.length, 1);
-  assert.equal(report.notes[0].highlight, undefined);
-  assert.equal(report.notes[0].detail.rows[0].value, 3);
-  assert.ok(!seen[0].input.includes("private"));
-  assert.equal(seen[0].store, false);
-  assert.deepEqual(seen[1].dimensions, ["query"]);
-  globalThis.fetch.mock.mockImplementation(async () => {
-    throw new Error("timeout");
-  });
-  const fallback = await brief(board, token, now);
-  assert.ok(!fallback.ai);
-  assert.equal(fallback.notes[0].fact.value, 210);
 });
 test("GA read uses specific platform and labeled distinct ranges", async (t) => {
   t.mock.method(globalThis, "fetch", async (_, options) => {
@@ -308,7 +239,7 @@ test("one-click entry stays under the dashboard API path and can be revoked", as
   assert.equal(await linkAccess(request({ cookie })), undefined);
 });
 
-test("Explorer selects search content, keeps missing dates and restricts paid AI", async () => {
+test("Explorer selects search content, keeps missing dates and rejects retired analysis", async () => {
   const { interpret, spikes } = await import("../src/lib/analytics/explore.ts");
   const { POST: explore } =
     await import("../src/app/api/analytics/explore/route.ts");
@@ -337,7 +268,7 @@ test("Explorer selects search content, keeps missing dates and restricts paid AI
         }),
       )
     ).status,
-    401,
+    410,
   );
 });
 
@@ -350,7 +281,7 @@ test("Public dashboard preserves aggregate data without IDs or operational setti
   board.snapshots.search.error = "private-error";
   const result = publicBoard(board);
   assert.equal(result.visitor, true);
-  assert.equal(result.ai, false);
+  assert.equal("ai" in result, false);
   assert.equal(result.settings.app, "");
   assert.notEqual(result.settings.widgets[0].threshold, 9876);
   assert.equal(result.snapshots.search.property, "");
@@ -454,96 +385,6 @@ test("No impressions do not invalidate the position for other days", () => {
 });
 
 import {
-  evaluate,
-  findGaps,
-  nextPlan,
-  answerQuestion,
-} from "../src/lib/analytics/growth/strategy.ts";
-test("Strategy uses a complete independent page window and only the intended next morning", () => {
-  const date = "2026-12-01",
-    key = date + ":7";
-  const work = [
-    {
-      ...pending(date),
-      published: true,
-      updated: 1,
-      guides: ["daylight-demo"],
-    },
-  ];
-  const row = { clicks: 1, impressions: 50, position: 3 };
-  const data = { site: { "2026-12-15": row }, guides: {}, work };
-  assert.equal(evaluate(data).results[0].verdict, "기록 부족");
-  const totals = { [key]: { before: row, after: { ...row, clicks: 3 } } };
-  const e = evaluate(data, totals);
-  assert.equal(e.results[0].verdict, "클릭 증가");
-  assert.equal(e.results[1].verdict, "기간 대기");
-  work.push({ ...work[0], date: shift(date, 1) });
-  assert.equal(
-    evaluate(data, totals).results.find((v) => v.date === date).verdict,
-    "작업 겹침",
-  );
-  const plan = {
-    date,
-    target: shift(date, 1),
-    week: { prev: row, now: totals[key].after },
-    decision: {},
-  };
-  assert.equal(nextPlan([plan], shift(date, 1)), plan);
-  assert.equal(nextPlan([plan], shift(date, 2)), undefined);
-  assert.match(answerQuestion("7일 클릭", plan), /1 → 최근 7일 3/);
-  assert.equal(
-    findGaps(
-      ["pokit", "secret@example.com", "123456789"].map((label) => ({
-        ...row,
-        label,
-      })),
-    ).length,
-    1,
-  );
-});
-test("Public requests cannot start a paid strategy evaluation", async () => {
-  const api = await import("../src/app/api/analytics/strategy/route.ts");
-  for (const method of ["GET", "POST"])
-    assert.equal(
-      (
-        await api[method](
-          new Request("https://www.pokitstory.com/api/analytics/strategy", {
-            method,
-          }),
-        )
-      ).status,
-      401,
-    );
-});
-
-import {
-  groundPlan,
-  measuredPlan,
-} from "../src/lib/analytics/growth/strategy.ts";
-test("First evaluation has no prior strategy or unsupported attribution", () => {
-  const data = {
-    previous: null,
-    geo: [{}, { now: { measured: 42, yes: 0 } }],
-    week: {
-      now: { clicks: 9, impressions: 494 },
-      prev: { clicks: 5, impressions: 425 },
-    },
-    opportunities: [],
-    published: 6,
-    evidence: [{ verdict: "작업 겹침" }],
-  };
-  const decision = measuredPlan(data);
-  const plan = groundPlan({
-    ...data,
-    decision: { ...decision, change: "지난 전략과 동일", assessment: "성공" },
-  });
-  assert.match(plan.decision.change, /첫 평가/);
-  assert.match(plan.decision.assessment, /근거는 아직 부족/);
-  assert.equal(decision.choice, -1);
-  assert.equal(decision.tactic, "measure");
-});
-
-import {
   snapshot,
   verifyGuide,
   verifySeo,
@@ -592,6 +433,15 @@ test("GEO checks actual first paragraphs and links, ignoring metadata-only chang
     "unknown",
   );
   assert.doesNotMatch(JSON.stringify(old), /기존 문장/);
+  const actual = verifyGuide(
+    "changes",
+    work,
+    old,
+    page("새로운 문장", "/b", 2),
+  );
+  assert.equal(actual.result, "confirmed");
+  assert.match(actual.facts[0], /링크 \+1/);
+  assert.equal(verifyGuide("changes", work, old, old).result, "different");
 });
 test("SEO needs dated keyword and page evidence and probes need seven separate observations", () => {
   const date = "2026-12-30",
@@ -632,32 +482,8 @@ import {
   inspect,
   maps,
 } from "../src/lib/analytics/growth/inspection.ts";
-import {
-  outcomes,
-  shouldPause,
-  pathsFor,
-  summarize,
-} from "../src/lib/analytics/growth/agent.ts";
-import { parseTools } from "../src/lib/analytics/growth/orchestrate.ts";
-import { infraModel } from "../src/lib/ai/openai.ts";
-
-test("Agent tools are bounded and neither inspection nor sitemap access accepts arbitrary destinations", async (t) => {
-  assert.equal(infraModel, "gpt-6.2-sol");
-  assert.deepEqual(
-    parseTools(
-      JSON.stringify({
-        tools: [
-          "webCountry",
-          "webCountry",
-          "appDevice",
-          "appVersion",
-          "searchCountry",
-        ],
-      }),
-    ),
-    ["webCountry", "appDevice", "appVersion"],
-  );
-  assert.throws(() => parseTools('{"tools":["publish"]}'));
+import { pathsFor } from "../src/lib/analytics/growth/inspection.ts";
+test("inspection and sitemap checks remain limited to public domains", async (t) => {
   for (const bad of [
     "//evil.example",
     "/ko/app?x",
@@ -695,99 +521,108 @@ test("Agent tools are bounded and neither inspection nor sitemap access accepts 
   assert.equal(r.length, 1);
   assert.equal(r[0].errors, 1);
 });
-test("AI payload excludes raw URLs and group names and approval requires an admin", async () => {
-  const sample = summarize({
-    decision: {},
-    metrics: [],
-    checks: [{ path: "/hidden", status: "PASS" }],
-    traces: [
-      {
-        tool: "searchPages",
-        rows: [{ label: "private", value: 1, before: 0 }],
-      },
-    ],
-  });
-  assert.doesNotMatch(JSON.stringify(sample), /hidden|private/);
-  const api = await import("../src/app/api/analytics/agent/route.ts");
-  for (const action of ["run", "inspect", "targets", "vote"])
-    assert.equal(
-      (
-        await api.POST(
-          new Request("https://www.pokitstory.com/api/analytics/agent", {
-            method: "POST",
-            body: JSON.stringify({ action }),
-          }),
-        )
-      ).status,
-      401,
-    );
-});
-test("Two independent verified declines can pause an experiment, missing evidence cannot", () => {
-  const rows = ["2026-12-01", "2026-12-12"].map((target) => ({
-    target,
-    decision: { action: "refresh" },
-  }));
-  const g = {
-    audits: {},
-    receipts: {},
-    plans: [
-      {
-        evidence: rows.map((r) => ({
-          date: r.target,
-          days: 7,
-          verdict: "클릭 감소",
-          delta: -1,
-        })),
-      },
-    ],
-  };
-  for (const r of rows) {
-    g.audits["audit-geo:" + r.target] = { result: "confirmed" };
-    g.receipts["receipt-geo:" + r.target] = "applied";
-  }
-  assert.equal(shouldPause(outcomes(g, rows), "refresh"), true);
-  delete g.audits["audit-geo:2026-12-01"];
-  assert.equal(shouldPause(outcomes(g, rows), "refresh"), false);
-});
 
 import {
-  dailyActivity,
-  activityKeys,
-} from "../src/lib/analytics/growth/activity.ts";
-test("KST activity orders records and separates reported execution from verification", () => {
-  const day = "2026-12-30";
-  const row = (key, payload, updated_at = "2026-12-30T00:20:00Z") => ({
-    id: key + ":" + day,
-    payload,
-    updated_at,
-  });
-  const rows = [
-    row("status-geo", "partial"),
-    row("receipt-geo", "applied"),
-    row("audit-geo", { result: "partial", facts: ["본문 보강"] }),
-    row("status-extra", "running", "2026-12-29T15:00:00Z"),
-    row("status-seo", "done", "2026-12-29T14:59:59Z"),
-  ];
-  const { entries } = dailyActivity(rows, day);
-  assert.equal(entries.length, 2);
-  assert.equal(entries[0].status, "진행 중");
-  assert.equal(entries[1].status, "일부 완료 · 전략 반영 보고 · 일부 검증");
-  assert.equal(entries[1].summary, "본문 보강");
-  assert.equal(entries[1].attention, true);
-  assert.ok(rows.every((r) => activityKeys(day).includes(r.id)));
+  performance,
+  performanceSeries,
+} from "../src/lib/analytics/growth/model.ts";
+test("KPI windows use recorded days and keep unknown search data separate from zero", () => {
+  const g = {
+    work: [],
+    site: {
+      "2026-12-01": { clicks: 3 },
+      "2026-12-02": { clicks: 0 },
+      "2026-12-03": { clicks: 4 },
+      "2026-12-04": { clicks: 2 },
+    },
+  };
+  assert.equal(performance(g, "clicks", "2026-12-04", 2).diff, 100);
+  assert.equal(performance(g, "clicks", "2026-12-05", 2).now.value, null);
+  assert.deepEqual(
+    performanceSeries(g, "clicks", ["2026-12-02", "2026-12-05"]).map(
+      (r) => r.value,
+    ),
+    [0, null],
+  );
 });
-test("activity omits unrecorded work and does not present rule fallback as AI", () => {
-  const day = "2026-12-31";
-  assert.deepEqual(dailyActivity([], day).entries, []);
-  const [e] = dailyActivity(
+test("GEO cards count actual responses per engine, suppress incomplete deltas and exclude separate prompts", () => {
+  const g = {
+    site: {},
+    work: [false, true].map((yes, i) => ({
+      ...pending("2026-12-0" + (i + 1)),
+      fixed: Array.from({ length: 6 }, () => ({ google: yes, chat: null })),
+      extra: [{ chat: true }],
+    })),
+  };
+  assert.equal(performance(g, "google", "2026-12-02", 1).diff, 100);
+  assert.equal(performance(g, "chat", "2026-12-02", 1).now.value, null);
+  g.work[1].fixed[0].google = null;
+  const result = performance(g, "google", "2026-12-02", 1);
+  assert.equal(result.now.value, 100);
+  assert.equal(result.diff, null);
+});
+test("the dashboard schedules data collection only", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const config = JSON.parse(
+    await readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  );
+  assert.deepEqual(
+    config.crons
+      .filter((c) => c.path.startsWith("/api/analytics"))
+      .map((c) => c.path),
+    ["/api/analytics/cron"],
+  );
+});
+
+test("legacy model output is not exposed to readers", async () => {
+  const { publicBoard } = await import("../src/lib/analytics/public.ts");
+  const board = data();
+  board.reports = [
+    {
+      time: "2026-12-30T00:00:00Z",
+      day: "2026-12-30",
+      ai: true,
+      notes: [{ hypothesis: "private" }],
+      alerts: [],
+    },
+  ];
+  const publicData = publicBoard(board);
+  assert.deepEqual(Object.keys(publicData.reports[0]).sort(), [
+    "alerts",
+    "day",
+    "time",
+  ]);
+});
+test("dated morning statuses retain their Korean recording time in chronological order", () => {
+  const date = "2026-12-30";
+  const [w] = combine(
+    [],
+    [],
     [
       {
-        id: "report:" + day,
-        updated_at: day + "T00:01:00Z",
-        payload: { ai: false, notes: [] },
+        id: "status-geo:" + date,
+        payload: "partial",
+        updated_at: date + "T00:14:00Z",
+      },
+      {
+        id: "status-seo:" + date,
+        payload: "done",
+        updated_at: "2026-12-29T23:04:00Z",
       },
     ],
-    day,
-  ).entries;
-  assert.equal(e.status, "규칙 기반");
+  );
+  assert.deepEqual(w.runs, ["08:04 SEO 완료", "09:14 GEO 일부 완료"]);
+});
+test("URL inspection requires administrator access", async () => {
+  const { POST } =
+    await import("../src/app/api/analytics/growth/inspect/route.ts");
+  const { NextRequest } = await import("next/server.js");
+  const r = await POST(
+    new NextRequest("https://www.pokitstory.com/api/analytics/growth/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: "/ko/app" }),
+    }),
+  );
+  assert.equal(r.status, 401);
 });

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useRef, useState } from "react";
 import { PillButton } from "@/components/pill-button";
 import {
   delta,
@@ -25,7 +25,6 @@ import { Plot, Detail, Ranking } from "./chart";
 import { SettingsDialog } from "./settings";
 import styles from "./analytics.module.css";
 
-const AgentPanel = dynamic(() => import("./growth/agent-panel"));
 const GrowthPanel = dynamic(() => import("./growth/panel"));
 const Explorer = dynamic(() => import("./explore/explorer"));
 const tabs = ["전체", "POKIT", "POKIT Story"] as const;
@@ -59,30 +58,29 @@ function Logo({ visitor = true }: { visitor?: boolean }) {
   );
 }
 const dashboardTabs = [
-  { id: "overview", label: "통합 지표" },
-  { id: "agent", label: "AI 성장 전략" },
-  { id: "growth", label: "SEO·GEO 성과" },
+  { id: "growth", label: "검색·추천 성과" },
+  { id: "overview", label: "앱·웹 지표" },
 ] as const;
 type Tab = (typeof dashboardTabs)[number]["id"];
 
 function linkedTab(): Tab {
   return (
-    dashboardTabs.find((t) => "#" + t.id === location.hash)?.id ?? "overview"
+    dashboardTabs.find((t) => "#" + t.id === location.hash)?.id ?? "growth"
   );
 }
 export function Analytics() {
-  const [tab, setTab] = useState<Tab>("overview");
-  const [growthOpened, openGrowth] = useState(false);
+  const [tab, setTab] = useState<Tab>("growth");
+  const [metricsOpened, openMetrics] = useState(false);
   function activate(next: Tab) {
     setTab(next);
-    if (next === "growth") openGrowth(true);
+    if (next === "overview") openMetrics(true);
   }
   function switchTab(next: Tab) {
     if (next !== tab) {
       window.history.pushState(
         null,
         "",
-        next === "overview" ? location.pathname + location.search : "#" + next,
+        next === "growth" ? location.pathname + location.search : "#" + next,
       );
       activate(next);
     }
@@ -181,15 +179,15 @@ export function Analytics() {
           setMessage(
             !data.google
               ? count
-                ? "저장된 자료로 다시 분석했어요."
-                : "분석할 자료가 아직 없어요."
+                ? "저장된 자료를 확인했어요."
+                : "수집된 자료가 아직 없어요."
               : count === 3
                 ? "세 출처의 자료를 갱신했어요."
                 : count + "곳 수집 성공 · 아래에서 연결 상태를 확인해 주세요.",
           );
         } else if (action === "save")
           setMessage(
-            "설정을 저장했어요. 다음 수집부터 새 분석 기준을 적용해요.",
+            "설정을 저장했어요. 다음 수집부터 새 알림 기준을 적용해요.",
           );
       } catch {
         if (!ctrl.signal.aborted)
@@ -235,29 +233,12 @@ export function Analytics() {
       window.removeEventListener("hashchange", followLink);
     };
   }, [send, clear]);
-  if (!board)
-    return (
-      <div className={styles.root}>
-        <div className={styles.gate}>
-          <Logo />
-          <h1>통합 대시보드</h1>
-          {!error ? (
-            <p role="status">대시보드를 열고 있어요…</p>
-          ) : (
-            <>
-              <p role="alert">{error}</p>
-              <PillButton onClick={() => send("view")}>다시 시도</PillButton>
-            </>
-          )}
-        </div>
-      </div>
-    );
   return (
     <div className={styles.root}>
       <header className={styles.row}>
-        <Logo visitor={board.visitor === true} />
+        <Logo visitor={!board || board.visitor === true} />
       </header>
-      <h1 className={styles.title}>통합 대시보드</h1>
+      <h1 className={styles.title}>SEO·GEO 성과 통합 대시보드</h1>
       <div
         className={styles.sections}
         role="tablist"
@@ -291,80 +272,84 @@ export function Analytics() {
           </PillButton>
         ))}
       </div>
-      <div className={styles.row}>
-        {tab !== "agent" && (
-          <p>
-            {board.visitor
-              ? "Google Analytics · Search Console"
-              : board.scheduled && board.google
-                ? "매일 오전 9시 예약 · 한국 시간"
-                : board.snapshots.search?.success
-                  ? "로컬 동기화 · 한국 시간"
-                  : "자동 수집 연결 대기"}
-            　·　최근 실행 {stamp(board.snapshots.search?.checked)}
-          </p>
-        )}
-        {tab === "overview" && (
-          <div className={styles.group}>
-            <PillButton
-              disabled={!!busy}
-              onClick={() => {
-                setError("");
-                setEdit(true);
-              }}
-            >
-              지표 편집
-            </PillButton>
-            <PillButton
-              disabled={!!busy}
-              className={styles.primary}
-              onClick={() => send(board.visitor ? "view" : "run")}
-            >
-              {board.visitor
-                ? busy
-                  ? "조회 중…"
-                  : "새로고침"
-                : busy === "run"
-                  ? "분석 중…"
-                  : board.google
-                    ? "지금 수집"
-                    : "저장 자료 분석"}
-            </PillButton>
-          </div>
-        )}
-      </div>
-      {!edit && error && <p role="alert">{error}</p>}
-      <div role="status">{message}</div>
-      <div
-        role="tabpanel"
-        id="panel-overview"
-        aria-labelledby="tab-overview"
-        hidden={tab !== "overview"}
-      >
-        <Overview board={board} />
-      </div>
-      <div
-        role="tabpanel"
-        id="panel-agent"
-        aria-labelledby="tab-agent"
-        hidden={tab !== "agent"}
-      >
-        {tab === "agent" && (
-          <AgentPanel
-            admin={!board.visitor}
-            onGrowth={() => switchTab("growth")}
-          />
-        )}
-      </div>
       <div
         role="tabpanel"
         id="panel-growth"
         aria-labelledby="tab-growth"
         hidden={tab !== "growth"}
       >
-        {growthOpened && <GrowthPanel />}
+        <GrowthPanel
+          active={tab === "growth"}
+          admin={board?.visitor === false}
+        />
       </div>
-      {edit && (
+      <div
+        role="tabpanel"
+        id="panel-overview"
+        aria-labelledby="tab-overview"
+        hidden={tab !== "overview"}
+      >
+        {!board ? (
+          error ? (
+            <>
+              <p role="alert">{error}</p>
+              <PillButton onClick={() => send("view")}>다시 시도</PillButton>
+            </>
+          ) : (
+            <p role="status">지표를 불러오고 있어요…</p>
+          )
+        ) : (
+          <>
+            <div className={styles.row}>
+              <p>
+                {board.visitor
+                  ? "Google Analytics · Search Console"
+                  : board.scheduled && board.google
+                    ? "매일 오전 9시 예약 · 한국 시간"
+                    : board.snapshots.search?.success
+                      ? "로컬 동기화 · 한국 시간"
+                      : "자동 수집 연결 대기"}
+                　·　최근 실행 {stamp(board.snapshots.search?.checked)}
+              </p>
+
+              <div className={styles.group}>
+                <PillButton
+                  disabled={!!busy}
+                  onClick={() => {
+                    setError("");
+                    setEdit(true);
+                  }}
+                >
+                  지표 편집
+                </PillButton>
+                <PillButton
+                  disabled={!!busy}
+                  className={styles.primary}
+                  onClick={() => send(board.visitor ? "view" : "run")}
+                >
+                  {board.visitor
+                    ? busy
+                      ? "조회 중…"
+                      : "새로고침"
+                    : busy === "run"
+                      ? "수집 중…"
+                      : board.google
+                        ? "지금 수집"
+                        : "저장 자료 확인"}
+                </PillButton>
+              </div>
+            </div>
+            {!edit && error && <p role="alert">{error}</p>}
+            <div role="status">{message}</div>
+            {metricsOpened && (
+              <Activity mode={tab === "overview" ? "visible" : "hidden"}>
+                <Overview board={board} />
+              </Activity>
+            )}
+          </>
+        )}
+      </div>
+      {board && edit && (
         <SettingsDialog
           settings={board.settings}
           close={() => {
@@ -422,8 +407,6 @@ function Overview({ board }: { board: Board }) {
       evidence(board.snapshots[metrics[widget.id][0]], widget.id, period));
   const report = board.reports.find((r) => r.day === day) ?? board.reports[0];
   const alerts = report?.alerts.filter((f) => includes(metrics[f.id][0])) ?? [];
-  const notes =
-    report?.notes.filter((n) => includes(metrics[n.fact.id][0])) ?? [];
   function show(fact: Evidence) {
     pin(fact);
     chart.current?.focus();
@@ -506,7 +489,7 @@ function Overview({ board }: { board: Board }) {
         <section ref={chart} tabIndex={-1} className={styles.box}>
           {fixed && (
             <div className={styles.row}>
-              <small>리포트 작성 당시의 근거</small>
+              <small>알림 시점의 지표</small>
               <PillButton onClick={() => pin(undefined)}>
                 현재 지표로
               </PillButton>
@@ -529,10 +512,10 @@ function Overview({ board }: { board: Board }) {
         </section>
         <section className={styles.brief}>
           <div className={styles.row}>
-            <h2>일일 브리핑</h2>
+            <h2>지표 변동 알림</h2>
             {report && (
               <select
-                aria-label="브리핑 날짜"
+                aria-label="알림 날짜"
                 value={report.day}
                 onChange={(e) => {
                   setDay(e.target.value);
@@ -547,16 +530,9 @@ function Overview({ board }: { board: Board }) {
           </div>
           {report ? (
             <>
-              <small>
-                {report.ai ? "AI 분석" : "규칙 검사"} · {stamp(report.time)} ·
-                최근 7일 기준
-              </small>
-              <p>
-                {!notes.length && report.notes.length
-                  ? "이 서비스에 해당하는 추천은 없어요."
-                  : report.message}
-              </p>
-              {notes.map(({ fact, hypothesis, action, detail }) => (
+              <small>{stamp(report.time)} · 최근 7일과 직전 7일 비교</small>
+              {alerts.length === 0 && <p>표시할 알림이 없어요.</p>}
+              {alerts.map((fact) => (
                 <article key={fact.id}>
                   <small>
                     {sources[metrics[fact.id][0]]} · {range(fact.end, 7)}
@@ -568,35 +544,15 @@ function Overview({ board }: { board: Board }) {
                     {format(fact.id, fact.previous)} →{" "}
                     {format(fact.id, fact.value)}
                   </p>
-                  {hypothesis && <p>{hypothesis}</p>}
-                  <p>
-                    <b>확인할 일　</b>
-                    {action}
-                  </p>
-                  {detail && (
-                    <details>
-                      <summary>AI 추가 조회 · {detail.title}</summary>
-                      <Ranking rank={detail} />
-                    </details>
-                  )}
-                  <PillButton onClick={() => show(fact)}>근거 보기</PillButton>
+                  <PillButton onClick={() => show(fact)}>
+                    해당 기간 보기
+                  </PillButton>
                 </article>
               ))}
-              {alerts.length > 0 && (
-                <details>
-                  <summary>설정 기준을 넘은 알림 {alerts.length}건</summary>
-                  {alerts.map((f) => (
-                    <PillButton key={f.id} onClick={() => show(f)}>
-                      {sources[metrics[f.id][0]]} {metrics[f.id][1]} {delta(f)}
-                    </PillButton>
-                  ))}
-                </details>
-              )}
             </>
           ) : (
             <p>
-              두 주의 자료가 모이면 설정한 중요도와 증감 기준으로 최대 세 가지
-              변화를 골라요.
+              두 주의 자료가 쌓이면 설정한 변동 기준을 넘은 지표를 표시해요.
             </p>
           )}
         </section>
@@ -646,14 +602,13 @@ function Overview({ board }: { board: Board }) {
       <footer className={styles.footer}>
         {!board.visitor && (
           <small>
-            Google 계정 {board.google ? "설정됨" : "연결 필요"}　·　AI{" "}
-            {board.ai ? "설정됨" : "연결 필요"}　·　예약 실행{" "}
+            Google 계정 {board.google ? "설정됨" : "연결 필요"}　·　예약 실행{" "}
             {board.scheduled ? "설정됨" : "연결 필요"}
           </small>
         )}
         <p>
-          빈 날짜는 0으로 채우지 않아요. 지연되거나 누락된 기간은 분석과
-          알림에서 제외해요.
+          빈 날짜는 0으로 채우지 않아요. 지연되거나 누락된 기간은 알림에서
+          제외해요.
         </p>
       </footer>
     </>

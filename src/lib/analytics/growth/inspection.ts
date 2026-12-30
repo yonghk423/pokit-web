@@ -1,4 +1,35 @@
-import type { IndexCheck, MapCheck } from "./agent";
+export type IndexCheck = {
+  path: string;
+  status: string;
+  coverage: string;
+  crawled: string | null;
+  robots: string;
+  fetch: string;
+  canonical: boolean | null;
+};
+export type MapCheck = {
+  path: string;
+  pending: boolean;
+  errors: number;
+  warnings: number;
+  last: string | null;
+  submitted: number | null;
+};
+export function pathsFor(day: string, slugs: string[]) {
+  const locales = ["ko", "en", "ja", "zh-TW"];
+  const i = Math.floor(Date.parse(day) / 86400000) % 4;
+  return [
+    ...new Set([
+      "/ko/app",
+      "/" + locales[i] + "/app",
+      ...slugs
+        .filter((s) => /^daylight-[a-z0-9-]+$/.test(s))
+        .slice(0, 2)
+        .map((s) => "/ko/articles/" + s),
+    ]),
+  ];
+}
+
 const site = "https://www.pokitstory.com/";
 export function allowedPath(path: string) {
   return (

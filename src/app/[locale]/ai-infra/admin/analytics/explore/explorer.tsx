@@ -30,17 +30,6 @@ function preview(board: Board, source: Source): Exploration | undefined {
       ]?.points;
   if (!points?.length || !s?.end) return;
   const days = points.length / 2;
-  const note = board.reports[0]?.notes.find(
-    (n) =>
-      n.highlight &&
-      n.fact.end === s.end &&
-      n.fact.id ===
-        (source === "app"
-          ? "appActive"
-          : source === "web"
-            ? "webActive"
-            : "clicks"),
-  );
   return {
     source,
     days,
@@ -54,12 +43,9 @@ function preview(board: Board, source: Source): Exploration | undefined {
     flows: [],
     terms: [],
     warning: !!s.warning || !!s.error,
-    ai: !!note,
-    highlight: note?.highlight,
-    insight: note?.hypothesis,
   };
 }
-type Data = Exploration & { notice?: string; planned?: boolean };
+type Data = Exploration & { notice?: string; loaded?: boolean };
 export default function Explorer({
   board,
   initial,
@@ -109,7 +95,7 @@ export default function Explorer({
     view === "map" ? country(name) : short(name);
   function display(next: Data) {
     set(next);
-    choose(next.highlight || "");
+    choose("");
     pick(0);
     fail("");
   }
@@ -117,7 +103,6 @@ export default function Explorer({
     change: Partial<Plan> = {},
     until?: string,
     question?: string,
-    analyze = false,
   ) {
     ctrl.current?.abort();
     const current = new AbortController();
@@ -139,7 +124,6 @@ export default function Explorer({
           ...change,
           until,
           question,
-          analyze,
         }),
       });
       if (res.status === 401) {
@@ -157,11 +141,8 @@ export default function Explorer({
             : h
           : [],
       );
-      if (question && !result.planned)
-        result.notice = "키워드로 차트를 선택했어요.";
-      if (analyze && !result.ai)
-        result.notice =
-          "AI 분석을 받지 못했어요. 지표 편집에서 AI 분석 허용 여부를 확인해 주세요.";
+      result.loaded = true;
+      if (question) result.notice = "키워드로 차트를 선택했어요.";
       display(result);
     } catch (err) {
       if (!current.signal.aborted)
@@ -177,8 +158,6 @@ export default function Explorer({
         view: a === b ? "flow" : "trend",
       },
       b,
-      undefined,
-      a === b && board.ai,
     );
   }
   function switchView(next: View) {
@@ -186,7 +165,7 @@ export default function Explorer({
       data &&
       (next === "calendar" ||
         next === "trend" ||
-        (data.planned !== undefined && (next !== "network" || search)))
+        (data.loaded && (next !== "network" || search)))
     )
       display({ ...data, view: next });
     else
@@ -229,8 +208,8 @@ export default function Explorer({
           <input
             type="search"
             maxLength={200}
-            aria-label="분석 질문"
-            placeholder="최근 3개월 검색 유입을 콘텐츠별로 비교해 줘"
+            aria-label="탐색 키워드"
+            placeholder="예시 · 최근 3개월 검색 유입 콘텐츠별"
             value={query}
             onChange={(e) => type(e.target.value)}
           />
@@ -239,15 +218,10 @@ export default function Explorer({
             disabled={busy || !query.trim()}
             className={styles.primary}
           >
-            {board.ai ? "AI로 탐색" : "질문으로 탐색"}
+            키워드로 탐색
           </PillButton>
         </form>
-        <small>
-          {board.ai
-            ? "질문과 분석을 허용한 일별 수치만 AI에 전달해요. 개인 정보는 입력하지 마세요."
-            : "키워드로 출처와 차트를 선택해요."}{" "}
-          한 달은 30일로 계산해요.
-        </small>
+        <small>키워드로 출처와 차트를 선택해요. 한 달은 30일로 계산해요.</small>
         <div className={css.control}>
           <select
             value={source}
@@ -317,20 +291,8 @@ export default function Explorer({
                   {sources[source]}　{data.start} – {data.end} · {data.zone}
                 </small>
               </div>
-              {board.ai && (
-                <PillButton
-                  disabled={busy}
-                  onClick={() => load({}, data.end, undefined, true)}
-                >
-                  변화 분석
-                </PillButton>
-              )}
             </div>
-            {data.insight && (
-              <p className={css.note}>AI 가설　{data.insight}</p>
-            )}
-            {data.notice && <small>{data.notice}</small>}{" "}
-            {data.planned && <small>AI가 선택한 출처와 기간이에요.</small>}
+            {data.notice && <small>{data.notice}</small>}
             {data.warning && (
               <p>일부 항목은 누락되거나 Google 집계 제한이 적용됐어요.</p>
             )}

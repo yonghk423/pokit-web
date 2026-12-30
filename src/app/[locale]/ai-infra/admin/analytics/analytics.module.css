@@ -435,8 +435,9 @@
   }
 }
 
-.title {
-  margin: 36px 0 14px;
+.root .title {
+  font-size: clamp(21px, 6.45vw, 38px);
+  margin: 26px 0 10px;
 }
 .sections {
   display: flex;

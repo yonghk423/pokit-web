@@ -20,16 +20,28 @@ export const settingsSchema = z.strictObject({
   web: property,
   widgets: z
     .array(
-      z.strictObject({
-        id: z.enum(ids),
-        visible: z.boolean(),
-        ai: z.boolean(),
-        alert: z.boolean(),
-        priority: z.int().min(1).max(5),
-        threshold: z.number().min(0.01).max(10000),
-        minimum: z.int().min(0).max(1000000000),
-        chart: z.enum(["line", "bar"]),
-      }),
+      z
+        .strictObject({
+          id: z.enum(ids),
+          visible: z.boolean(),
+          ai: z.boolean().optional(), // Older clients may still submit this flag.
+          alert: z.boolean(),
+          priority: z.int().min(1).max(5),
+          threshold: z.number().min(0.01).max(10000),
+          minimum: z.int().min(0).max(1000000000),
+          chart: z.enum(["line", "bar"]),
+        })
+        .transform(
+          ({ id, visible, alert, priority, minimum, threshold, chart }) => ({
+            id,
+            visible,
+            alert,
+            priority,
+            minimum,
+            threshold,
+            chart,
+          }),
+        ),
     )
     .length(ids.length)
     .refine((list) => new Set(list.map((w) => w.id)).size === ids.length),
@@ -64,11 +76,13 @@ async function load(): Promise<Board> {
   for (const key of ["app", "web"] as const)
     if (snapshots[key]?.property !== settings[key]) delete snapshots[key];
   return {
-    settings,
+    settings: settingsSchema.parse(settings),
     snapshots,
-    reports: history.slice(0, 30).map((r) => r.payload as Report),
+    reports: history.slice(0, 30).map((r) => {
+      const { day, time, alerts } = r.payload as Report;
+      return { day, time, alerts };
+    }),
     google: !!process.env.ANALYTICS_GOOGLE_JSON,
-    ai: !!process.env.WORKSPACE_OPENAI_KEY,
     scheduled: !!process.env.CRON_SECRET,
   };
 }
@@ -123,7 +137,7 @@ export async function dashboard(
       { id: "latest", payload: board.snapshots, updated_at },
     ];
     if (snapshots.some((s) => !s.error)) {
-      const report = await brief(board, token);
+      const report = brief(board);
       rows.push({ id: "report:" + report.day, payload: report, updated_at });
       board.reports = [
         report,

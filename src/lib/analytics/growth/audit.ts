@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { dateIn } from "../model";
 import { answer } from "./reports";
 import { query } from "../sanity";
-import type { Decision } from "./strategy";
 import type { Work } from "./model";
 
 export type Audit = {
@@ -96,7 +95,7 @@ export async function capture() {
   return snapshot(rows);
 }
 export function verifyGuide(
-  tactic: Decision["tactic"],
+  tactic: "title" | "links" | "answer" | "measure" | "changes",
   work: Work,
   base: Snapshot,
   after: Snapshot,
@@ -104,6 +103,7 @@ export function verifyGuide(
   if (!work.published || !work.guides.length)
     return unknown("당일 공개 리포트에서 검증 대상 가이드를 찾지 못했어요.");
   const rule = {
+    changes: "공개 가이드 변경 내역",
     title: "제목·설명 변경",
     links: "링크 대상 추가",
     answer: "첫 문단 변경",
@@ -143,9 +143,13 @@ export function verifyGuide(
       if (
         a &&
         b.size &&
-        { title, answer: lead, links: added > 0, measure: b.links.length > 0 }[
-          tactic
-        ]
+        {
+          title,
+          answer: lead,
+          links: added > 0,
+          measure: b.links.length > 0,
+          changes: fields.length > 0,
+        }[tactic]
       )
         hit = true;
     });
@@ -166,13 +170,17 @@ export function verifyGuide(
     ? "unknown"
     : conflict
       ? "different"
-      : tactic === "measure"
-        ? "partial"
-        : matched === links.length && !missing
-          ? "confirmed"
-          : matched || changed || missing
-            ? "partial"
-            : "different";
+      : tactic === "changes"
+        ? missing
+          ? "partial"
+          : "confirmed"
+        : tactic === "measure"
+          ? "partial"
+          : matched === links.length && !missing
+            ? "confirmed"
+            : matched || changed || missing
+              ? "partial"
+              : "different";
   if (tactic === "measure")
     facts.push(
       "관찰 지시라 수정은 필수가 아니에요. 답변의 적합성이나 검토 여부는 자동으로 확정할 수 없어요.",
@@ -192,7 +200,7 @@ export function verifySeo(
   date: string,
 ): Audit {
   if (!keyword || !onDate(raw.at, date))
-    return unknown("전략 검색어 또는 당일 수집 결과가 없어요.");
+    return unknown("검색어 또는 당일 수집 결과가 없어요.");
   const match = (key: string) =>
     clean(key).toLowerCase() === clean(keyword).toLowerCase();
   const row = raw.queries.find((r) => match(r.key));
@@ -208,9 +216,9 @@ export function verifySeo(
   const top = pairs.slice().sort((a, b) => b.impressions - a.impressions)[0];
   return {
     result: top && row.impressions > 0 ? "confirmed" : "partial",
-    rule: "전략 검색어와 유입 페이지 대조",
+    rule: "최다 노출 검색어와 유입 페이지 대조",
     facts: [
-      "검색어 일치 · 노출 " +
+      "최다 노출 검색어 · 노출 " +
         row.impressions +
         "회 · 클릭 " +
         row.clicks +

@@ -23,7 +23,6 @@ const output = z.object({
   ),
 });
 
-export const infraModel = "gpt-6.2-sol";
 export async function generate(
   request: string,
   key: string,
@@ -33,12 +32,6 @@ export async function generate(
   limit: number,
   timeout: number,
 ) {
-  const analytics = [
-    "analytics_brief",
-    "daily_strategy",
-    "explore",
-    "growth_decision",
-  ].includes(name);
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
@@ -46,12 +39,11 @@ export async function generate(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: analytics ? infraModel : "gpt-4.1-mini",
-      ...(analytics ? { reasoning: { effort: "low" } } : {}),
+      model: "gpt-4.1-mini",
       store: false,
       instructions,
       input: request,
-      max_output_tokens: analytics ? limit + 1500 : limit,
+      max_output_tokens: limit,
       text: {
         format: {
           type: "json_schema",

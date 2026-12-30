@@ -1,10 +1,11 @@
+import { inspect, maps, pathsFor } from "./inspection";
 import { unstable_cache } from "next/cache";
-import { accessToken, searchHistory } from "../google";
-import { dateIn, shift } from "../model";
+import { accessToken, searchHistory, organicTraffic } from "../google";
+import { dateIn } from "../model";
 import { published, mergeReports } from "./reports";
 import { records, documentFor, mutate } from "../sanity";
 import { combine } from "./morning";
-import type { Growth, History, Work, Reading } from "./model";
+import type { Growth, History, Work, Reading, SearchHealth } from "./model";
 
 export async function loadGrowth(save = false): Promise<Growth> {
   const search = unstable_cache(
@@ -14,8 +15,7 @@ export async function loadGrowth(save = false): Promise<Growth> {
   );
   const [rows, [blog, gsc]] = await Promise.all([
     records(
-      'slot in ["archive","milestones"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-") || (string::startsWith(slot,"strategy:") && slot >= $from) || string::startsWith(slot,"receipt-") || string::startsWith(slot,"audit-")',
-      { from: "strategy:" + shift(dateIn("Asia/Seoul"), -30) },
+      'slot in ["archive","milestones","searchHealth"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-") || string::startsWith(slot,"audit-")',
     ),
     Promise.allSettled([published(), search()]),
   ]);
@@ -26,7 +26,10 @@ export async function loadGrowth(save = false): Promise<Growth> {
     .map((r) => r.payload as Work);
   const seo = rows
     .filter((r) => r.id.startsWith("seo:"))
-    .map((r) => r.payload as Reading)
+    .map(({ payload }) => {
+      const { date, end, total, app } = payload as Reading;
+      return { date, end, total, app };
+    })
     .reverse();
   const live = gsc.status === "fulfilled" ? gsc.value : undefined;
   const guides: History["guides"] = { ...history.guides };
@@ -53,17 +56,10 @@ export async function loadGrowth(save = false): Promise<Growth> {
   );
   return {
     ...merged,
-    plans: rows
-      .filter((r) => r.id.startsWith("strategy:"))
-      .map((r) => r.payload),
+    health: rows.find((r) => r.id === "searchHealth")?.payload,
     audits: Object.fromEntries(
       rows
         .filter((r) => r.id.startsWith("audit-"))
-        .map((r) => [r.id, r.payload]),
-    ),
-    receipts: Object.fromEntries(
-      rows
-        .filter((r) => r.id.startsWith("receipt-"))
         .map((r) => [r.id, r.payload]),
     ),
     work: combine(
@@ -76,4 +72,42 @@ export async function loadGrowth(save = false): Promise<Growth> {
     blogLive: blog.status === "fulfilled",
     searchLive: !!live,
   };
+}
+
+// Separate from the public GET. Only the scheduled collector writes this snapshot.
+export async function refreshHealth(growth: Growth, property: string) {
+  const date = dateIn("Asia/Seoul"),
+    end = Object.keys(growth.site).sort().at(-1);
+  if (!end) return;
+  const slugs = [
+    ...new Set(
+      growth.work
+        .slice()
+        .reverse()
+        .flatMap((w) => w.guides),
+    ),
+  ];
+  const token = await accessToken();
+  const [checks, sitemaps, traffic] = await Promise.all([
+    Promise.all(
+      pathsFor(date, slugs).map((path) =>
+        inspect(token, path).catch(() => null),
+      ),
+    ),
+    maps(token).catch(() => null),
+    property ? organicTraffic(token, property, end).catch(() => null) : null,
+  ]);
+  const payload: SearchHealth = {
+    date,
+    end,
+    checks: checks.filter((c) => c !== null),
+    sitemaps,
+    visits: traffic?.visits ?? null,
+    store: traffic?.store ?? null,
+  };
+  if (!payload.checks.length && !sitemaps && payload.visits === null)
+    throw Error("No inspection data");
+  await mutate([
+    { createOrReplace: documentFor({ id: "searchHealth", payload }) },
+  ]);
 }

@@ -34,7 +34,6 @@ export type Reading = {
   end: string;
   total: { now: Count | null; prev: Count | null };
   app: { now: Count | null; prev: Count | null };
-  ideas: string[];
 };
 export type History = {
   site: Daily;
@@ -42,9 +41,8 @@ export type History = {
   guides: Record<string, Daily>;
 };
 export type Growth = History & {
-  plans?: import("./strategy").Plan[];
   audits?: Record<string, import("./audit").Audit>;
-  receipts?: Record<string, string>;
+  health?: SearchHealth;
   work: Work[];
   seo: Reading[];
   blogLive: boolean;
@@ -113,4 +111,76 @@ export function recommendationWindow(
     expected: n * (key === "extra" ? 7 : 6),
     rate: measured ? (100 * yes) / measured : null,
   };
+}
+
+export type SearchHealth = {
+  date: string;
+  end: string;
+  checks: import("./inspection").IndexCheck[];
+  sitemaps: import("./inspection").MapCheck[] | null;
+  visits: number | null;
+  store: number | null;
+};
+
+export const performanceLabels = {
+  impressions: "검색 노출",
+  clicks: "검색 클릭",
+  google: "Google AI 추천율",
+  chat: "ChatGPT 추천율",
+} as const;
+export type PerformanceKey = keyof typeof performanceLabels;
+export function performanceSeries(
+  data: Growth,
+  key: PerformanceKey,
+  days: string[],
+) {
+  const work = new Map(data.work.map((w) => [w.date, w]));
+  return days.map((day) => {
+    if (key === "clicks" || key === "impressions")
+      return { day, value: data.site[day]?.[key] ?? null };
+    const w = work.get(day);
+    return { day, value: w ? sample(w, key).rate : null };
+  });
+}
+export function performance(
+  data: Growth,
+  key: PerformanceKey,
+  end: string,
+  n: number,
+) {
+  const range = (last: string) => {
+    const start = shift(last, 1 - n);
+    if (key === "clicks" || key === "impressions") {
+      const result = span(data.site, start, n);
+      return {
+        value: result.count === n ? (result.value?.[key] ?? null) : null,
+        complete: result.count === n,
+        caption: result.count + "/" + n + "일 집계",
+      };
+    }
+    const s = recommendationWindow(data.work, key, start, n);
+    return {
+      value: s.rate,
+      complete: s.measured === s.expected,
+      caption: s.measured
+        ? s.measured + "건 중 " + s.yes + "건 추천"
+        : "미측정",
+    };
+  };
+  const now = range(end),
+    before = range(shift(end, -n));
+  const series = performanceSeries(data, key, dayRange(shift(end, 1 - n), end));
+  const rate = key === "google" || key === "chat";
+  const diff =
+    !now.complete ||
+    !before.complete ||
+    now.value == null ||
+    before.value == null
+      ? null
+      : rate
+        ? now.value - before.value
+        : before.value
+          ? (100 * (now.value - before.value)) / before.value
+          : null;
+  return { now, before, diff, rate, series };
 }

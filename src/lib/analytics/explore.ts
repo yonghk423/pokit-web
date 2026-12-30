@@ -20,9 +20,6 @@ export type Exploration = Plan & {
   countries: Pair[];
   terms: Pair[];
   warning: boolean;
-  ai: boolean;
-  insight?: string;
-  highlight?: string;
 };
 export function spikes(points: Point[]) {
   return points.flatMap(({ date, value }, i) => {

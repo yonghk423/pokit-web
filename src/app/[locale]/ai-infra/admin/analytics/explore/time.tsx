@@ -141,7 +141,6 @@ export function Time({
                 zoom(m.date, m.date);
               }}
             >
-              {data.highlight === m.date ? "AI 주목 · " : ""}
               {m.date.slice(5)}　{m.value}
             </PillButton>
           ))}

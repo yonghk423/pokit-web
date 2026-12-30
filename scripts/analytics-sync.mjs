@@ -38,8 +38,4 @@ for (const id of sourceIds) {
   const result = board.snapshots[id];
   console.log(id, result.error || result.end);
 }
-console.log(
-  "Briefing",
-  board.reports[0]?.day,
-  board.reports[0]?.ai ? "AI" : "rules",
-);
+console.log("Alerts", board.reports[0]?.alerts.length ?? 0);
