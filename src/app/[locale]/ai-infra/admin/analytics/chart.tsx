@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Chart, type Options } from "./engine";
+import { Comparison } from "./engine";
 import {
   format,
   metrics,
@@ -7,7 +7,6 @@ import {
   sources,
   delta,
   type Evidence,
-  type Point,
   type Rank,
 } from "@/lib/analytics/model";
 import styles from "./analytics.module.css";
@@ -24,56 +23,19 @@ export function Plot({
   const [hover, setHover] = useState<number | null>(null);
   const data = useMemo(() => fact.points.slice(-fact.period), [fact]);
   const before = useMemo(() => fact.points.slice(0, -fact.period), [fact]);
-  const options = useMemo<Options>(
-    () => (color) => {
-      const bars = bar || fact.period === 1;
-      const series = (points: Point[], old = false) => ({
-        type: bars ? "bar" : "line",
-        data: points.map((p) => p.value),
-        barMaxWidth: 24,
-        smooth: 0.25,
-        symbol: "circle",
-        symbolSize: mini ? 4 : 6,
-        showSymbol: !mini || fact.period <= 7,
-        itemStyle: { color: color("green"), opacity: old ? 0.42 : 1 },
-        lineStyle: { type: old ? "dashed" : "solid", opacity: old ? 0.42 : 1 },
-        areaStyle: old || bars ? undefined : { opacity: 0.12 },
-        silent: mini,
-      });
-      return {
-        grid: { left: 8, right: 8, top: 8, bottom: 6 },
-        xAxis: {
-          type: "category",
-          show: false,
-          data: data.map((p) => p.date),
-          boundaryGap: bars,
-        },
-        yAxis: {
-          type: "value",
-          min: 0,
-          splitNumber: 4,
-          axisLabel: { show: false },
-          splitLine: {
-            show: !mini,
-            lineStyle: { color: color("library-rule"), opacity: 0.45 },
-          },
-        },
-        tooltip: mini ? undefined : { trigger: "axis", showContent: false },
-        series: mini ? [series(data)] : [series(before, true), series(data)],
-      };
-    },
-    [fact, bar, mini, data, before],
-  );
   const index = hover ?? data.length - 1;
   return (
     <>
-      <Chart
-        options={options}
-        className={mini ? styles.mini : styles.plot}
-        axis={!mini}
-        pick={mini ? undefined : setHover}
-        leave={() => setHover(null)}
-      />
+      <div className={mini ? styles.mini : styles.plot} aria-hidden={mini}>
+        <Comparison
+          current={data}
+          previous={before}
+          mini={mini}
+          bars={bar || fact.period === 1}
+          pick={mini ? undefined : setHover}
+          leave={() => setHover(null)}
+        />
+      </div>
       {!mini && (
         <>
           <div className={styles.row}>

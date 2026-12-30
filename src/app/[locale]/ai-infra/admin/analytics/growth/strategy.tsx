@@ -1,4 +1,11 @@
-import { Chart } from "../engine";
+import {
+  ScatterChart,
+  Scatter,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
 import { useState } from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
 import {
@@ -16,42 +23,40 @@ function Gaps({ plan }: { plan: Plan }) {
   const peak = Math.max(1, ...list.map((o) => o.impressions));
   return (
     <>
-      <Chart
-        label="검색어별 순위, 클릭률과 노출"
-        height={200}
-        pick={choose}
-        options={(color) => ({
-          grid: { left: 44, right: 24, top: 20, bottom: 36 },
-          xAxis: {
-            type: "value",
-            min: 1,
-            axisLabel: { formatter: "{value}위" },
-            splitNumber: 4,
-          },
-          yAxis: {
-            type: "value",
-            axisLabel: { formatter: "{value}%" },
-            splitNumber: 3,
-          },
-          series: [
-            {
-              type: "scatter",
-              clip: false,
-              data: list.map((o, i) => ({
-                row: i,
-                value: [o.position, percent(o)],
-                symbolSize: 6 + 22 * Math.sqrt(o.impressions / peak),
-                itemStyle: {
-                  color: color(
-                    i === index ? "village-terracotta" : "library-focus",
-                  ),
-                  opacity: i === index ? 1 : 0.45,
-                },
-              })),
-            },
-          ],
-        })}
-      />
+      <div style={{ height: 200 }} aria-label="검색어별 순위, 클릭률과 노출">
+        <ResponsiveContainer width="100%" height="100%">
+          <ScatterChart margin={{ top: 18, right: 22, bottom: 4, left: 0 }}>
+            <CartesianGrid stroke="var(--edge)" />
+            <XAxis
+              dataKey="position"
+              type="number"
+              unit="위"
+              domain={[1, "auto"]}
+              tickCount={5}
+            />
+            <YAxis width={42} dataKey="rate" type="number" unit="%" />
+            <Scatter
+              data={list.map((o) => ({ ...o, rate: percent(o) }))}
+              isAnimationActive={false}
+              shape={({ cx, cy, index: i }) => (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={3 + 11 * Math.sqrt(list[i].impressions / peak)}
+                  fill={
+                    i === index
+                      ? "var(--color-village-terracotta)"
+                      : "var(--color-library-focus)"
+                  }
+                  opacity={i === index ? 1 : 0.5}
+                  onMouseEnter={() => choose(i)}
+                  onClick={() => choose(i)}
+                />
+              )}
+            />
+          </ScatterChart>
+        </ResponsiveContainer>
+      </div>
       <select
         aria-label="검색 기회 선택"
         value={index}

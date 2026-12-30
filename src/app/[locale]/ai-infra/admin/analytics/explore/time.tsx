@@ -1,4 +1,4 @@
-import { Chart, type Options } from "../engine";
+import { Comparison } from "../engine";
 import { useMemo } from "react";
 import type { Point } from "@/lib/analytics/model";
 import { spikes, type Exploration } from "@/lib/analytics/explore";
@@ -28,60 +28,6 @@ export function Time({
   const day = index < 0 ? days - 1 : index;
   const offset = (new Date(data.start).getUTCDay() + 6) % 7;
   const size = Math.min(46, 660 / Math.ceil((days + offset) / 7));
-  const options = useMemo<Options>(
-    () => (color) => ({
-      grid: { left: 48, right: 20, top: 24, bottom: 78 },
-      tooltip: { trigger: "axis", showContent: false },
-      xAxis: {
-        type: "category",
-        boundaryGap: false,
-        data: current.map((p) => p.date.slice(5)),
-        axisLabel: { hideOverlap: true },
-      },
-      yAxis: { type: "value", min: 0, splitNumber: 4 },
-      dataZoom:
-        days > 1
-          ? [
-              {
-                type: "slider",
-                realtime: false,
-                bottom: 8,
-                height: 30,
-                brushSelect: true,
-                borderColor: color("library-rule"),
-                handleStyle: { color: color("library-focus") },
-              },
-            ]
-          : [],
-      series: [
-        {
-          type: "line",
-          smooth: 0.25,
-          lineStyle: { type: "dashed", opacity: 0.5 },
-          color: color("ink"),
-          data: old.map((p) => p.value),
-        },
-        {
-          type: "line",
-          smooth: 0.25,
-          color: color("library-focus"),
-          areaStyle: { opacity: 0.12 },
-          symbol: "circle",
-          showAllSymbol: true,
-          data: current.map((p) =>
-            marks.some((m) => m.date === p.date)
-              ? {
-                  value: p.value,
-                  symbolSize: 10,
-                  itemStyle: { color: color("village-terracotta") },
-                }
-              : p.value,
-          ),
-        },
-      ],
-    }),
-    [current, old, days, marks],
-  );
   if (!days || points.length !== days * 2)
     return <p>이 기간에 비교할 일별 자료가 없어요.</p>;
   const item = (p: Point, i: number) => ({
@@ -161,22 +107,20 @@ export function Time({
           })}
         </svg>
       ) : (
-        <Chart
-          options={options}
-          label="일별 추세와 직전 기간 비교"
-          height={310}
-          axis
-          pick={(i) => {
-            if (current[i]) choose(current[i].date);
-          }}
-          zoom={(start, end) => {
-            const date = (pct: number) =>
-              current[Math.round(((days - 1) * pct) / 100)]?.date;
-            const a = date(start),
-              b = date(end);
-            if (a && b && (a !== data.start || b !== data.end)) zoom(a, b);
-          }}
-        />
+        <div
+          style={{ height: 310 }}
+          role="group"
+          aria-label="일별 추세와 직전 기간 비교"
+        >
+          <Comparison
+            key={data.start + data.end}
+            current={current}
+            previous={old}
+            marks={marks}
+            pick={(i) => choose(current[i].date)}
+            zoom={zoom}
+          />
+        </div>
       )}
       <small>
         {view === "calendar"

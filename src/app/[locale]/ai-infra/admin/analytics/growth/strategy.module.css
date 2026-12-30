@@ -49,7 +49,7 @@
 .charts {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.charts svg {
+.charts > div > svg {
   display: block;
   width: 100%;
   margin: 12px 0;

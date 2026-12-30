@@ -41,7 +41,7 @@
 .plot {
   min-width: 0;
 }
-.plot svg {
+.plot > svg {
   width: 100%;
   margin: 16px auto;
   display: block;
@@ -101,7 +101,7 @@
   .lab .ask button {
     width: 100%;
   }
-  .plot svg {
+  .plot > svg {
     margin: 10px 0;
   }
 }

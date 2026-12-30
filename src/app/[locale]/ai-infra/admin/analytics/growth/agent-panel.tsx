@@ -1,5 +1,13 @@
 "use client";
-import { Chart } from "../engine";
+import {
+  LineChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ReferenceLine,
+} from "recharts";
 import { useEffect, useState } from "react";
 import { PillButton, PillLink } from "@/components/pill-button";
 import {
@@ -83,40 +91,37 @@ function Goals({ run, history }: { run: Run; history: Run[] }) {
       </p>
       <details>
         <summary>목표 추이 · 저장된 평가 {values.length}회</summary>
-        <Chart
+        <div
           className={s.history}
-          height={110}
-          label={labels[key] + " 평가 추이"}
-          options={(color) => ({
-            grid: { top: 12, bottom: 12, left: 12, right: 12 },
-            xAxis: {
-              type: "category",
-              data: values.map((v) => v.day),
-              show: false,
-              boundaryGap: false,
-            },
-            yAxis: { type: "value", show: false },
-            tooltip: { trigger: "axis", renderMode: "richText", confine: true },
-            series: [
-              {
-                type: "line",
-                name: "목표 (%)",
-                symbol: "none",
-                lineStyle: { type: "dashed" },
-                color: color("indigo"),
-                data: values.map(() => focus.target),
-              },
-              {
-                type: "line",
-                name: "실제 (%)",
-                symbol: "circle",
-                symbolSize: 9,
-                color: color("library-focus"),
-                data: values.map((v) => v.value),
-              },
-            ],
-          })}
-        />{" "}
+          style={{ height: 110 }}
+          aria-label={labels[key] + " 평가 추이"}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={values}
+              margin={{ top: 12, left: 12, right: 12, bottom: 12 }}
+            >
+              <XAxis dataKey="day" hide />
+              <YAxis hide domain={["auto", "auto"]} />
+              <Tooltip isAnimationActive={false} />
+              <ReferenceLine
+                y={focus.target}
+                ifOverflow="extendDomain"
+                stroke="var(--color-indigo)"
+                strokeDasharray="5 5"
+              />
+              <Line
+                dataKey="value"
+                name="실제"
+                unit="%"
+                type="monotone"
+                stroke="var(--color-library-focus)"
+                dot={{ r: 4, fill: "var(--color-library-focus)" }}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
         <small>
           {values[0].day} ~ {values.at(-1)?.day} · 점선은 선택한 평가의
           목표예요. 기록이 쌓이면 추세선이 이어져요.

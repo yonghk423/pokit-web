@@ -1,4 +1,4 @@
-import { Chart } from "../engine";
+import { AreaChart, Area, CartesianGrid, XAxis, YAxis } from "recharts";
 import { useState, useEffect, useRef } from "react";
 import { engines, sample, type Growth } from "@/lib/analytics/growth/model";
 import s from "./panel.module.css";
@@ -47,35 +47,43 @@ export function Timeline({
           pointerEvents: "none",
         }}
       >
-        <Chart
+        <AreaChart
+          width={width}
           height={115}
-          options={(color) => ({
-            grid: { left: 76, right: 12, top: 15, bottom: 10 },
-            xAxis: { type: "category", data: days, show: false },
-            yAxis: {
-              type: "value",
-              min: 0,
-              splitNumber: 3,
-              splitLine: {
-                lineStyle: { type: "dashed", color: color("library-rule") },
-              },
-            },
-            series: [
-              {
-                type: "line",
-                smooth: 0.25,
-                symbol: "circle",
-                showAllSymbol: true,
-                color: color("library-focus"),
-                areaStyle: { opacity: 0.1 },
-                data: days.map((d) => ({
-                  value: value(d) ?? null,
-                  symbolSize: d === active ? 8 : Math.min(band, 4),
-                })),
-              },
-            ],
-          })}
-        />
+          data={days.map((day) => ({ day, value: value(day) ?? null }))}
+          margin={{ top: 15, bottom: 10, left: 16, right: 12 }}
+        >
+          <CartesianGrid
+            vertical={false}
+            stroke="var(--edge)"
+            strokeDasharray="3 4"
+          />
+          <XAxis dataKey="day" hide scale="band" />
+          <YAxis width={60} tickCount={4} axisLine={false} tickLine={false} />
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={ink}
+            fill={ink}
+            fillOpacity={0.1}
+            isAnimationActive={false}
+            dot={({ cx, cy, index }) => (
+              <circle
+                key={index}
+                cx={cx}
+                cy={cy}
+                fill={ink}
+                r={
+                  cy == null
+                    ? 0
+                    : days[index] === active
+                      ? 4
+                      : Math.min(band / 2, 2)
+                }
+              />
+            )}
+          />
+        </AreaChart>
       </div>
       <svg
         style={{ position: "relative" }}
