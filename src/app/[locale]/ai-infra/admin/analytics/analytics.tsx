@@ -333,11 +333,7 @@ export function Analytics() {
         aria-labelledby="tab-overview"
         hidden={tab !== "overview"}
       >
-        <AgentPanel
-          admin={!board.visitor}
-          onGrowth={() => switchTab("growth")}
-        />
-        <Overview board={board} />
+        <Overview board={board} onGrowth={() => switchTab("growth")} />
       </div>
       <div
         role="tabpanel"
@@ -383,7 +379,7 @@ export function Analytics() {
   );
 }
 
-function Overview({ board }: { board: Board }) {
+function Overview({ board, onGrowth }: { board: Board; onGrowth: () => void }) {
   const [tab, setTab] = useState<(typeof tabs)[number]>("전체");
   const [period, setPeriod] = useState<Period>(7);
   const [selected, select] = useState<Id>();
@@ -584,6 +580,7 @@ function Overview({ board }: { board: Board }) {
           )}
         </section>
       </div>
+      <AgentPanel admin={!board.visitor} onGrowth={onGrowth} />
       <Explorer
         key={tab + sourceIds.map((id) => board.snapshots[id]?.checked).join()}
         board={board}

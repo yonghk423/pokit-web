@@ -244,6 +244,12 @@ export default function AgentPanel({
     }
   }
   const r = state?.runs.find((v) => v.date === day) ?? state?.runs[0];
+  const ready = !!r;
+  useEffect(() => {
+    if (ready && window.location.hash === "#agent") {
+      document.getElementById("agent")?.scrollIntoView({ block: "start" });
+    }
+  }, [ready]);
   if (!state || !r)
     return <p role="status">{notice || "Growth Agent 평가 준비 중"}</p>;
   const d = r.decision,
