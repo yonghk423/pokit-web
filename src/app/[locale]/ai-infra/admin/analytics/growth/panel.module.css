@@ -48,6 +48,7 @@
 .panel .kpi {
   border-width: 0 1px 1px 0;
   text-align: left;
+  white-space: normal;
   align-items: stretch;
   flex-direction: column;
   gap: 4px;
@@ -105,6 +106,9 @@
   gap: 14px;
   margin: 22px 0;
 }
+.layout:has([data-show-all="true"]) {
+  align-items: start;
+}
 .chart > small {
   display: block;
   margin: 6px 0 8px;
@@ -120,16 +124,12 @@
 }
 .list {
   margin-top: 10px;
-  overflow: auto;
-  min-height: 0;
-  flex: 1 0 0;
-  height: 0;
-  scrollbar-width: thin;
 }
 .list button {
   width: 100%;
   background: transparent;
   text-align: left;
+  white-space: normal;
   align-items: stretch;
   flex-direction: column;
   gap: 4px;
@@ -172,10 +172,6 @@
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .list {
-    height: 245px;
-    flex: auto;
   }
 }
 @media (max-width: 760px) {

@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
+import { useReportPage } from "@/app/[locale]/ai-infra/admin/analytics/use-report-page";
+import report from "@/app/[locale]/ai-infra/admin/analytics/analytics.module.css";
 import { PillButton, PillLink } from "@/components/pill-button";
 import { catalog } from "../catalog";
 import { archiveHref } from "./fixtures";
@@ -87,4 +89,52 @@ export const Busy: Story = {
 export const LongLabel: Story = {
   name: "긴 동작 레이블",
   args: { children: "이번 주에 읽은 모든 이야기 확인하기" },
+};
+
+function ReportExample() {
+  const page = useReportPage("방문자 순위", 11, 5);
+  return (
+    <div className={report.desk} style={{ minHeight: 0, padding: 0 }}>
+      <div className={report.root}>
+        <div style={{ padding: 12 }}>
+          <strong>방문자 순위</strong>
+          <ol start={page.start + 1}>
+            {Array.from({ length: page.end - page.start }, (_, i) => (
+              <li key={i}>{page.start + i + 1}위</li>
+            ))}
+          </ol>
+          {page.controls}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const ReportPages: Story = {
+  name: "목록 범위와 전체 보기",
+  render: () => <ReportExample />,
+  parameters: { controls: { disable: true } },
+  play: async ({ canvas, userEvent }) => {
+    const previous = canvas.getByRole("button", {
+      name: "방문자 순위 이전 페이지",
+    });
+    const next = canvas.getByRole("button", {
+      name: "방문자 순위 다음 페이지",
+    });
+    const range = canvas.getByRole("combobox", {
+      name: "방문자 순위 표시 범위",
+    });
+    await expect(previous).toBeDisabled();
+    await userEvent.click(next);
+    await expect(canvas.getByText("6위")).toBeVisible();
+    await userEvent.click(next);
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(1);
+    await expect(next).toBeDisabled();
+    await userEvent.selectOptions(range, "-1");
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(11);
+    await expect(previous).toBeDisabled();
+    await expect(next).toBeDisabled();
+    await userEvent.selectOptions(range, "0");
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(5);
+  },
 };

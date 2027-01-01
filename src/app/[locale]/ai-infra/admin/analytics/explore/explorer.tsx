@@ -16,6 +16,7 @@ import {
 } from "@/lib/analytics/explore";
 import { Time } from "./time";
 import { country, short, Space } from "./space";
+import { useReportPage } from "../use-report-page";
 import styles from "../analytics.module.css";
 import css from "./explore.module.css";
 
@@ -193,6 +194,14 @@ export default function Explorer({
           ? "국가별 " + unit + " · 색이 진할수록 집계 규모가 커요"
           : "검색어와 노출 페이지 · 같은 페이지로 연결된 검색어";
   const entry = rows[active];
+  const byDay = temporal && data ? data.points.slice(days).reverse() : [];
+  const page = useReportPage(
+    temporal ? "일별 " + unit : "상세 순위",
+    temporal ? byDay.length : rows.length,
+    temporal ? 7 : 5,
+    temporal ? byDay.findIndex((p) => p.date === focus) : active,
+    [source, view, days, data?.end].join("-"),
+  );
   return (
     <section className={css.lab} aria-busy={busy}>
       <div className={styles.heading}>
@@ -329,13 +338,11 @@ export default function Explorer({
                   </>
                 )}
               </div>
-              <div className={css.list} data-temporal={temporal}>
-                <h4>{temporal ? "일별 " + unit : "상세 순위"}</h4>
-                {temporal
-                  ? data.points
-                      .slice(days)
-                      .reverse()
-                      .map((p) => (
+              <div className={css.results}>
+                <div className={css.list} data-temporal={temporal}>
+                  <h4>{temporal ? "일별 " + unit : "상세 순위"}</h4>
+                  {temporal
+                    ? byDay.slice(page.start, page.end).map((p) => (
                         <PillButton
                           key={p.date}
                           aria-pressed={focus === p.date}
@@ -346,20 +353,22 @@ export default function Explorer({
                           <strong>{p.value?.toLocaleString() ?? "—"}</strong>
                         </PillButton>
                       ))
-                  : rows.map((r, i) => (
-                      <PillButton
-                        key={i}
-                        aria-pressed={i === active}
-                        leadingIcon={false}
-                        onClick={() => pick(i)}
-                      >
-                        <span>
-                          {label(r.from)}
-                          {r.to && " → " + short(r.to)}
-                        </span>
-                        <strong>{r.value.toLocaleString()}</strong>
-                      </PillButton>
-                    ))}
+                    : rows.slice(page.start, page.end).map((r, i) => (
+                        <PillButton
+                          key={page.start + i}
+                          aria-pressed={page.start + i === active}
+                          leadingIcon={false}
+                          onClick={() => pick(page.start + i)}
+                        >
+                          <span>
+                            {label(r.from)}
+                            {r.to && " → " + short(r.to)}
+                          </span>
+                          <strong>{r.value.toLocaleString()}</strong>
+                        </PillButton>
+                      ))}
+                </div>
+                {page.controls}
               </div>
             </div>
             {data.days === 1 && !temporal && (
