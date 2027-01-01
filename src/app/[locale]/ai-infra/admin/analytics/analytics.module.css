@@ -6,6 +6,36 @@
   );
   --sheet: url("../../../../../assets/daylight/clean-paper.webp");
   --ink: var(--color-village-ink);
+  /* Resolve the graph inks before the sheet remaps the text and control colors. */
+  --plot-blue: color-mix(
+    in srgb,
+    var(--color-village-blue) 86%,
+    var(--color-wash)
+  );
+  --plot-red: color-mix(
+    in srgb,
+    var(--color-village-red) 70%,
+    var(--color-village-leather)
+  );
+  --plot-teal: color-mix(
+    in srgb,
+    var(--color-library-focus) 80%,
+    var(--color-library-pine)
+  );
+  --plot-violet: color-mix(
+    in oklch,
+    var(--color-village-blue) 58%,
+    var(--color-village-red)
+  );
+  --plot-impressions: var(--plot-blue);
+  --plot-clicks: var(--plot-red);
+  --plot-google: var(--plot-violet);
+  --plot-chat: var(--plot-teal);
+  /* Darker versions of the series inks for small text on paper. */
+  --value-blue: color-mix(in srgb, var(--plot-blue) 82%, var(--ink));
+  --value-red: color-mix(in srgb, var(--plot-red) 76%, var(--ink));
+  --value-teal: color-mix(in srgb, var(--plot-teal) 76%, var(--ink));
+  --value-violet: color-mix(in srgb, var(--plot-violet) 86%, var(--ink));
   --backdrop: color-mix(
     in srgb,
     var(--color-line) 60%,
@@ -26,7 +56,7 @@
   --rail: clamp(30px, 3.7vw, 50px);
   --pitch: 52px;
   --hole: 7px;
-  /* Map the local chart and control inks onto the printed sheet. */
+  /* Keep text and controls in the printed sheet palette. */
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-white: var(--color-village-parchment);
@@ -37,14 +67,11 @@
     var(--color-library-margin) 76%,
     var(--ink)
   );
-  --color-green-soft: var(--color-library-muted);
   --color-library-focus: var(--ink);
-  --color-library-navy: var(--color-village-muted);
   --color-library-pine: var(--ink);
   --color-library-rule: var(--color-library-scroll);
   --color-library-tab-edge: var(--color-library-muted);
   --color-library-cloth: var(--color-beige);
-  --color-library-mint: var(--color-village-binding);
   --color-library-paper: var(--paper);
   --color-fine-line: var(--color-library-scroll);
   --color-button-surface: var(--shade);
@@ -110,12 +137,14 @@
   font-weight: 500;
   color: var(--color-muted);
 }
-.root [role="alert"],
-.root .down {
+.root [role="alert"] {
   color: var(--color-village-terracotta);
 }
+.root .down {
+  color: var(--value-red);
+}
 .root .up {
-  color: var(--color-green);
+  color: var(--value-teal);
 }
 .root button,
 .root a {
@@ -187,6 +216,23 @@
   padding: 9px 0;
   border-bottom: 1px solid var(--rule);
   text-align: right;
+  color: var(--column, inherit);
+}
+.root th {
+  background: color-mix(in srgb, var(--column, var(--ink)) 9%, var(--surface));
+  box-shadow: inset 0 -2px var(--column, var(--edge));
+}
+.root tbody tr:hover {
+  background: var(--shade);
+}
+.daily :is(th, td):nth-child(2) {
+  --column: var(--value);
+}
+.daily :is(th, td):nth-child(4) {
+  --column: var(--comparison);
+}
+.root .daily :is(th, td) {
+  padding-inline: 5px;
 }
 .root th:first-child,
 .root td:first-child {
@@ -275,6 +321,7 @@
   margin-bottom: 8px;
 }
 .card strong {
+  color: var(--value);
   font-family: var(--mono);
   font-weight: 500;
   font-size: clamp(24px, 2.5vw, 34px);
@@ -288,7 +335,7 @@
   border-radius: 100%;
 }
 .card[aria-pressed="true"] .dot {
-  background: var(--color-green);
+  background: var(--current);
 }
 .mainGrid {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -320,14 +367,61 @@
 .box h2 {
   margin: 12px 0 4px;
 }
+.root [data-metric] {
+  --current: var(--plot-blue);
+  --previous: var(--plot-red);
+  --value: var(--value-blue);
+  --comparison: var(--value-red);
+}
+.root
+  :is(
+    [data-metric="appNew"],
+    [data-metric="webNew"],
+    [data-metric="ctr"],
+    [data-metric="google"]
+  ) {
+  --current: var(--plot-violet);
+  --value: var(--value-violet);
+}
+.root
+  :is(
+    [data-metric="webActive"],
+    [data-metric$="Views"],
+    [data-metric="position"],
+    [data-metric="chat"],
+    [data-metric="extra"]
+  ) {
+  --current: var(--plot-teal);
+  --value: var(--value-teal);
+}
+.root :is([data-metric="clicks"], [data-metric="japan"]) {
+  --current: var(--plot-clicks);
+  --previous: var(--plot-blue);
+  --value: var(--value-red);
+  --comparison: var(--value-blue);
+}
+.value {
+  color: var(--value);
+}
+.comparison {
+  color: var(--comparison);
+}
 .legend {
   justify-content: center;
   color: var(--color-green);
   font-size: 13px;
   margin-top: 12px;
 }
-.legend span {
+.legend > span {
   color: var(--color-muted);
+}
+.legend strong::before {
+  content: "● ";
+  color: var(--current);
+}
+.legend > span::before {
+  content: "◌ ";
+  color: var(--previous);
 }
 .mini,
 .plot {
@@ -349,6 +443,14 @@
   width: 69%;
   padding-right: 10px;
 }
+.ranking td:nth-child(2) {
+  --column: var(--value-blue);
+}
+.ranking caption {
+  color: var(--value-blue);
+  box-shadow: inset 0 -2px var(--plot-blue);
+  padding-bottom: 6px;
+}
 .ranking span {
   display: block;
   text-overflow: ellipsis;
@@ -358,7 +460,7 @@
 .ranking i {
   display: block;
   height: 4px;
-  background: var(--color-green-soft);
+  background: var(--plot-blue);
   border-radius: 2px;
   margin-top: 6px;
 }
@@ -435,6 +537,9 @@
   }
 }
 @media (max-width: 600px) {
+  .root .daily :is(th, td) {
+    padding-inline: 2px;
+  }
   .root .card,
   .box,
   .brief {

@@ -77,7 +77,7 @@ function Daylight({ stats }: { stats: WindowStats }) {
           기간 내 중복을 제외했어요. 앱 설치와 첫 실행은 확인할 수 없어요.
         </small>
       </div>
-      <div className={s.breakdown}>
+      <div className={s.breakdown} data-organic={searchOnly}>
         <div className={s.row}>
           <h3>
             {searchOnly ? "자연 검색 후 스토어 클릭" : "전체 스토어 클릭"}{" "}
@@ -243,7 +243,7 @@ function Visitors({ stats }: { stats: WindowStats }) {
           제외했어요.
         </small>
       </section>
-      <section className={s.box}>
+      <section className={`${s.box} ${s.visitors}`} data-daily={trend}>
         <div className={s.row}>
           <div className={s.countryControl}>
             <h3>{trend ? "일별 방문자" : "방문 시간"}</h3>
@@ -299,7 +299,7 @@ function Visitors({ stats }: { stats: WindowStats }) {
             <>
               최다 유입　<b>{peaks.join(" · ")}</b>　
               {peaks.length > 1 ? "각 " : ""}
-              {fmt(max)}회
+              <b>{fmt(max)}회</b>
             </>
           ) : (
             "방문 시작 기록이 없어요."
@@ -368,8 +368,8 @@ function Visitors({ stats }: { stats: WindowStats }) {
                   );
                 }}
                 cursor={{
-                  fill: "var(--color-library-mint)",
-                  fillOpacity: 0.35,
+                  fill: "var(--plot-teal)",
+                  fillOpacity: 0.14,
                 }}
               />
               {trend ? (
@@ -381,9 +381,9 @@ function Visitors({ stats }: { stats: WindowStats }) {
                   isAnimationActive={false}
                   dot={false}
                   strokeWidth={2}
-                  stroke="var(--color-library-focus)"
-                  fill="var(--color-library-mint)"
-                  fillOpacity={0.65}
+                  stroke="var(--plot-teal)"
+                  fill="var(--plot-teal)"
+                  fillOpacity={0.16}
                 />
               ) : (
                 <Bar
@@ -391,7 +391,7 @@ function Visitors({ stats }: { stats: WindowStats }) {
                   name="방문 시작"
                   unit="회"
                   isAnimationActive={false}
-                  fill="var(--color-library-focus)"
+                  fill="var(--plot-blue)"
                   maxBarSize={22}
                 />
               )}
@@ -433,7 +433,7 @@ function Pages({
 }) {
   if (!values.length) return <p>조건에 맞는 페이지가 없어요.</p>;
   return (
-    <ol className={s.ranks}>
+    <ol className={s.ranks} data-time={time}>
       {values.map(({ path, value, views }, i) => (
         <li key={path}>
           <span>{i + 1}</span>
@@ -521,6 +521,7 @@ function AiResults({
     );
     return {
       name: "Daylight 추천",
+      metric: key,
       scope: key === "chat" ? "ChatGPT Search" : "Google AI Mode",
       end: date,
       unit: "회",
@@ -541,6 +542,7 @@ function AiResults({
     recommendations("chat"),
     {
       name: "POKIT Story 유입",
+      metric: "webSessions",
       scope: "ChatGPT → 웹",
       end,
       unit: "세션",
@@ -550,6 +552,7 @@ function AiResults({
     },
     {
       name: "Daylight 스토어 이동",
+      metric: "clicks",
       scope: "ChatGPT → 웹 → App Store",
       end,
       unit: "세션",
@@ -560,6 +563,7 @@ function AiResults({
     recommendations("google"),
     {
       name: "Google AI 노출",
+      metric: "impressions",
       scope: "AI 개요 + AI Mode",
       end: searchEnd,
       unit: "회",
@@ -573,6 +577,7 @@ function AiResults({
     },
     {
       name: "Google AI 클릭",
+      metric: "clicks",
       scope: "AI 개요 + AI Mode",
       end: searchEnd,
       unit: "회",
@@ -598,11 +603,11 @@ function AiResults({
         <small>최근 {period}일 · 출처별 집계일 기준</small>
       </div>
       <div className={s.results}>
-        {cards.map(({ name, scope, value, unit, end, caption, points }, i) => {
-          const color =
-            i >= 3 ? "var(--color-library-navy)" : "var(--color-green)";
+        {cards.map((card, i) => {
+          const { name, scope, value, unit, end, caption, points, metric } = card;
+          const color = "var(--current)";
           return (
-            <div key={scope + name} className={s.result}>
+            <div key={scope + name} className={s.result} data-metric={metric}>
               <small>{scope}</small>
               <h4>{name}</h4>
               <strong>

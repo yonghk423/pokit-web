@@ -152,6 +152,9 @@
   grid-template-columns: 110px 76px auto;
   gap: 6px;
 }
+.responses b {
+  color: var(--value);
+}
 .marks {
   display: flex;
   gap: 3px;
@@ -162,7 +165,7 @@
   background: var(--color-fine-line);
 }
 .marks [data-value="true"] {
-  background: var(--ink);
+  background: currentColor;
 }
 .marks [data-value="missing"] {
   border: 1px dashed var(--edge);

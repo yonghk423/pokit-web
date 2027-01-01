@@ -45,7 +45,7 @@ export function Timeline({
       : days[0];
   const value = series.find((p) => p.day === active)?.value;
   const focused = map.get(active);
-  const ink = "var(--ink)";
+  const ink = `var(--plot-${metric})`;
   const step = Math.ceil(
     days.length / Math.max(2, Math.floor((width - 76) / 64)),
   );
@@ -138,12 +138,12 @@ export function Timeline({
                     height={12}
                     fill={
                       w.historical
-                        ? "var(--color-library-navy)"
+                        ? "var(--plot-violet)"
                         : !recorded(w)
                           ? "var(--rule)"
                           : w.created
-                            ? "var(--color-village-terracotta)"
-                            : "var(--color-library-pine)"
+                            ? "var(--plot-red)"
+                            : "var(--plot-blue)"
                     }
                   />
                   {engines.map((key, j) => {
@@ -160,7 +160,9 @@ export function Timeline({
                             ? "none"
                             : rate === 0
                               ? "var(--rule)"
-                              : ink
+                              : key === "google"
+                                ? "var(--plot-google)"
+                                : "var(--plot-chat)"
                         }
                         fillOpacity={rate ? 0.52 + rate * 0.0048 : 1}
                         stroke={rate === null ? "var(--edge)" : "none"}
@@ -200,10 +202,14 @@ export function Timeline({
       </svg>
       <div className={s.readout}>
         {active}　{performanceLabels[metric]}{" "}
-        {value == null
-          ? "미측정"
-          : value.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) +
-            (rate ? "%" : "회")}
+        {value == null ? (
+          "미측정"
+        ) : (
+          <span data-metric={metric}>
+            {value.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}
+            {rate ? "%" : "회"}
+          </span>
+        )}
         　
         {focused?.historical
           ? focused.title
@@ -217,17 +223,26 @@ export function Timeline({
                     : k === "chat"
                       ? "ChatGPT"
                       : "별도"}{" "}
-                  {a.n ? a.yes + "/" + a.n : "—"}　
+                  {a.n ? (
+                    <span data-metric={k}>
+                      {a.yes}/{a.n}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                  　
                 </span>
               );
             })}
       </div>
       <small>
         작업　
-        <span style={{ color: "var(--color-library-navy)" }}>■ 초기 개선</span>
-        　<span className={s.red}>■ 신규 포함</span>　■ 보강·점검　◻ 기타 점검　
-        /　추천　<span className={s.green}>■ 추천 있음</span>　회색 0건　점선
-        미측정
+        <span style={{ color: "var(--plot-violet)" }}>■</span> 초기 개선　
+        <span style={{ color: "var(--plot-red)" }}>■</span> 신규 포함　
+        <span style={{ color: "var(--plot-blue)" }}>■</span> 보강·점검　◻ 기타
+        점검　 /　추천　<span style={{ color: "var(--plot-google)" }}>■</span>
+        <span style={{ color: "var(--plot-chat)" }}>■</span> 추천 있음　회색
+        0건　점선 미측정
       </small>
     </div>
   );

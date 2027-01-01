@@ -39,22 +39,23 @@ const fmt = (n: number | null | undefined) =>
   n == null ? "—" : n.toLocaleString("ko-KR", { maximumFractionDigits: 2 });
 function Metrics({ prev, now }: { prev: Count | null; now: Count | null }) {
   const fields: [
+    "clicks" | "impressions" | "ctr" | "position",
     string,
     number | null | undefined,
     number | null | undefined,
     string,
   ][] = [
-    ["클릭", prev?.clicks, now?.clicks, ""],
-    ["노출", prev?.impressions, now?.impressions, ""],
-    ["클릭률", percent(prev), percent(now), "%"],
-    ["평균 순위 ↓", prev?.position, now?.position, "위"],
+    ["clicks", "클릭", prev?.clicks, now?.clicks, ""],
+    ["impressions", "노출", prev?.impressions, now?.impressions, ""],
+    ["ctr", "클릭률", percent(prev), percent(now), "%"],
+    ["position", "평균 순위 ↓", prev?.position, now?.position, "위"],
   ];
   return (
     <div className={s.metrics}>
-      {fields.map(([label, a, b, unit]) => {
+      {fields.map(([id, label, a, b, unit]) => {
         const diff = a == null || b == null ? null : b - a;
         return (
-          <div key={label}>
+          <div key={id} data-metric={id}>
             <small>{label}</small>
             <strong>
               {fmt(b)}
@@ -66,7 +67,11 @@ function Metrics({ prev, now }: { prev: Count | null; now: Count | null }) {
               {diff != null && (
                 <b
                   className={
-                    (unit === "위" ? -diff : diff) < 0 ? s.red : s.green
+                    diff === 0
+                      ? undefined
+                      : (id === "position" ? -diff : diff) < 0
+                        ? s.red
+                        : s.green
                   }
                 >
                   {diff > 0 ? "+" : ""}
@@ -265,13 +270,12 @@ function Panel({
             geo ? last.date : end,
             period,
           );
-          const color = geo
-            ? "var(--color-library-navy)"
-            : "var(--color-library-focus)";
+          const color = "var(--current)";
           return (
             <PillButton
               key={k}
               className={s.kpi}
+              data-metric={k}
               aria-label={performanceLabels[k] + " 추이"}
               aria-pressed={k === metric}
               leadingIcon={false}
@@ -288,7 +292,11 @@ function Panel({
               <span className={s.change}>
                 {diff !== null ? (
                   <>
-                    <b className={diff < 0 ? s.red : s.green}>
+                    <b
+                      className={
+                        diff === 0 ? undefined : diff < 0 ? s.red : s.green
+                      }
+                    >
                       {diff > 0 ? "+" : ""}
                       {fmt(diff)}
                       {geo ? "%p" : "%"}
@@ -586,7 +594,7 @@ function Panel({
                 const complete =
                   a.measured === a.expected && b.measured === b.expected;
                 return (
-                  <div key={k} className={s.probe}>
+                  <div key={k} className={s.probe} data-metric={k}>
                     <span>{engineNames[k]}</span>
                     {complete ? (
                       <b>
@@ -665,9 +673,13 @@ function Panel({
         </p>
         <div className={s.readout}>
           차트 선택 기간 {visible[0]} ~ {visible.at(-1)} · 검색 클릭{" "}
-          {fmt(total.value?.clicks)}회 · 노출 {fmt(total.value?.impressions)}회
-          · 클릭률 {fmt(percent(total.value))}% · 평균 순위{" "}
-          {fmt(total.value?.position)}위
+          <span data-metric="clicks">{fmt(total.value?.clicks)}회</span> · 노출{" "}
+          <span data-metric="impressions">
+            {fmt(total.value?.impressions)}회
+          </span>{" "}
+          · 클릭률 <span data-metric="ctr">{fmt(percent(total.value))}%</span> ·
+          평균 순위{" "}
+          <span data-metric="position">{fmt(total.value?.position)}위</span>
         </div>
         <div className={s.row}>
           <h3>Google 검색 · 사이트 전체</h3>

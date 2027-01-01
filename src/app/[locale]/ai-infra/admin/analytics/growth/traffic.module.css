@@ -38,7 +38,7 @@
 }
 .traffic em {
   font-style: normal;
-  color: var(--color-green);
+  color: var(--value-violet);
   padding-left: 4px;
 }
 .periods,
@@ -134,6 +134,18 @@
 .number {
   gap: 16px;
 }
+.estimate p b,
+.number strong,
+.breakdown[data-organic="true"] em,
+.bar[data-organic="true"] b,
+.ranks[data-time="true"] b {
+  color: var(--value-teal);
+}
+.breakdown em,
+.bar b,
+.ranks b {
+  color: var(--value-blue);
+}
 .number strong {
   font-family: var(--mono);
   font-weight: 500;
@@ -149,7 +161,7 @@
   font-size: 13px;
   padding: 4px 10px;
   border: 1px solid currentColor;
-  color: var(--color-green);
+  color: var(--value-violet);
 }
 .bars {
   margin: 10px 0;
@@ -181,14 +193,14 @@
   background: color-mix(in srgb, var(--color-fine-line) 30%, var(--surface));
 }
 .bar i {
-  background: var(--color-green-soft);
+  background: var(--plot-blue);
 }
 .bar[data-organic="true"] {
   color: var(--color-green);
   font-weight: 700;
 }
 .bar[data-organic="true"] i {
-  background: var(--color-library-focus);
+  background: var(--plot-teal);
 }
 .traffic .box .row select {
   width: auto;
@@ -209,7 +221,17 @@
 .traffic .scroll th {
   position: sticky;
   top: 0;
-  background: var(--surface);
+  z-index: 1;
+  padding-inline: 4px;
+}
+.scroll :is(th, td):nth-child(2) {
+  --column: var(--value-teal);
+}
+.scroll :is(th, td):nth-child(3):not(:last-child) {
+  --column: var(--value-violet);
+}
+.scroll :is(th, td):last-child {
+  --column: var(--value-blue);
 }
 .scroll td:first-child,
 .scroll th:first-child {
@@ -229,10 +251,24 @@
   justify-content: flex-start;
   width: 100%;
 }
-.scroll tr[data-active="true"],
-.scroll tr:hover {
-  background: var(--shade);
-  color: var(--color-library-pine);
+.scroll tr[data-active="true"] {
+  background: color-mix(in srgb, var(--plot-blue) 8%, transparent);
+  box-shadow: inset 3px 0 var(--plot-blue);
+  font-weight: 650;
+}
+.scroll tr[data-active="true"] button {
+  color: var(--value-blue);
+  padding-inline-start: 8px;
+}
+.visitors {
+  --count: var(--value-blue);
+}
+.visitors[data-daily="true"] {
+  --count: var(--value-teal);
+}
+.visitors p b,
+.visitors li b {
+  color: var(--count);
 }
 .graph + small,
 .scroll + small {
@@ -259,7 +295,10 @@
 .ranks i {
   margin-top: 5px;
   height: 4px;
-  background: var(--color-green-soft);
+  background: var(--plot-blue);
+}
+.ranks[data-time="true"] i {
+  background: var(--plot-teal);
 }
 .ranks small {
   display: block;
@@ -331,6 +370,7 @@
   word-break: keep-all;
 }
 .result strong {
+  color: var(--value);
   font: 500 clamp(28px, 2.3vw, 34px)/1.45 var(--mono);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -386,6 +426,15 @@
   }
 }
 @media (max-width: 370px) {
+  .traffic .scroll :is(th, td) {
+    padding-inline: 2px;
+  }
+  .scroll :is(th, td):first-child {
+    width: 29%;
+  }
+  .scroll :is(th, td):last-child {
+    width: 23%;
+  }
   .results {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -417,7 +466,7 @@
 }
 .countryTip div,
 .breakdownList summary {
-  color: var(--color-green);
+  color: var(--count);
   font-weight: 650;
 }
 .countryTip ul,

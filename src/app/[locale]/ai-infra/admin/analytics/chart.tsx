@@ -11,6 +11,11 @@ import {
 } from "@/lib/analytics/model";
 import styles from "./analytics.module.css";
 
+export function changeColor(fact: Evidence) {
+  const change = (fact.change ?? 0) * (fact.id === "position" ? -1 : 1);
+  return change === 0 ? undefined : change > 0 ? styles.up : styles.down;
+}
+
 export function Plot({
   fact,
   mini = false,
@@ -44,17 +49,21 @@ export function Plot({
           </div>
           <div className={styles.legend}>
             <strong>
-              ● {data[index].date.slice(5)}　
-              {format(fact.id, data[index].value)}
+              {data[index].date.slice(5)}　
+              <span className={styles.value}>
+                {format(fact.id, data[index].value)}
+              </span>
             </strong>
             <span>
-              ◌ {before[index].date.slice(5)}　
-              {format(fact.id, before[index].value)}
+              {before[index].date.slice(5)}　
+              <span className={styles.comparison}>
+                {format(fact.id, before[index].value)}
+              </span>
             </span>
           </div>
           <details>
             <summary>일별 데이터 표</summary>
-            <table>
+            <table className={styles.daily}>
               <thead>
                 <tr>
                   <th>날짜</th>
@@ -89,10 +98,15 @@ export function Detail({ fact, bar }: { fact: Evidence; bar: boolean }) {
         <small>{range(fact.end, fact.period)}</small>
       </div>
       <h2>
-        {title}　{format(fact.id, fact.value)}
+        {title}　
+        <span className={styles.value}>{format(fact.id, fact.value)}</span>
       </h2>
       <p>
-        직전 {fact.period}일 {format(fact.id, fact.previous)} · {delta(fact)}
+        직전 {fact.period}일{" "}
+        <span className={styles.comparison}>
+          {format(fact.id, fact.previous)}
+        </span>{" "}
+        · <span className={changeColor(fact)}>{delta(fact)}</span>
       </p>
       <Plot key={fact.id + fact.end + fact.period} fact={fact} bar={bar} />
       <small>

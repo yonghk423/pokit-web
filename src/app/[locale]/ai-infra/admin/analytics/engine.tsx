@@ -37,7 +37,7 @@ export function Comparison({
     ...p,
     previous: previous[i]?.value ?? null,
   }));
-  const color = zoom ? "var(--color-library-focus)" : "var(--color-green)";
+  const color = "var(--current)";
   const select = (state: { activeTooltipIndex?: string | number | null }) => {
     if (
       state.activeTooltipIndex != null &&
@@ -82,8 +82,8 @@ export function Comparison({
             {!mini && (
               <Bar
                 dataKey="previous"
-                fill={color}
-                fillOpacity={0.38}
+                fill="var(--previous)"
+                fillOpacity={0.8}
                 maxBarSize={24}
                 isAnimationActive={false}
               />
@@ -100,8 +100,8 @@ export function Comparison({
             {!mini && (
               <Line
                 dataKey="previous"
-                stroke={zoom ? "var(--color-ink)" : color}
-                strokeOpacity={0.48}
+                stroke="var(--previous)"
+                strokeOpacity={0.85}
                 strokeDasharray="5 5"
                 type="monotone"
                 dot={false}
@@ -133,7 +133,7 @@ export function Comparison({
                 x={p.date}
                 y={p.value}
                 r={5}
-                fill="var(--color-village-terracotta)"
+                fill="var(--plot-violet)"
               />
             ),
         )}

@@ -3,8 +3,7 @@ import { useMemo } from "react";
 import type { Point } from "@/lib/analytics/model";
 import { spikes, type Exploration } from "@/lib/analytics/explore";
 import { PillButton } from "@/components/pill-button";
-const ink = "var(--color-ink)",
-  teal = "var(--color-library-focus)";
+const ink = "var(--color-ink)";
 export function Time({
   data,
   focus,
@@ -45,11 +44,17 @@ export function Time({
     <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <strong>
-          {current[day].date}　{current[day].value?.toLocaleString() ?? "—"}
-          {data.source === "search" ? "회" : "명"}
+          {current[day].date}　
+          <span style={{ color: "var(--value)" }}>
+            {current[day].value?.toLocaleString() ?? "—"}
+            {data.source === "search" ? "회" : "명"}
+          </span>
         </strong>
         <small>
-          직전 {old[day].date}　{old[day].value?.toLocaleString() ?? "—"}
+          직전 {old[day].date}　
+          <span style={{ color: "var(--comparison)" }}>
+            {old[day].value?.toLocaleString() ?? "—"}
+          </span>
         </small>
         <PillButton onClick={() => zoom(current[day].date, current[day].date)}>
           이날 상세 보기
@@ -93,7 +98,7 @@ export function Time({
                   width={size - 4}
                   height={size - 4}
                   rx={6}
-                  fill={p.value === null ? "var(--color-paper)" : teal}
+                  fill={p.value === null ? "var(--rule)" : "var(--current)"}
                   fillOpacity={
                     p.value == null
                       ? 1

@@ -80,9 +80,13 @@ function Responses({ work }: { work: Work }) {
         const { yes, n } = sample(work, key);
         const missed = work.fixed.length - n;
         return (
-          <div key={key}>
+          <div key={key} data-metric={key}>
             <span>{key === "google" ? "Google AI Mode" : "ChatGPT"}</span>
-            <span className={s.marks} aria-hidden="true">
+            <span
+              className={s.marks}
+              style={{ color: "var(--current)" }}
+              aria-hidden="true"
+            >
               {work.fixed.map((probe, index) => {
                 const value = probe[key];
                 const label =
@@ -97,7 +101,13 @@ function Responses({ work }: { work: Work }) {
               })}
             </span>
             <span>
-              {n ? "응답 " + n + "건 중 " + yes + "건 추천" : "응답 미확인"}
+              {n ? (
+                <>
+                  응답 <b>{n}</b>건 중 <b>{yes}</b>건 추천
+                </>
+              ) : (
+                "응답 미확인"
+              )}
               {missed > 0 && " · 미측정 " + missed + "건"}
             </span>
           </div>

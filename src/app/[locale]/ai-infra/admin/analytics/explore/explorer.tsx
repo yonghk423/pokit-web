@@ -19,16 +19,15 @@ import { country, short, Space } from "./space";
 import styles from "../analytics.module.css";
 import css from "./explore.module.css";
 
+const sourceMetric = {
+  app: "appActive",
+  web: "webActive",
+  search: "clicks",
+} as const;
+
 function preview(board: Board, source: Source): Exploration | undefined {
   const s = board.snapshots[source],
-    history =
-      s?.data[
-        source === "app"
-          ? "appActive"
-          : source === "web"
-            ? "webActive"
-            : "clicks"
-      ]?.points;
+    history = s?.data[sourceMetric[source]]?.points;
   if (!history || history.length < 2 || !s?.end) return;
   // The snapshot also serves the longer dashboard presets. Explorer needs two equal windows.
   const days = Math.min(maxExploreDays, Math.floor(history.length / 2));
@@ -299,7 +298,7 @@ export default function Explorer({
             {data.warning && (
               <p>일부 항목은 누락되거나 Google 집계 제한이 적용됐어요.</p>
             )}
-            <div className={css.grid}>
+            <div className={css.grid} data-metric={sourceMetric[source]}>
               <div className={css.plot}>
                 {temporal ? (
                   <Time data={data} focus={focus} choose={choose} zoom={zoom} />
@@ -324,13 +323,13 @@ export default function Explorer({
                       {view === "map"
                         ? "지도는 Natural Earth 기준이에요. 작은 국가와 지역 미상은 목록에서 확인하세요."
                         : view === "network"
-                          ? "검은색은 검색어, 적갈색은 페이지예요. 선은 함께 노출된 조합을 뜻해요."
+                          ? "청록색은 검색어, 붉은색은 페이지예요. 선은 함께 노출된 조합을 뜻해요."
                           : "Google에서 제공한 상위 항목만 표시해요."}
                     </small>
                   </>
                 )}
               </div>
-              <div className={css.list}>
+              <div className={css.list} data-temporal={temporal}>
                 <h4>{temporal ? "일별 " + unit : "상세 순위"}</h4>
                 {temporal
                   ? data.points

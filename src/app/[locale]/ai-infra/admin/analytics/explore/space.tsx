@@ -27,8 +27,8 @@ export function country(s: string) {
 export function short(s: string) {
   return s.replace(/^https?:\/\/[^/]+/, "") || "/";
 }
-const teal = "var(--color-library-focus)",
-  hot = "var(--color-village-terracotta)";
+const teal = "var(--plot-teal)",
+  hot = "var(--plot-red)";
 const shapes = world.features.map(({ id, geometry }) => {
   const polygons =
     geometry.type === "Polygon"
@@ -87,7 +87,6 @@ export function Space({
   pick: (i: number) => void;
 }) {
   const data = useMemo(() => graph(rows), [rows]);
-  const peak = Math.max(1, ...rows.map((r) => r.value));
   const hit = (i: number) => ({
     onMouseEnter: () => pick(i),
     onClick: () => pick(i),
@@ -119,9 +118,6 @@ export function Space({
                   stroke="var(--color-paper)"
                   strokeWidth={3}
                   fill={active === index ? hot : teal}
-                  fillOpacity={
-                    active === index ? 1 : 0.72 + (0.28 * r.value) / peak
-                  }
                 />
                 {width > 54 && height > 46 && (
                   <text

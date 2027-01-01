@@ -70,6 +70,12 @@
   width: 7px;
   border-radius: 50%;
 }
+.kpi strong,
+.metrics strong,
+.probe[data-metric] > b,
+.readout [data-metric] {
+  color: var(--value);
+}
 .kpi strong {
   font-size: clamp(24px, 2.4vw, 34px);
   font-family: var(--mono);
@@ -260,10 +266,10 @@
   background: transparent;
 }
 .red {
-  color: var(--color-village-terracotta);
+  color: var(--value-red);
 }
 .green {
-  color: var(--color-library-focus);
+  color: var(--value-teal);
 }
 .panel summary,
 .hit {

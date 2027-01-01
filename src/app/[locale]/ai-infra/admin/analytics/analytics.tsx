@@ -21,7 +21,7 @@ import {
   type Settings,
   type Source,
 } from "@/lib/analytics/model";
-import { Plot, Detail, Ranking } from "./chart";
+import { Plot, Detail, Ranking, changeColor } from "./chart";
 import { SettingsDialog } from "./settings";
 import styles from "./analytics.module.css";
 
@@ -38,10 +38,6 @@ function stamp(date?: string) {
         timeZone: "Asia/Seoul",
       }).format(new Date(date))
     : "수집 전";
-}
-function changeColor(fact: Evidence) {
-  const change = (fact.change ?? 0) * (fact.id === "position" ? -1 : 1);
-  return change === 0 ? undefined : change > 0 ? styles.up : styles.down;
 }
 function Masthead({ admin, date }: { admin: boolean; date: string }) {
   return (
@@ -499,6 +495,7 @@ function Overview({ board }: { board: Board }) {
             <PillButton
               key={w.id}
               className={styles.card}
+              data-metric={w.id}
               leadingIcon={false}
               aria-pressed={!fixed && widget?.id === w.id}
               onClick={() => {
@@ -532,7 +529,12 @@ function Overview({ board }: { board: Board }) {
         <p>지표 편집에서 화면에 표시할 지표를 추가해 주세요.</p>
       )}
       <div className={styles.mainGrid}>
-        <section ref={chart} tabIndex={-1} className={styles.box}>
+        <section
+          ref={chart}
+          tabIndex={-1}
+          className={styles.box}
+          data-metric={current?.id}
+        >
           {fixed && (
             <div className={styles.row}>
               <small>알림 시점의 지표</small>
@@ -579,16 +581,22 @@ function Overview({ board }: { board: Board }) {
               <small>{stamp(report.time)} · 최근 7일과 직전 7일 비교</small>
               {alerts.length === 0 && <p>표시할 알림이 없어요.</p>}
               {alerts.map((fact) => (
-                <article key={fact.id}>
+                <article key={fact.id} data-metric={fact.id}>
                   <small>
                     {sources[metrics[fact.id][0]]} · {range(fact.end, 7)}
                   </small>
                   <h3>
-                    {metrics[fact.id][1]}　{delta(fact)}
+                    {metrics[fact.id][1]}　
+                    <span className={changeColor(fact)}>{delta(fact)}</span>
                   </h3>
                   <p>
-                    {format(fact.id, fact.previous)} →{" "}
-                    {format(fact.id, fact.value)}
+                    <span className={styles.comparison}>
+                      {format(fact.id, fact.previous)}
+                    </span>{" "}
+                    →{" "}
+                    <span className={styles.value}>
+                      {format(fact.id, fact.value)}
+                    </span>
                   </p>
                   <PillButton onClick={() => show(fact)}>
                     해당 기간 보기
