@@ -20,7 +20,6 @@ import {
 } from "@/lib/analytics/model";
 import { dayRange, sample, type Growth } from "@/lib/analytics/growth/model";
 import type { WindowStats, PageStat } from "@/lib/analytics/traffic";
-import { useReportPage } from "../use-report-page";
 import s from "./traffic.module.css";
 
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -136,12 +135,6 @@ function Visitors({ stats }: { stats: WindowStats }) {
   const [trend, setTrend] = useState(false);
   const [pickedHour, pickHour] = useState<number>();
   const place = countries.find((c) => c.code === code);
-  const countriesPage = useReportPage(
-    "국가별 방문자",
-    countries.length,
-    6,
-    countries.findIndex((c) => c.code === code),
-  );
   const allHours = Array.from({ length: 24 }, (_, i) =>
     countries.reduce((a, b) => a + b.hours[i], 0),
   );
@@ -211,7 +204,7 @@ function Visitors({ stats }: { stats: WindowStats }) {
             </select>
           )}
         </div>
-        <div className={s.countryTable}>
+        <div className={s.scroll}>
           <table aria-label="국가별 방문자와 최다 유입 시간">
             <thead>
               <tr>
@@ -222,10 +215,7 @@ function Visitors({ stats }: { stats: WindowStats }) {
               </tr>
             </thead>
             <tbody>
-              {[
-                undefined,
-                ...countries.slice(countriesPage.start, countriesPage.end),
-              ].map((c) => {
+              {[undefined, ...countries].map((c) => {
                 const id = c?.code ?? "";
                 const value = c ? dailyUsers(index, c) : daily[index].users;
                 return (
@@ -248,7 +238,6 @@ function Visitors({ stats }: { stats: WindowStats }) {
             </tbody>
           </table>
         </div>
-        {countriesPage.controls}
         <small>
           국가를 누르면 해당 국가의 그래프가 열려요. 기간별 인원은 중복을
           제외했어요.
@@ -442,31 +431,23 @@ function Pages({
   values: PageStat[];
   time?: boolean;
 }) {
-  const page = useReportPage(
-    time ? "체류 시간 순위" : "진입 페이지 순위",
-    values.length,
-    5,
-  );
   if (!values.length) return <p>조건에 맞는 페이지가 없어요.</p>;
   return (
-    <>
-      <ol className={s.ranks} data-time={time} start={page.start + 1}>
-        {values.slice(page.start, page.end).map(({ path, value, views }, i) => (
-          <li key={path}>
-            <span>{page.start + i + 1}</span>
-            <div>
-              {path}
-              <i style={{ width: (100 * value) / values[0].value + "%" }} />
-            </div>
-            <b>
-              {time ? duration(value) : fmt(value) + "회"}
-              {time && <small>조회 {fmt(views!)}회</small>}
-            </b>
-          </li>
-        ))}
-      </ol>
-      {page.controls}
-    </>
+    <ol className={s.ranks} data-time={time}>
+      {values.map(({ path, value, views }, i) => (
+        <li key={path}>
+          <span>{i + 1}</span>
+          <div>
+            {path}
+            <i style={{ width: (100 * value) / values[0].value + "%" }} />
+          </div>
+          <b>
+            {time ? duration(value) : fmt(value) + "회"}
+            {time && <small>조회 {fmt(views!)}회</small>}
+          </b>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -498,11 +479,7 @@ function Story({ stats }: { stats: WindowStats }) {
                 </PillButton>
               </div>
               <small>화면이 활성화된 시간 ÷ 페이지 조회 수</small>
-              <Pages
-                key={String(limit)}
-                values={limit ? stats.frequent : stats.engagement}
-                time
-              />
+              <Pages values={limit ? stats.frequent : stats.engagement} time />
             </section>
           </div>
         </>

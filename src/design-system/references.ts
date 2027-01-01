@@ -14,7 +14,7 @@ export const references: Record<string, Reference> = {
     label: "공통 버튼",
     group: "입력 및 작업",
     file: "pill-button",
-    use: "검색·저장처럼 현재 화면에서 실행할 때는 PillButton, 주소가 바뀌는 ‘모두 보기’는 PillLink를 사용합니다. 대시보드 목록은 useReportPage로 이전·다음 버튼과 범위 선택, 전체 보기를 함께 제공합니다.",
+    use: "검색·저장처럼 현재 화면에서 실행할 때는 PillButton, 주소가 바뀌는 ‘모두 보기’는 PillLink를 사용합니다.",
     behavior:
       "좌우 16px, 상하 8px 여백과 6px 민트색 점이 기본입니다. leadingIcon으로 점을 장식용 아이콘으로 바꿀 수 있습니다. 폼 제출은 type=submit을 명시합니다.",
     check:

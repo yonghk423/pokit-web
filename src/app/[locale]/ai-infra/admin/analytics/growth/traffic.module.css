@@ -48,7 +48,7 @@
 }
 .periods button,
 .switcher button,
-.countryTable button {
+.scroll button {
   background: transparent;
   border: none;
 }
@@ -79,7 +79,7 @@
   min-height: 30px;
 }
 .switcher button > span[aria-hidden],
-.countryTable button > span[aria-hidden] {
+.scroll button > span[aria-hidden] {
   display: none;
 }
 .traffic .switcher [aria-pressed="true"],
@@ -93,9 +93,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-top: 14px;
-}
-.grid:has([data-show-all="true"], .breakdownList[open]) {
-  align-items: start;
 }
 .box,
 .hero {
@@ -116,6 +113,7 @@
 }
 .hero {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  overflow: hidden;
   gap: 0;
 }
 .estimate {
@@ -166,13 +164,14 @@
   color: var(--value-violet);
 }
 .bars {
-  margin: 10px 0;
+  margin-block: 10px;
+  max-height: 160px;
   flex: auto;
 }
 .bar {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) minmax(50px, 1.4fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(48px, max-content);
   gap: 10px;
   min-height: 29px;
   font-size: 13px;
@@ -183,6 +182,7 @@
 .bar b,
 .ranks b {
   text-align: right;
+  white-space: nowrap;
 }
 .bar div,
 .bar i,
@@ -207,49 +207,67 @@
   font-size: 13px;
   margin: 0;
 }
-.countryTable,
+.scroll,
 .ranks {
-  margin: 8px 0;
+  margin-block: 8px;
 }
-.countryTable table {
+.scroll {
+  max-height: 272px;
+  scroll-padding-top: 38px;
+}
+.ranks {
+  --rank-height: 52px;
+  max-height: calc(5 * var(--rank-height));
+}
+.traffic .scroll table {
+  table-layout: auto;
   font-size: 12px;
 }
-.traffic .countryTable th {
+.traffic .scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 38px;
+  white-space: nowrap;
   padding-inline: 4px;
 }
-.countryTable :is(th, td):nth-child(2) {
+.scroll td:not(:first-child) {
+  overflow-wrap: normal;
+}
+.scroll :is(th, td):nth-child(2) {
   --column: var(--value-teal);
 }
-.countryTable :is(th, td):nth-child(3):not(:last-child) {
+.scroll :is(th, td):nth-child(3):not(:last-child) {
   --column: var(--value-violet);
 }
-.countryTable :is(th, td):last-child {
+.scroll :is(th, td):last-child {
   --column: var(--value-blue);
 }
-.countryTable td:first-child,
-.countryTable th:first-child {
+.scroll td:first-child,
+.scroll th:first-child {
   width: 31%;
   text-align: left;
 }
-.traffic .countryTable td {
+.traffic .scroll td {
   padding: 0 4px;
 }
-.countryTable td:last-child,
-.countryTable th:last-child {
+.scroll td:last-child,
+.scroll th:last-child {
   width: 27%;
 }
-.countryTable button {
+.scroll button {
   padding: 4px;
   text-align: left;
+  white-space: normal;
   justify-content: flex-start;
   width: 100%;
 }
-.countryTable tr[data-active="true"] {
+.scroll tr[data-active="true"] {
   background: color-mix(in srgb, var(--plot-blue) 8%, transparent);
   box-shadow: inset 3px 0 var(--plot-blue);
   font-weight: 650;
 }
-.countryTable tr[data-active="true"] button {
+.scroll tr[data-active="true"] button {
   color: var(--value-blue);
   padding-inline-start: 8px;
 }
@@ -263,7 +281,8 @@
 .visitors li b {
   color: var(--count);
 }
-.graph + small {
+.graph + small,
+.scroll + small {
   margin-top: auto;
 }
 .graph {
@@ -275,15 +294,14 @@
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
   gap: 10px;
-  min-height: 52px;
+  min-height: var(--rank-height);
   align-items: center;
   font-size: 13px;
-  padding: 6px 0;
+  padding: 4px 0;
 }
-.ranks li > div,
-.countryTable td button {
+.ranks li > div {
+  line-height: 1.3;
   overflow-wrap: anywhere;
-  white-space: normal;
 }
 .ranks li span {
   font-weight: 600;
@@ -336,7 +354,10 @@
     min-height: 32px;
   }
   .bar {
-    grid-template-columns: minmax(0, 1.2fr) minmax(36px, 1fr) auto;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(
+        40px,
+        max-content
+      );
   }
 }
 
@@ -423,13 +444,24 @@
   }
 }
 @media (max-width: 370px) {
-  .traffic .countryTable :is(th, td) {
+  .ranks {
+    --rank-height: 68px;
+    max-height: calc(4 * var(--rank-height));
+  }
+  .scroll button {
+    padding-inline: 2px;
+    font-size: inherit;
+  }
+  .scroll tr[data-active="true"] button {
+    padding-inline-start: 5px;
+  }
+  .traffic .scroll :is(th, td) {
     padding-inline: 2px;
   }
-  .countryTable :is(th, td):first-child {
+  .scroll :is(th, td):first-child {
     width: 29%;
   }
-  .countryTable :is(th, td):last-child {
+  .scroll :is(th, td):last-child {
     width: 23%;
   }
   .results {
@@ -493,9 +525,18 @@
   padding: 6px 0;
 }
 .breakdownList ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  column-gap: 20px;
+  max-height: 162px;
+}
+/* Overlay scrollbars sit inside the content area even with a stable gutter. */
+.bars,
+.scroll,
+.ranks,
+.breakdownList ul {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  margin-inline-end: -10px;
+  padding-inline-end: 16px;
 }
 .breakdownList li {
   padding: 4px 0;

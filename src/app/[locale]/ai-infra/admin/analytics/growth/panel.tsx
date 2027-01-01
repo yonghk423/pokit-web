@@ -1,5 +1,4 @@
 "use client";
-import { useReportPage } from "../use-report-page";
 import { Technical } from "./technical";
 import { AreaChart, Area, ResponsiveContainer } from "recharts";
 
@@ -213,13 +212,6 @@ function Panel({
   const w = work.find((v) => v.date === date) ?? last,
     record = data.seo.find((v) => v.date === date);
   const recentWork = work.filter((v) => inView(v.date)).reverse();
-  const logPage = useReportPage(
-    "개선 기록",
-    recentWork.length,
-    3,
-    recentWork.findIndex((v) => v.date === date),
-    month,
-  );
   const current = {
     before: span(
       site,
@@ -396,7 +388,7 @@ function Panel({
           <h3>개선 기록</h3>
           <small>날짜를 누르면 작업 내용과 전후 성과로 이동해요.</small>
           <div className={s.list}>
-            {recentWork.slice(logPage.start, logPage.end).map((v) => {
+            {recentWork.map((v) => {
               const counts = compare(site, v.date, days);
               return (
                 <PillButton
@@ -438,7 +430,6 @@ function Panel({
             })}
             {!recentWork.length && <p>이 기간에 기록된 작업이 없어요.</p>}
           </div>
-          {logPage.controls}
         </div>
       </div>
       {inView(date) && (

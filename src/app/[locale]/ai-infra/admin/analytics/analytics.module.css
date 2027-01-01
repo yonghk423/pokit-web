@@ -439,36 +439,6 @@
   text-align: center;
   padding: 64px 0;
 }
-.pager {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  width: min(100%, 268px);
-  margin: auto auto 0;
-  padding-block: 10px;
-}
-.root .pager button,
-.root .pager select {
-  font-size: 12px;
-  font-weight: 600;
-  min-height: 36px;
-  margin: 0;
-  padding: 5px 8px;
-  line-height: 1.4;
-}
-.root .pager select {
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  padding-inline: 2px;
-  cursor: pointer;
-}
-.root .pager button:disabled {
-  color: var(--color-muted);
-  border-color: var(--rule);
-  opacity: 0.55;
-  cursor: default;
-}
 .ranking td:first-child {
   width: 69%;
   padding-right: 10px;
@@ -483,8 +453,9 @@
 }
 .ranking span {
   display: block;
-  overflow-wrap: anywhere;
-  white-space: normal;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
 }
 .ranking i {
   display: block;

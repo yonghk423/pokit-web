@@ -12,7 +12,7 @@
     "BookLoading": 10,
     "DisplayHeading": 3,
     "LanguageSwitcher": 3,
-    "PillButton": 99,
+    "PillButton": 97,
     "PillLink": 18,
     "RelatedArticles": 1,
     "SectionHeading": 2,
@@ -20,9 +20,9 @@
     "SiteHeaderNav": 1,
     "WellnessNewsDigest": 2
   },
-  "files": 55,
-  "instances": 168,
-  "controls": 118,
+  "files": 54,
+  "instances": 166,
+  "controls": 116,
   "duplicates": 22,
   "colors": 281,
   "contrastFailures": 0
