@@ -392,7 +392,6 @@ function Visitors({ stats }: { stats: WindowStats }) {
                   unit="회"
                   isAnimationActive={false}
                   fill="var(--color-library-focus)"
-                  radius={[4, 4, 0, 0]}
                   maxBarSize={22}
                 />
               )}
@@ -703,7 +702,7 @@ export function TrafficPanel({
                   " · 최근 " +
                   period +
                   "일")}
-            　GA4 · 한국 시간
+            {stats && " · "}GA4 · 한국 시간
           </small>
         </div>
         <div className={s.periods} role="group" aria-label="성과 조회 기간">
@@ -725,10 +724,12 @@ export function TrafficPanel({
       {stats ? (
         <Story key={period} stats={stats} />
       ) : loading ? (
-        <p role="status">방문 기록을 불러오고 있어요.</p>
+        <p className={s.missing} role="status">
+          방문 기록을 불러오고 있어요.
+        </p>
       ) : (
-        <p role="status">
-          방문 기록이 아직 준비되지 않았어요.{" "}
+        <p className={s.missing} role="status">
+          방문 기록이 아직 준비되지 않았어요.
           <PillButton onClick={reload}>다시 불러오기</PillButton>
         </p>
       )}

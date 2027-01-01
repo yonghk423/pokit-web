@@ -8,38 +8,67 @@ import {
   type Job,
   type Work,
 } from "@/lib/analytics/growth/model";
-import { dailyTasks } from "@/lib/analytics/growth/workflow";
+import { dailyTasks, taskDefinitions } from "@/lib/analytics/growth/workflow";
 import s from "./workflow.module.css";
 
 function SymbolMark({ kind }: { kind: Job | "refresh" }) {
+  if (kind === "refresh") {
+    return (
+      <svg
+        aria-hidden="true"
+        width="17"
+        height="17"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      >
+        <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.4 6.1" />
+      </svg>
+    );
+  }
   return (
     <svg
       aria-hidden="true"
-      width={kind === "refresh" ? 17 : 21}
-      height={kind === "refresh" ? 17 : 21}
-      viewBox="0 0 24 24"
+      width="56"
+      height="56"
+      viewBox="0 0 64 64"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
+      strokeWidth="1.65"
       strokeLinejoin="round"
     >
       {kind === "seo" && (
-        <>
-          <circle cx="10.5" cy="10.5" r="7.5" />
-          <path d="m16 16 5 5M7 12l3-3 2 2 2-2" />
-        </>
+        <g transform="rotate(-24 32 32)">
+          <circle cx="32" cy="32" r="24" />
+          <ellipse cx="32" cy="32" rx="13" ry="24" />
+          <path d="M32 8v48M8 32h48M12 19q20 7 40 0M12 45q20-7 40 0" />
+          <path d="M12 25C-19 40 53 44 62 33q3-5-10-8" strokeWidth="2.5" />
+          <circle cx="8" cy="35" r="3.4" fill="currentColor" />
+        </g>
       )}
       {kind === "extra" && (
         <>
-          <path d="M7 4h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-7l-6 3v-4a4 4 0 0 1-1-3V8a4 4 0 0 1 4-4Z" />
-          <path d="M8 11h.1M12 11h.1M16 11h.1" strokeWidth="2.5" />
+          <path d="M19 44q7 12 25 8l11 5-3-9q9-6 7-16-1-6-8-10" />
+          <path d="M5 26C6 2 49 1 50 24q0 18-26 19l-13 7 3-10q-9-5-9-14Z" />
+          <path
+            fill="currentColor"
+            d="M28 13c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12Z"
+          />
+          <path d="M53 5v12m-6-6h12" />
         </>
       )}
       {kind === "geo" && (
-        <path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M9 12l9-9a2.1 2.1 0 0 1 3 3l-9 9-4 1 1-4Zm7-7 3 3" />
+        <>
+          <path d="M4 15q15-3 27 5 12-8 28-5v35q-16-3-28 5-12-8-27-5ZM31 20v35" />
+          <path d="M9 23q10-1 17 3M9 29q10-1 17 3M9 35q10-1 17 3M9 41q6-1 11 1M37 45q7-4 17-3" />
+          <path
+            fill="var(--paper)"
+            d="m36 39 2-10L54 6l7 5-16 23Zm2-10 7 5M51 10l7 5"
+          />
+          <path fill="currentColor" d="m36 39 1-5 4 2Z" />
+        </>
       )}
-      {kind === "refresh" && <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.4 6.1" />}
     </svg>
   );
 }
@@ -85,7 +114,7 @@ export function DailyWorkflow({
   busy,
   error,
 }: {
-  data: Growth;
+  data?: Growth;
   onCompare: (day: string, guide?: string) => void;
   refresh: () => void;
   busy: boolean;
@@ -93,6 +122,41 @@ export function DailyWorkflow({
 }) {
   const [selected, pick] = useState("");
   const [stage, choose] = useState<Job>();
+  if (!data) {
+    return (
+      <section className={s.flow} aria-label="날짜별 AI 작업">
+        <div className={s.heading}>
+          <h2>AI 작업 기록</h2>
+        </div>
+        <ul className={s.track}>
+          {taskDefinitions.map(({ job, name, source }) => (
+            <li key={job} className={s.task}>
+              <SymbolMark kind={job} />
+              <div>
+                <small>{source}</small>
+                <strong>{name}</strong>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className={s.result} role="status">
+          {error ? (
+            <>
+              작업 기록을 불러오지 못했어요.
+              <PillButton
+                leadingIcon={<SymbolMark kind="refresh" />}
+                onClick={refresh}
+              >
+                SEO · GEO 다시 불러오기
+              </PillButton>
+            </>
+          ) : (
+            "AI 작업 기록을 불러오는 중이에요."
+          )}
+        </div>
+      </section>
+    );
+  }
   const days = data.work.filter((w) => !w.historical).reverse();
   const today = dateIn("Asia/Seoul");
   const work = days.find((w) => w.date === selected) ?? days[0];

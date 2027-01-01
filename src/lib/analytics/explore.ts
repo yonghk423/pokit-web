@@ -1,4 +1,5 @@
 import type { Point, Source } from "./model";
+export const maxExploreDays = 90;
 export const views = {
   trend: "추세 비교",
   calendar: "활동 달력",
@@ -62,6 +63,6 @@ export function interpret(q: string, base: Plan): Plan {
   return {
     source: view === "network" ? "search" : source,
     view,
-    days: Math.max(1, Math.min(90, days)),
+    days: Math.max(1, Math.min(maxExploreDays, days)),
   };
 }

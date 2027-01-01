@@ -4,7 +4,7 @@ import { acquire, records } from "./sanity";
 export { Busy } from "./sanity";
 import { brief } from "./briefing";
 import { collectTraffic } from "./traffic";
-import { accessToken, collect } from "./google";
+import { accessToken, collect, hasGoogleCredentials } from "./google";
 import {
   defaults,
   ids,
@@ -83,7 +83,7 @@ async function load(): Promise<Board> {
       const { day, time, alerts } = r.payload as Report;
       return { day, time, alerts };
     }),
-    google: !!process.env.ANALYTICS_GOOGLE_JSON,
+    google: hasGoogleCredentials(),
     scheduled: !!process.env.CRON_SECRET,
   };
 }

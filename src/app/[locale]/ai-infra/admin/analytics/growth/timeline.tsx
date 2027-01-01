@@ -45,7 +45,7 @@ export function Timeline({
       : days[0];
   const value = series.find((p) => p.day === active)?.value;
   const focused = map.get(active);
-  const ink = rate ? "var(--color-library-navy)" : "var(--color-library-focus)";
+  const ink = "var(--ink)";
   const step = Math.ceil(
     days.length / Math.max(2, Math.floor((width - 76) / 64)),
   );
@@ -136,12 +136,11 @@ export function Timeline({
                     width={bw}
                     y={158}
                     height={12}
-                    rx={2}
                     fill={
                       w.historical
                         ? "var(--color-library-navy)"
                         : !recorded(w)
-                          ? "var(--edge)"
+                          ? "var(--rule)"
                           : w.created
                             ? "var(--color-village-terracotta)"
                             : "var(--color-library-pine)"
@@ -154,14 +153,13 @@ export function Timeline({
                         key={key}
                         x={left}
                         y={180 + 23 * j}
-                        rx={2}
                         width={bw}
                         height={15}
                         fill={
                           rate === null
                             ? "none"
                             : rate === 0
-                              ? "var(--edge)"
+                              ? "var(--rule)"
                               : ink
                         }
                         fillOpacity={rate ? 0.52 + rate * 0.0048 : 1}

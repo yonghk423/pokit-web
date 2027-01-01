@@ -140,23 +140,13 @@ export default function GrowthPanel({
   }, [data, active, refreshing, error]);
   return (
     <Activity mode={active ? "visible" : "hidden"}>
-      {data ? (
-        <DailyWorkflow
-          data={data}
-          onCompare={(day, guide) => control.current?.showDay(day, guide)}
-          busy={refreshing}
-          error={error}
-          refresh={refresh}
-        />
-      ) : (
-        <p role="status">
-          {error ? (
-            <PillButton onClick={refresh}>SEO · GEO 다시 불러오기</PillButton>
-          ) : (
-            "AI 작업 기록을 불러오는 중이에요."
-          )}
-        </p>
-      )}
+      <DailyWorkflow
+        data={data}
+        onCompare={(day, guide) => control.current?.showDay(day, guide)}
+        busy={refreshing}
+        error={error}
+        refresh={refresh}
+      />
       <TrafficPanel
         growth={data}
         web={web}

@@ -6,7 +6,12 @@ export const prefix = "infra.v1.";
 const base = "https://" + projectId + ".api.sanity.io/v2025-02-19/data/";
 export class Busy extends Error {}
 async function request(path: string, body: object, anonymous = false) {
-  const token = process.env.INFRA_SANITY_TOKEN;
+  // Local reports can use the existing CMS credential for queries only.
+  const token = process.env.INFRA_SANITY_TOKEN ||
+    (process.env.NODE_ENV === "development" &&
+      !process.env.VERCEL &&
+      path.startsWith("query/") &&
+      process.env.SANITY_API_WRITE_TOKEN);
   if (!anonymous && !token) throw Error("Missing infra credential");
   const r = await fetch(base + path, {
     method: "POST",

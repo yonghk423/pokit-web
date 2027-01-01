@@ -6,6 +6,7 @@ import { dashboard, reply } from "@/lib/analytics/service";
 import { exploreGoogle } from "@/lib/analytics/google";
 import {
   interpret,
+  maxExploreDays,
   views,
   type View,
   type Plan,
@@ -19,7 +20,7 @@ const plan = z.strictObject({
   days: z.int(),
 });
 const input = plan.extend({
-  days: z.int().min(1).max(90),
+  days: z.int().min(1).max(maxExploreDays),
   until: z.iso.date().optional(),
   question: z.string().trim().max(200).optional(),
   analyze: z.boolean().optional(),

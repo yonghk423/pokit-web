@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import { Activity, useCallback, useEffect, useRef, useState } from "react";
 import { PillButton } from "@/components/pill-button";
 import {
@@ -44,18 +43,55 @@ function changeColor(fact: Evidence) {
   const change = (fact.change ?? 0) * (fact.id === "position" ? -1 : 1);
   return change === 0 ? undefined : change > 0 ? styles.up : styles.down;
 }
-function Logo({ visitor = true }: { visitor?: boolean }) {
+function Masthead({ admin, date }: { admin: boolean; date: string }) {
   return (
-    <div className={styles.logo}>
-      <Image
-        src="/icon.png"
-        alt=""
-        width={32}
-        height={32}
-        className="rounded-xl"
-      />
-      POKIT <small>{visitor ? "ANALYTICS" : "ADMIN"}</small>
-    </div>
+    <header className={styles.masthead} lang="en">
+      <div className={styles.logo}>
+        <svg aria-hidden="true" viewBox="0 0 48 48" fill="currentColor">
+          {Array.from({ length: 12 }, (_, i) => (
+            <path
+              key={i}
+              d="M21 1h6l-1 18h-4Z"
+              transform={`rotate(${i * 30} 24 24)`}
+            />
+          ))}
+        </svg>
+        <div>
+          POKIT<small>{admin ? "ADMIN" : "ANALYTICS"}</small>
+        </div>
+      </div>
+      <hgroup className={styles.title}>
+        <h1>
+          <span className="sr-only">AI Workflow</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 101 11"
+            fill="currentColor"
+            fillRule="evenodd"
+          >
+            <path d="M0 11V2h1V1h1V0h4v1h1v1h1v9H6.5V7h-5v4Zm1.5-5.5h5V2.4h-1v-1h-3v1h-1ZM10 0h6v1.5h-2.2v8H16V11h-6V9.5h2.2v-8H10Z" />
+            <path
+              id="workflow-w"
+              d="M23 0h1.5v8.5h1V7h1V4h2v3h1v1.5h1V0H32v10h-1v1h-2V9.5h-1V8h-1v1.5h-1V11h-2v-1h-1Z"
+            />
+            <path
+              id="workflow-o"
+              d="M34 1h1V0h6v1h1v9h-1v1h-6v-1h-1Zm1.5.5v8h5v-8Z"
+            />
+            <path d="M44 0h7v1h1v5h-2v1h1v2h1v2h-1.7V9h-1V7.5h-1V6h-2.8v5H44Zm1.5 1.5v3h5v-3ZM54 0h1.5v4.5H57V3h1.5V1.5H60V0h2v2h-1.5v1.5H59V5h-1v1h1v1.5h1.5V9H62v2h-2V9.5h-1.5V8H57V6h-1.5v5H54ZM64 0h7v1.5h-5.5V5H70v1.5h-4.5V11H64ZM73 0h1.5v9.5H80V11h-7Z" />
+            <use href="#workflow-o" x="48" />
+            <use href="#workflow-w" x="69" />
+          </svg>
+        </h1>
+        <p>SEO &amp; GEO Automation</p>
+      </hgroup>
+      <div className={styles.date}>
+        <small>
+          DATE <span>KST</span>
+        </small>
+        <time dateTime={date}>{date.replaceAll("-", ".")}</time>
+      </div>
+    </header>
   );
 }
 const dashboardTabs = [
@@ -69,7 +105,7 @@ function linkedTab(): Tab {
     dashboardTabs.find((t) => "#" + t.id === location.hash)?.id ?? "growth"
   );
 }
-export function Analytics() {
+export function Analytics({ reportDate }: { reportDate: string }) {
   const [tab, setTab] = useState<Tab>("growth");
   const [metricsOpened, openMetrics] = useState(false);
   function activate(next: Tab) {
@@ -236,13 +272,7 @@ export function Analytics() {
   }, [send, clear]);
   return (
     <div className={styles.root}>
-      <header className={styles.row}>
-        <Logo visitor={!board || board.visitor === true} />
-      </header>
-      <hgroup className={styles.title} lang="en">
-        <h1>AI Workflow</h1>
-        <p>SEO &amp; GEO Automation</p>
-      </hgroup>
+      <Masthead admin={board?.visitor === false} date={reportDate} />
       <div
         className={styles.sections}
         role="tablist"
@@ -272,7 +302,7 @@ export function Analytics() {
               switchTab(dashboardTabs[next].id);
             }}
           >
-            {label}
+            <span>{label}</span>
           </PillButton>
         ))}
       </div>
@@ -298,16 +328,18 @@ export function Analytics() {
       >
         {!board ? (
           error ? (
-            <>
+            <div className={styles.notice}>
               <p role="alert">{error}</p>
               <PillButton onClick={() => send("view")}>다시 시도</PillButton>
-            </>
+            </div>
           ) : (
-            <p role="status">지표를 불러오고 있어요…</p>
+            <p className={styles.notice} role="status">
+              지표를 불러오고 있어요…
+            </p>
           )
         ) : (
           <>
-            <div className={styles.row}>
+            <div className={styles.overviewHeader}>
               <p>
                 {board.visitor
                   ? "Google Analytics · Search Console"
@@ -356,6 +388,13 @@ export function Analytics() {
           </>
         )}
       </div>
+      <footer className={styles.imprint}>
+        <span className={styles.barcode} aria-hidden="true" />
+        <span lang="en">
+          Google Analytics 4 <span>×</span> Search Console
+        </span>
+        <span aria-hidden="true">{tab === "growth" ? "01" : "02"} / 02</span>
+      </footer>
       {board && edit && (
         <SettingsDialog
           settings={board.settings}

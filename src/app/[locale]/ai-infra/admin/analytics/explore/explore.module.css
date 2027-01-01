@@ -1,5 +1,10 @@
 .lab {
-  margin-block: 36px;
+  margin-block: 30px;
+  border-top: 1px solid var(--ink);
+  padding-top: 24px;
+}
+.lab > div:first-child {
+  margin-top: 0;
 }
 .ask,
 .control,
@@ -21,12 +26,13 @@
   max-width: 100%;
 }
 .tabs {
-  padding: 6px;
-  background: var(--color-library-paper);
-  border-radius: 20px;
+  gap: 0;
+  border-top: 1px solid var(--edge);
+  border-inline-start: 1px solid var(--edge);
 }
 .tabs button {
   flex: 1 0 auto;
+  border-width: 0 1px 1px 0;
 }
 .lab [aria-pressed="true"] {
   background: var(--color-ink);
@@ -59,7 +65,6 @@
 .lab .list button {
   width: 100%;
   justify-content: space-between;
-  border-radius: 10px;
   text-align: left;
   overflow-wrap: anywhere;
   margin-top: 4px;
@@ -72,9 +77,8 @@
   overflow: hidden;
 }
 .note {
-  background: var(--color-library-mint);
+  background: var(--shade);
   padding: 12px 16px;
-  border-radius: 12px;
 }
 @media (max-width: 760px) {
   .grid {

@@ -1,4 +1,5 @@
-import type { Exploration, Pair, Plan } from "./explore";
+import { readFile } from "node:fs/promises";
+import { maxExploreDays, type Exploration, type Pair, type Plan } from "./explore";
 import { SignJWT, importPKCS8 } from "jose";
 import {
   dateIn,
@@ -15,9 +16,18 @@ const tokenURL = "https://oauth2.googleapis.com/token";
 const scope =
   "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly";
 class SourceError extends Error {}
+function localKeyFile() {
+  if (process.env.NODE_ENV === "development" && !process.env.VERCEL)
+    return process.env.GSC_SERVICE_ACCOUNT_KEY_FILE;
+}
+export function hasGoogleCredentials() {
+  return Boolean(process.env.ANALYTICS_GOOGLE_JSON || localKeyFile());
+}
 export async function accessToken(
   credentials = process.env.ANALYTICS_GOOGLE_JSON,
 ) {
+  const file = localKeyFile();
+  if (!credentials && file) credentials = await readFile(file, "utf8");
   if (!credentials)
     throw new SourceError("Google 서비스 계정 연결이 필요해요.");
   const { client_email, private_key } = JSON.parse(credentials);
@@ -374,7 +384,7 @@ export async function exploreGoogle(
   if (!snapshot.end || !snapshot.zone || snapshot.source !== source)
     throw new Error("No snapshot");
   const end = until || snapshot.end;
-  if (end > snapshot.end || end < shift(snapshot.end, -89))
+  if (end > snapshot.end || end < shift(snapshot.end, 1 - maxExploreDays))
     throw new Error("Date out of range");
   const start = shift(end, 1 - days);
   const query = google(await accessToken(), source, snapshot.property);
@@ -444,7 +454,7 @@ export async function exploreGoogle(
     }
   }
   const [series, pages, flows, countries, terms] = await Promise.all([
-    read(["date"], "activeUsers", 180, shift(start, -days)),
+    read(["date"], "activeUsers", days * 2, shift(start, -days)),
     pairs([search ? "page" : page], "screenPageViews"),
     search
       ? pairs(["query", "page"], "clicks", 20)

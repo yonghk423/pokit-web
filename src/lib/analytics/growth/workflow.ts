@@ -23,6 +23,20 @@ function extraAnswers(work: Work) {
   return "응답 " + n + "/" + total + "개 · 추천 " + yes + "회";
 }
 
+export const taskDefinitions: ReadonlyArray<{
+  job: Job;
+  name: string;
+  source: string;
+}> = [
+  { job: "seo", name: "검색 성과 분석", source: "Search Console" },
+  { job: "extra", name: "ChatGPT 추천 점검", source: "ChatGPT Search" },
+  {
+    job: "geo",
+    name: "GEO 점검과 가이드 개선",
+    source: "Google AI Mode · ChatGPT",
+  },
+];
+
 export function dailyTasks(data: Growth, work: Work) {
   const seo = data.seo.find((r) => r.date === work.date);
   const total = seo?.total.now;
@@ -32,7 +46,7 @@ export function dailyTasks(data: Growth, work: Work) {
     extra: !!work.extra.length,
     geo: logged || !!work.fixed.length || !!work.checks.length,
   };
-  const tasks = (["seo", "extra", "geo"] as const).map((job) => {
+  const tasks = taskDefinitions.map(({ job, name }) => {
     const run = work.executions?.[job];
     const audit = data.audits?.["audit-" + job + ":" + work.date];
     const facts = audit?.facts.filter((f) => !f.includes("관찰 지시")) ?? [];
@@ -42,11 +56,6 @@ export function dailyTasks(data: Growth, work: Work) {
       : hasResults[job]
         ? "기록 있음"
         : "기록 없음";
-    const name = {
-      seo: "검색 성과 분석",
-      extra: "ChatGPT 추천 점검",
-      geo: "GEO 점검과 가이드 개선",
-    }[job];
     const unavailable =
       state === "failed"
         ? "실행 실패"

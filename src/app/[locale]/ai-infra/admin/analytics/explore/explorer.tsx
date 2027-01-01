@@ -8,6 +8,7 @@ import {
   type Source,
 } from "@/lib/analytics/model";
 import {
+  maxExploreDays,
   views,
   type Exploration,
   type Plan,
@@ -20,7 +21,7 @@ import css from "./explore.module.css";
 
 function preview(board: Board, source: Source): Exploration | undefined {
   const s = board.snapshots[source],
-    points =
+    history =
       s?.data[
         source === "app"
           ? "appActive"
@@ -28,8 +29,10 @@ function preview(board: Board, source: Source): Exploration | undefined {
             ? "webActive"
             : "clicks"
       ]?.points;
-  if (!points?.length || !s?.end) return;
-  const days = points.length / 2;
+  if (!history || history.length < 2 || !s?.end) return;
+  // The snapshot also serves the longer dashboard presets. Explorer needs two equal windows.
+  const days = Math.min(maxExploreDays, Math.floor(history.length / 2));
+  const points = history.slice(-2 * days);
   return {
     source,
     days,
@@ -188,14 +191,14 @@ export default function Explorer({
             ? "유입 채널 → 화면 · 조회"
             : "유입 채널 → 첫 페이지 · 세션"
         : view === "map"
-          ? "국가별 " + unit + " · 진한 청록일수록 집계 규모가 커요"
+          ? "국가별 " + unit + " · 색이 진할수록 집계 규모가 커요"
           : "검색어와 노출 페이지 · 같은 페이지로 연결된 검색어";
   const entry = rows[active];
   return (
     <section className={css.lab} aria-busy={busy}>
       <div className={styles.heading}>
         <h2>데이터 탐색</h2>
-        <small>최근 90일까지 · 출처별 현지 시간</small>
+        <small>최근 {maxExploreDays}일까지 · 출처별 현지 시간</small>
       </div>
       <div className={styles.box}>
         <form
@@ -240,7 +243,7 @@ export default function Explorer({
               </option>
             ))}
           </select>
-          {[7, 28, 90].map((n) => (
+          {[7, 28, maxExploreDays].map((n) => (
             <PillButton
               key={n}
               disabled={busy}
@@ -321,7 +324,7 @@ export default function Explorer({
                       {view === "map"
                         ? "지도는 Natural Earth 기준이에요. 작은 국가와 지역 미상은 목록에서 확인하세요."
                         : view === "network"
-                          ? "청록은 검색어, 주황은 페이지예요. 선은 함께 노출된 조합을 뜻해요."
+                          ? "검은색은 검색어, 적갈색은 페이지예요. 선은 함께 노출된 조합을 뜻해요."
                           : "Google에서 제공한 상위 항목만 표시해요."}
                     </small>
                   </>

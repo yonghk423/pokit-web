@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { dateIn } from "@/lib/analytics/model";
+import styles from "./analytics.module.css";
 import { Analytics } from "./analytics";
 
 export const metadata: Metadata = {
@@ -8,8 +10,8 @@ export const metadata: Metadata = {
 };
 export default function Page() {
   return (
-    <main lang="ko" className="min-h-screen bg-library-paper text-ink">
-      <Analytics />
+    <main lang="ko" className={styles.desk}>
+      <Analytics reportDate={dateIn("Asia/Seoul")} />
     </main>
   );
 }
