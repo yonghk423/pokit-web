@@ -19,7 +19,7 @@ export function operatorSettings(req: Request) {
   const link = process.env.VILLAGE_OPERATOR_LINK_KEY;
   if (
     process.env.NODE_ENV !== "production" ||
-    process.env.VERCEL_ENV !== "production" ||
+    (process.env.POKIT_CLOUD_RUN ?? process.env.VERCEL_ENV) !== "production" ||
     req.headers.get("host") !== host ||
     !principal ||
     !seal ||

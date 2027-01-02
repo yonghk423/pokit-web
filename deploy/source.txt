@@ -1,0 +1,15 @@
+Dockerfile
+.gcloudignore
+.dockerignore
+package.json
+package-lock.json
+next.config.ts
+tsconfig.json
+src
+public
+scripts
+plugins/web-brief
+.agents/plugins/marketplace.json
+docs/web-brief-install.md
+postcss.config.mjs
+sanity.config.ts

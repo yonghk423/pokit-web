@@ -1,6 +1,20 @@
+import { clientAddress } from "@/lib/client-address";
 import "server-only";
 import { createHmac } from "node:crypto";
 import { getVercelOidcToken } from "@vercel/oidc";
+const gateway = "https://wvvtyaxsedpqiscogrwk.supabase.co/functions/v1/village-gateway";
+async function workloadIdentity() {
+  if (process.env.POKIT_CLOUD_RUN !== "production") return getVercelOidcToken();
+  if (!process.env.K_SERVICE) throw Error("missing service identity");
+  const endpoint = new URL("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity");
+  endpoint.searchParams.set("audience", gateway);
+  const response = await fetch(endpoint, {
+    headers: { "Metadata-Flavor": "Google" }, redirect: "error", cache: "no-store",
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) throw Error("identity");
+  return response.text();
+}
 export const headers = { "Cache-Control": "private, no-store" };
 export function target(req: Request, operator = false) {
   const local =
@@ -10,7 +24,7 @@ export function target(req: Request, operator = false) {
   const origin = local ? "http://localhost:3107" : "https://www.pokitstory.com";
   if (
     (!local &&
-      (process.env.VERCEL_ENV !== "production" ||
+      ((process.env.POKIT_CLOUD_RUN ?? process.env.VERCEL_ENV) !== "production" ||
         req.headers.get("host") !== "www.pokitstory.com")) ||
     (req.method === "POST" &&
       ((operator ? (local || req.headers.has("origin")) : req.headers.get("origin") !== origin) ||
@@ -23,19 +37,20 @@ export function target(req: Request, operator = false) {
     return {
       local: false,
       async rpc(name: Method, body: object) {
-        const token = await getVercelOidcToken();
+        const token = await workloadIdentity();
         const response = await fetch(
-          "https://wvvtyaxsedpqiscogrwk.supabase.co/functions/v1/village-gateway",
+          gateway,
           {
             method: "POST",
             headers: {
               Authorization: "Bearer " + token,
+              ...(process.env.POKIT_CLOUD_RUN ? { "x-pokit-runtime": "cloud-run" } : {}),
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
               name,
               body,
-              address: req.headers.get("x-vercel-forwarded-for"),
+              address: clientAddress(req),
             }),
             redirect: "error",
             cache: "no-store",

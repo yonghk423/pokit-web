@@ -1,10 +1,32 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import { refreshAiTraffic } from "@/lib/analytics/growth/visibility";
 import { loadGrowth, refreshHealth } from "@/lib/analytics/growth/feed";
 import { authorized, Busy, dashboard, reply } from "@/lib/analytics/service";
 
+const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
+const audience = "https://www.pokitstory.com/api/analytics/cron";
+
+// Cloud Scheduler signs a short-lived ID token. No copied bearer secret in
+// the job definition. Keep the existing check for a Vercel rollback.
+async function scheduled(req: Request) {
+  if (!process.env.K_SERVICE) return authorized(req, process.env.CRON_SECRET);
+  const subject = process.env.POKIT_SCHEDULER_SUB;
+  const token = req.headers.get("authorization")?.match(/^Bearer ([\w.-]+)$/)?.[1];
+  if (!token || !subject || !/^\d{15,25}$/.test(subject)) return false;
+  try {
+    await jwtVerify(token, keys, {
+      issuer: "https://accounts.google.com", audience, subject,
+      algorithms: ["RS256"], requiredClaims: ["exp", "iat"], maxTokenAge: 3600,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const maxDuration = 90;
 export async function GET(req: Request) {
-  if (!authorized(req, process.env.CRON_SECRET))
+  if (!(await scheduled(req)))
     return reply({ ok: false }, 401);
   if (!process.env.ANALYTICS_GOOGLE_JSON)
     return reply({ ok: false, skipped: true });

@@ -1,3 +1,4 @@
+import { clientAddress } from "../client-address";
 export function fail(status: number, error: string) {
   return Response.json({ error }, { status });
 }
@@ -6,7 +7,7 @@ export function fail(status: number, error: string) {
 const bursts = new Map<string, { until: number; count: number }>();
 function tooFrequent(req: Request) {
   const address =
-    (process.env.VERCEL ? req.headers.get("x-vercel-forwarded-for") : null) ??
+    clientAddress(req) ??
     "local";
   const now = Date.now();
   for (const [ip, entry] of bursts) if (entry.until <= now) bursts.delete(ip);

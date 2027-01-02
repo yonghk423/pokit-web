@@ -21,7 +21,7 @@ function detectLocale(request: NextRequest): Locale {
     return cookie;
   }
 
-  const country = request.headers.get("x-vercel-ip-country");
+  const country = process.env.POKIT_CLOUD_RUN ? null : request.headers.get("x-vercel-ip-country");
   if (country === "KR") {
     return "ko";
   }
@@ -68,6 +68,16 @@ function withRequestHints(request: NextRequest, pathname: string) {
 }
 
 export function middleware(request: NextRequest) {
+  // Standalone Next may resolve absolute locations against its internal bind address.
+  function redirect(target: URL | NextRequest["nextUrl"], status = 307) {
+    const url = new URL(target.toString());
+    if (process.env.POKIT_CLOUD_RUN === "production") {
+      url.protocol = "https:";
+      url.host = "www.pokitstory.com";
+      url.port = "";
+    }
+    return NextResponse.redirect(url, status);
+  }
   const { pathname } = request.nextUrl;
   // Keep the bookmark independent of locale detection and retain admin layout hints.
   const analyticsPath = "/ko/ai-infra/admin/analytics";
@@ -81,7 +91,7 @@ export function middleware(request: NextRequest) {
   if (pathname === analyticsPath) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/infra";
-    return NextResponse.redirect(destination);
+    return redirect(destination);
   }
   // Retired public tools and their legacy aliases must not enter locale routing.
   if (
@@ -95,7 +105,7 @@ export function middleware(request: NextRequest) {
     });
   }
   if (/^\/(ko|en|ja|zh-TW)\/app\/library\/notes$/.test(pathname)) {
-    return NextResponse.redirect(new URL("/app/village", request.url));
+    return redirect(new URL("/app/village", request.url));
   }
   if (pathname === "/app/village") {
     const response = NextResponse.next({ request: { headers: withRequestHints(request, pathname) } });
@@ -118,7 +128,7 @@ export function middleware(request: NextRequest) {
     const webLocale = saved && ["ko", "en", "ja", "zh-TW"].includes(saved)
       ? saved : /zh-(TW|HK|Hant)/i.test(language) ? "zh-TW" : detectLocale(request);
     const destination = request.nextUrl.clone(); destination.pathname = `/${webLocale}/yourday-web`;
-    return NextResponse.redirect(destination);
+    return redirect(destination);
   }
 
 
@@ -127,7 +137,7 @@ export function middleware(request: NextRequest) {
     pathname === "/_next/static/media/stationery-highlighter-yellow.0rj4p6.ohm_.8.png" ||
     pathname === "/_next/static/media/stationery-highlighter-yellow.0rj4p6.ohm_.8.png-3"
   ) {
-    return NextResponse.redirect(new URL("/images/stationery-highlighter-yellow.png", request.url), 308);
+    return redirect(new URL("/images/stationery-highlighter-yellow.png", request.url), 308);
   }
 
   if (
@@ -146,7 +156,7 @@ export function middleware(request: NextRequest) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = retiredArticlePath;
     redirectUrl.searchParams.delete("locale");
-    return NextResponse.redirect(redirectUrl, 308);
+    return redirect(redirectUrl, 308);
   }
 
   const localeParam = request.nextUrl.searchParams.get("locale");
@@ -154,7 +164,7 @@ export function middleware(request: NextRequest) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.searchParams.delete("locale");
     redirectUrl.pathname = switchLocalePath(redirectUrl.pathname, localeParam);
-    const response = NextResponse.redirect(redirectUrl);
+    const response = redirect(redirectUrl);
     response.cookies.set(LOCALE_COOKIE, localeParam, {
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
@@ -173,7 +183,7 @@ export function middleware(request: NextRequest) {
         const redirectUrl = request.nextUrl.clone();
         redirectUrl.pathname = `/${firstSegment}/articles/${encodeURIComponent(slug)}`;
         redirectUrl.searchParams.delete("article");
-        return NextResponse.redirect(redirectUrl, 308);
+        return redirect(redirectUrl, 308);
       }
     }
 
@@ -205,7 +215,7 @@ export function middleware(request: NextRequest) {
     redirectUrl.pathname = prefixPath(locale, pathname);
   }
 
-  const response = NextResponse.redirect(redirectUrl);
+  const response = redirect(redirectUrl);
   if (!request.cookies.get(LOCALE_COOKIE)) {
     response.cookies.set(LOCALE_COOKIE, locale, {
       path: "/",
