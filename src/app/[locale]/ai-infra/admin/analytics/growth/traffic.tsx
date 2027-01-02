@@ -20,6 +20,7 @@ import {
 } from "@/lib/analytics/model";
 import { dayRange, sample, type Growth } from "@/lib/analytics/growth/model";
 import type { WindowStats, PageStat } from "@/lib/analytics/traffic";
+import { Referrals } from "./referrals";
 import s from "./traffic.module.css";
 
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -457,8 +458,9 @@ function Story({ stats }: { stats: WindowStats }) {
     <>
       {stats.users ? (
         <>
-          <Daylight stats={stats} />
-          <Visitors stats={stats} />
+          <Daylight key={"store-" + stats.daily.length} stats={stats} />
+          <Referrals stats={stats} />
+          <Visitors key={"visits-" + stats.daily.length} stats={stats} />
           <div className={s.grid}>
             <section className={s.box}>
               <div className={s.row}>
@@ -727,7 +729,7 @@ export function TrafficPanel({
         <p role="status">최근 수집이 지연돼 {data.end} 기준 기록을 표시해요.</p>
       )}
       {stats ? (
-        <Story key={period} stats={stats} />
+        <Story stats={stats} />
       ) : loading ? (
         <p className={s.missing} role="status">
           방문 기록을 불러오고 있어요.

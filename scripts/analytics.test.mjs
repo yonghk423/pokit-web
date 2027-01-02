@@ -783,6 +783,125 @@ test("limited traffic never becomes a zero-click report", async (t) => {
   );
 });
 
+function sourceFixture(t, limited = "") {
+  const row = (dimensions, ...values) => ({
+    dimensionValues: dimensions.map((value) => ({ value })),
+    metricValues: values.map((v) => ({ value: String(v) })),
+  });
+  const key = "last180";
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    const report = JSON.parse(options.body);
+    const dims = report.dimensions.map((d) => d.name).join(",");
+    const filters = JSON.stringify(report.dimensionFilter);
+    const store = filters.includes("daylight_store_click");
+    const result = { metadata: { timeZone: "Asia/Seoul" }, rows: [] };
+    if (dims === "date") {
+      result.rows = [row(["20261227", key], store ? 2 : 20)];
+      result.totals = [row(["RESERVED_TOTAL", key], store ? 2 : 20)];
+    }
+    if (dims.startsWith("sessionSource")) {
+      assert.match(filters, /platform.*web/);
+      if (store) assert.match(filters, /orGroup.*linkUrl.*6762331629/);
+      if (limited === (store ? "clicks" : dims))
+        result.metadata.subjectToThresholding = true;
+      if (dims === "sessionSource") {
+        assert.equal(report.dateRanges.length, 4);
+        assert.deepEqual(
+          report.metrics.map((m) => m.name),
+          store
+            ? ["totalUsers"]
+            : [
+                "totalUsers",
+                "activeUsers",
+                "sessions",
+                "engagedSessions",
+                "userEngagementDuration",
+              ],
+        );
+        result.rows = store
+          ? [row(["threads", key], 2), row(["chatgpt.com", key], 1)]
+          : [
+              "threads",
+              "chatgpt.com",
+              "www.perplexity.ai",
+              "gemini.google.com",
+              "notchatgpt.com",
+              "(not set)",
+              "(direct)",
+              "private@example.org",
+              "secret?code=abc",
+              "127.0.0.1",
+              "https://private.test",
+            ].map((name) => row([name, key], 4, 3, 8, 5, 125));
+      } else if (dims === "sessionSource,landingPage") {
+        result.rows = [
+          row(["threads", "/ko/app?token=secret", key], 3),
+          row(["threads", "/ko/app", key], 2),
+          row(["threads", "/ko/admin/private", key], 6),
+          row(["chatgpt.com", "/en", key], 1),
+        ];
+      } else if (dims === "sessionSource,date") {
+        assert.equal(report.dateRanges.length, 1);
+        result.rows = ["20261226", "20261227"].map((day) =>
+          store ? row(["threads", day], 2) : row(["threads", day], 4, 3),
+        );
+      }
+    }
+    return Response.json(result);
+  });
+}
+
+test("site conversions use period users, separate source labels and safe landing pages", async (t) => {
+  sourceFixture(t);
+  const { windows } = await collectTraffic("test", "123456", end);
+  const report = windows[180].referrals;
+  assert.equal(report.limited, true);
+  const sites = Object.fromEntries(report.sites.map((s) => [s.source, s]));
+  const site = sites.threads;
+  assert.deepEqual(
+    [
+      site.users,
+      site.active,
+      site.sessions,
+      site.engaged,
+      site.seconds,
+      site.store,
+    ],
+    [4, 3, 8, 5, 125, 2],
+  );
+  assert.deepEqual(site.daily[end], { sessions: 4, users: 3 });
+  assert.equal(site.dailyStore[end], 2);
+  assert.equal(windows[180].store, 2);
+  assert.deepEqual(site.landings, [{ path: "/ko/app", value: 5 }]);
+  assert.deepEqual(sites["chatgpt.com"].landings, [{ path: "/en", value: 1 }]);
+  for (const name of ["chatgpt.com", "www.perplexity.ai", "gemini.google.com"])
+    assert.equal(sites[name].kind, "ai");
+  assert.equal(sites["notchatgpt.com"].kind, "site");
+  assert.equal(sites["notchatgpt.com"].store, 0);
+  assert.equal(sites["(direct)"].kind, "direct");
+  assert.equal(sites["(not set)"].kind, "unknown");
+  assert.doesNotMatch(JSON.stringify(report), /private|secret|127\.0\.0/);
+});
+
+test("missing site click reports stay unknown without discarding Story data", async (t) => {
+  sourceFixture(t, "clicks");
+  const w = (await collectTraffic("test", "123456", end)).windows[180];
+  assert.equal(w.store, 2);
+  assert.ok(w.referrals.sites.length > 0);
+  assert.ok(
+    w.referrals.sites.every(
+      (site) => site.store === null && site.dailyStore === null,
+    ),
+  );
+});
+
+test("restricted site data does not invalidate the aggregate traffic window", async (t) => {
+  sourceFixture(t, "sessionSource");
+  const w = (await collectTraffic("test", "123456", end)).windows[180];
+  assert.equal(w.referrals, undefined);
+  assert.equal(w.users, 20);
+});
+
 test("long range charts align older snapshots without inventing measurements", () => {
   const fact = evidence(data().snapshots.search, "clicks", 180);
   assert.equal(fact.points.length, 360);

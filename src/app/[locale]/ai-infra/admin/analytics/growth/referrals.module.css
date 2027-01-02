@@ -1,0 +1,342 @@
+.sources {
+  margin-top: 14px;
+  border: 1px solid var(--edge);
+  padding: clamp(16px, 1.7vw, 24px);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.row,
+.filters,
+.summary,
+.legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.row {
+  justify-content: space-between;
+}
+.sources .row h3 {
+  margin: 0;
+}
+.row + .row {
+  margin: 8px 0 12px;
+}
+.filters {
+  gap: 0;
+  border: 1px solid var(--edge);
+}
+.filters button {
+  border: 0;
+  padding: 6px 12px;
+  background: transparent;
+}
+.filters button + button {
+  border-inline-start: 1px solid var(--edge);
+}
+.sources .filters button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.sources .row select[aria-label] {
+  width: auto;
+  max-width: 100%;
+  font-size: 13px;
+  margin: 0;
+  padding: 6px 10px;
+  min-height: 36px;
+}
+.summary {
+  padding: 14px 16px;
+  border-block: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--plot-teal) 8%, transparent);
+  gap: 8px 18px;
+}
+.summary strong {
+  font-size: 19px;
+  margin-right: auto;
+}
+.summary b {
+  font-size: 22px;
+  color: var(--value-teal);
+  margin-left: 5px;
+  white-space: nowrap;
+}
+.summary span:first-of-type b {
+  color: var(--value-blue);
+}
+.scroll,
+.landings ol {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding-inline-end: 16px;
+}
+.scroll {
+  margin-inline-end: -10px;
+  max-height: 295px;
+  scroll-padding-top: 42px;
+  margin-block: 12px 8px;
+}
+.sources .scroll table {
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.sources .scroll :is(td, th) {
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.sources th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 40px;
+}
+.sources .scroll :is(td, th):first-child {
+  width: 25%;
+  white-space: normal;
+}
+.sources .clicks {
+  --column: var(--value-teal);
+  font-weight: 700;
+}
+.sources .scroll :is(td, th):last-child {
+  width: 16%;
+}
+.sources td:nth-child(2) {
+  color: var(--value-blue);
+  font-weight: 600;
+}
+.sources tr[data-selected="true"] {
+  background: color-mix(in srgb, var(--plot-teal) 8%, transparent);
+}
+.sources tr[data-selected="true"] td:first-child {
+  box-shadow: inset 3px 0 var(--plot-teal);
+}
+.sources tbody tr {
+  cursor: pointer;
+}
+.sources td button {
+  width: 100%;
+  padding: 0;
+  justify-content: flex-start;
+  text-align: left;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: transparent;
+}
+.sources td button[aria-pressed="true"] {
+  color: var(--value-teal);
+  font-weight: 700;
+}
+.clicks i,
+.clicks i span {
+  display: block;
+  height: 4px;
+}
+.clicks i {
+  margin-top: 4px;
+  background: var(--shade);
+}
+.clicks i span {
+  background: var(--plot-teal);
+}
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  margin: 18px 0 12px;
+  padding-block: 18px;
+  border-block: 1px dotted var(--edge);
+  gap: 20px;
+}
+.landings {
+  border-inline-start: 1px solid var(--rule);
+  padding-inline-start: 20px;
+  min-width: 0;
+}
+.landings h4 {
+  margin: 6px 0;
+}
+.landings ol {
+  margin-block: 10px 0;
+  max-height: 200px;
+  list-style: none;
+}
+.landings li,
+.bars > div,
+.tip div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.landings li {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+}
+.landings b,
+.bars b,
+.tip b {
+  white-space: nowrap;
+  color: var(--value-blue);
+}
+.sources > small,
+.landings small {
+  display: block;
+}
+.trend {
+  min-width: 0;
+}
+.legend {
+  margin-block: 10px;
+  font-size: 12px;
+  gap: 5px 16px;
+}
+.legend span {
+  font-weight: 600;
+}
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  border-top: 3px solid var(--series);
+  margin: 0 6px 3px 0;
+}
+.legend span:nth-child(2)::before {
+  border-top-style: dashed;
+}
+.legend span:nth-child(3)::before {
+  border-top-style: dotted;
+}
+.sources [data-ink="teal"] {
+  --series: var(--plot-teal);
+}
+.sources [data-ink="blue"] {
+  --series: var(--plot-blue);
+}
+.sources [data-ink="violet"] {
+  --series: var(--plot-violet);
+}
+.plot {
+  height: 195px;
+  min-width: 0;
+}
+.tip {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  padding: 8px 10px;
+  font-size: 12px;
+  max-width: min(210px, 53vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bars > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(
+      40px,
+      max-content
+    );
+  padding-block: 10px;
+}
+.bars i {
+  height: 8px;
+  background: var(--series);
+}
+.bars b {
+  text-align: right;
+}
+@media (max-width: 960px) {
+  .sources .scroll :is(td, th) {
+    padding-inline: 5px;
+  }
+  .detail {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .extra {
+    display: none;
+  }
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landings {
+    border: 0;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--rule);
+  }
+  .summary {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px;
+    font-size: 12px;
+  }
+  .summary strong {
+    grid-column: 1/-1;
+    font-size: 16px;
+  }
+  .summary span[aria-hidden] {
+    display: none;
+  }
+  .summary b {
+    display: block;
+    margin-left: 0;
+    font-size: 19px;
+  }
+  .sources .scroll :is(td, th):first-child {
+    width: 40%;
+  }
+}
+@media (max-width: 560px) {
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+    width: 100%;
+  }
+  .filters button {
+    padding-inline: 3px;
+  }
+  .sources .scroll :is(td, th) {
+    padding-inline: 4px;
+  }
+  .sources .scroll :is(td, th):first-child {
+    width: auto;
+    padding-left: 6px;
+  }
+  .sources .scroll :is(td, th):last-child {
+    width: 23%;
+  }
+  .summary {
+    padding-inline: 6px;
+    gap: 6px;
+  }
+  .summary b {
+    font-size: 17px;
+  }
+  .sources .row select[aria-label] {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .sources .scroll :is(td, th) {
+    padding-inline: 2px;
+  }
+  .sources th {
+    font-size: 11px;
+  }
+  .summary {
+    font-size: 11px;
+  }
+  .summary b {
+    font-size: 15px;
+  }
+}
