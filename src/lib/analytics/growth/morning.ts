@@ -1,5 +1,18 @@
-import type { Work, Probe, Reading, Milestone, Job, Execution } from "./model";
-export const jobs = { seo: "SEO", geo: "GEO", extra: "ChatGPT 별도 점검" };
+import type {
+  Work,
+  Probe,
+  Reading,
+  Milestone,
+  Job,
+  Execution,
+  GeminiProbe,
+} from "./model";
+export const jobs = {
+  seo: "SEO",
+  geo: "GEO",
+  extra: "ChatGPT 별도 점검",
+  gemini: "Gemini 웹 검색",
+};
 export const states = {
   done: "완료",
   partial: "일부 완료",
@@ -45,6 +58,23 @@ export function mergeProbes(previous: Probe[], current: Probe[]): Probe[] {
   return Array.from(ids, (id) => answers.get(id)!);
 }
 
+export function mergeGemini(previous: GeminiProbe[], current: GeminiProbe[]) {
+  const saved = new Map(previous.map((p) => [p.question, p]));
+  return current.map((row) => {
+    const prior = saved.get(row.question);
+    if (prior?.recommended == null) return row;
+    if (row.recommended == null) return prior;
+    // Keep each answer paired with its own sources, even on partial retries.
+    if (
+      row.citationStatus === "URL 미확인" &&
+      (prior.citationStatus !== "URL 미확인" ||
+        prior.citations.length > row.citations.length)
+    )
+      return prior;
+    return row;
+  });
+}
+
 export function combine(
   work: Work[],
   seo: Reading[],
@@ -59,6 +89,8 @@ export function combine(
     if (kind === "extra") {
       const probes = payload as Probe[];
       if (probes.length) w.extra = mergeProbes(w.extra, probes);
+    } else if (kind === "gemini") {
+      w.gemini = payload as GeminiProbe[];
     } else if (kind.startsWith("status-")) {
       const key = kind.slice(7);
       if (

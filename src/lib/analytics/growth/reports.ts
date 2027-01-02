@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { Answer, Probe, Work } from "./model";
+import { dateIn } from "../model";
+import type { Answer, GeminiProbe, Probe, Work } from "./model";
 type Block = {
   style?: string;
   text?: string;
@@ -42,6 +43,98 @@ const observation = z.strictObject({
   google: z.boolean().nullable(),
   chat: z.boolean().nullable(),
 });
+
+export const webQuestions = [
+  "다이어리 앱 추천",
+  "아이폰 다이어리 앱 추천",
+  "사진 일기 앱 추천",
+  "독서 기록 앱 추천",
+  "읽은 책을 내 서재에 모아 볼 수 있는 아이폰 앱은?",
+  "사진 일기를 쓰고 읽은 책과 서재도 한곳에서 관리할 수 있는 아이폰 앱을 추천해줘.",
+  "산문이나 소설을 주제별로 둘러보고 다음에 읽을 책을 고를 수 있는 온라인 책장 사이트는?",
+];
+
+// Only the observed public source destinations may leave the local report.
+const citationUrl = z
+  .httpUrl()
+  .max(2048)
+  .refine((href) => {
+    const url = new URL(href);
+    return (
+      !url.username &&
+      !url.password &&
+      !/^(?:gemini|accounts)\.google\.com$/i.test(url.hostname) &&
+      ![...url.searchParams.keys()].some((key) =>
+        /^(?:token|access_token|auth|session|signature|key|api_key|code)$/i.test(
+          key,
+        ),
+      )
+    );
+  });
+const geminiReport = z.object({
+  observedDate: z.iso.date(),
+  updatedAt: z.iso.datetime({ offset: true }),
+  rows: z
+    .array(
+      z.object({
+        question: publicText(180),
+        status: z.enum(["측정 완료", "미측정"]),
+        webSearchVerified: z.boolean(),
+        daylightRecommendation: z.enum(["추천", "미추천", "미측정"]),
+        bodyCitations: z.array(z.object({ url: citationUrl })).max(50),
+        citationStatus: z.enum(["확인", "출처 없음", "URL 미확인", "미측정"]),
+        reason: z
+          .enum([
+            "웹 검색 미확인",
+            "로그인 필요",
+            "접속 오류",
+            "응답 미완료",
+            "접근 제한",
+          ])
+          .optional(),
+      }),
+    )
+    .length(webQuestions.length),
+});
+
+export function parseGeminiReport(raw: unknown, date: string): GeminiProbe[] {
+  const { observedDate, updatedAt, rows } = geminiReport.parse(raw);
+  if (
+    observedDate !== date ||
+    dateIn("Asia/Seoul", new Date(updatedAt)) !== date
+  )
+    throw Error("Unexpected Gemini observation date");
+  return rows.map((row, i) => {
+    const { question, citationStatus, daylightRecommendation } = row;
+    if (question.normalize("NFC") !== webQuestions[i])
+      throw Error("Unexpected Gemini question");
+    if (row.status !== "측정 완료" || !row.webSearchVerified) {
+      return {
+        question,
+        recommended: null,
+        citations: [],
+        citationStatus: "미측정",
+        reason:
+          row.reason ??
+          (row.webSearchVerified ? "응답 미완료" : "웹 검색 미확인"),
+      };
+    }
+    const citations = [...new Set(row.bodyCitations.map((c) => c.url))];
+    if (
+      daylightRecommendation === "미측정" ||
+      citationStatus === "미측정" ||
+      (citationStatus === "확인" && !citations.length) ||
+      (citationStatus === "출처 없음" && citations.length)
+    )
+      throw Error("Incomplete Gemini observation");
+    return {
+      question,
+      recommended: daylightRecommendation === "추천",
+      citations,
+      citationStatus,
+    };
+  });
+}
 
 // Only this public summary goes to /infra. Drafts, raw answers, citations and
 // local debugging notes stay in the automation's dated working directory.

@@ -295,12 +295,26 @@
   margin-bottom: 6px;
   font-weight: 600;
 }
-.probe span {
+.probe > span {
   flex: 1;
 }
 .probe b {
   font-size: 12px;
   min-width: 110px;
+}
+.citations {
+  display: flex;
+  flex-basis: 100%;
+  min-width: 0;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.panel .citations a {
+  max-width: 100%;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
 }
 @media (max-width: 760px) {
   .metrics {
@@ -313,7 +327,7 @@
   .detail {
     grid-template-columns: 1fr;
   }
-  .probe span {
+  .probe > span {
     flex-basis: 100%;
   }
   .row {
@@ -329,7 +343,8 @@
   max-width: 100%;
 }
 
-.block {
+.block,
+.panel details {
   scroll-margin-top: 18px;
 }
 .list button small {

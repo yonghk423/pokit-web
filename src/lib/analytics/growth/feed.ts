@@ -14,7 +14,7 @@ export async function loadGrowth(save = false): Promise<Growth> {
   );
   const [rows, live] = await Promise.all([
     records(
-      'slot in ["archive","milestones","searchHealth","aiTraffic"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"status-") || string::startsWith(slot,"audit-")',
+      'slot in ["archive","milestones","searchHealth","aiTraffic"] || string::startsWith(slot,"geo:") || string::startsWith(slot,"seo:") || string::startsWith(slot,"extra:") || string::startsWith(slot,"gemini:") || string::startsWith(slot,"status-") || string::startsWith(slot,"audit-")',
     ),
     search().catch(() => undefined),
   ]);
@@ -42,9 +42,7 @@ export async function loadGrowth(save = false): Promise<Growth> {
     await mutate([
       { createOrReplace: documentFor({ id: "archive", payload: merged }) },
     ]);
-  const logs = rows.filter(
-    (r) => r.id.startsWith("extra:") || r.id.startsWith("status-"),
-  );
+  const logs = rows.filter((r) => /^(extra:|gemini:|status-)/.test(r.id));
   return {
     ...merged,
     aiTraffic: rows.find((r) => r.id === "aiTraffic")?.payload,

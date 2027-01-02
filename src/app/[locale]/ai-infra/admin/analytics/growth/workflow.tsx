@@ -47,7 +47,7 @@ function SymbolMark({ kind }: { kind: Job | "refresh" }) {
           <circle cx="8" cy="35" r="3.4" fill="currentColor" />
         </g>
       )}
-      {kind === "extra" && (
+      {(kind === "extra" || kind === "gemini") && (
         <>
           <path d="M19 44q7 12 25 8l11 5-3-9q9-6 7-16-1-6-8-10" />
           <path d="M5 26C6 2 49 1 50 24q0 18-26 19l-13 7 3-10q-9-5-9-14Z" />
@@ -125,7 +125,7 @@ export function DailyWorkflow({
   error,
 }: {
   data?: Growth;
-  onCompare: (day: string, guide?: string) => void;
+  onCompare: (day: string, guide?: string, showGemini?: boolean) => void;
   refresh: () => void;
   busy: boolean;
   error: boolean;
@@ -184,6 +184,7 @@ export function DailyWorkflow({
     active.state !== "failed" &&
     active.state !== "running";
   const hasGuide = showGeo && work.guides.length === 1;
+  const showGemini = active.job === "gemini" && !!work.gemini?.length;
   const changeSummary =
     showGeo &&
     active.facts.find((f) => f.startsWith("가이드 1 · "))?.split(" / ")[0];
@@ -294,10 +295,14 @@ export function DailyWorkflow({
           )}
           <PillButton
             onClick={() =>
-              onCompare(work.date, hasGuide ? work.guides[0] : undefined)
+              onCompare(
+                work.date,
+                hasGuide ? work.guides[0] : undefined,
+                showGemini,
+              )
             }
           >
-            작업과 성과 보기 ↓
+            {showGemini ? "질문과 인용 URL 보기 ↓" : "작업과 성과 보기 ↓"}
           </PillButton>
         </div>
       </div>

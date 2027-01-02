@@ -792,7 +792,79 @@ test("long range charts align older snapshots without inventing measurements", (
   assert.equal(fact.previous, null);
 });
 
-import { parseInfraReport } from "../src/lib/analytics/growth/reports.ts";
+import {
+  parseInfraReport,
+  parseGeminiReport,
+  webQuestions,
+} from "../src/lib/analytics/growth/reports.ts";
+import { mergeGemini } from "../src/lib/analytics/growth/morning.ts";
+
+test("Gemini web answers and public citations survive retries independently of ChatGPT", () => {
+  const date = "2027-01-02";
+  const url = "https://www.pokitstory.com/ko/app";
+  const report = {
+    observedDate: date,
+    updatedAt: "2027-01-01T16:00:00Z",
+    rows: webQuestions.map((question, index) => ({
+      question,
+      status: "측정 완료",
+      webSearchVerified: index !== 0,
+      daylightRecommendation: index === 5 ? "추천" : "미추천",
+      citationStatus: index === 5 ? "확인" : "출처 없음",
+      bodyCitations: index === 5 ? [{ url }, { url }] : [],
+      notes: "private",
+    })),
+  };
+  const rows = parseGeminiReport(report, date);
+  assert.equal(rows[0].recommended, null);
+  assert.equal(rows[1].recommended, false);
+  assert.deepEqual(rows[5].citations, [url]);
+  assert.equal(rows[5].recommended, true);
+  assert.equal("notes" in rows[5], false);
+  const retry = parseGeminiReport(report, date);
+  retry[5] = { ...retry[0], question: rows[5].question };
+  assert.deepEqual(mergeGemini(rows, retry), rows);
+  retry[5] = {
+    ...rows[5],
+    recommended: false,
+    citations: [],
+    citationStatus: "URL 미확인",
+  };
+  assert.deepEqual(mergeGemini(rows, retry)[5], rows[5]);
+  retry[5].citationStatus = "출처 없음";
+  assert.deepEqual(mergeGemini(rows, retry)[5], retry[5]);
+  const gemini = { id: "gemini:" + date, payload: rows };
+  assert.equal(documentFor(gemini).slot, gemini.id);
+  const [work] = combine(
+    [],
+    [],
+    [
+      gemini,
+      {
+        id: "extra:" + date,
+        payload: [{ question: webQuestions[5], google: null, chat: false }],
+      },
+    ],
+  );
+  assert.equal(sample(work, "extra").yes, 0);
+  assert.equal(work.gemini[5].recommended, true);
+  assert.match(
+    dailyTasks({ seo: [] }, work).find((t) => t.job === "gemini").summary,
+    /6\/7개 · 추천 1회/,
+  );
+  assert.throws(() => parseGeminiReport(report, "2027-01-01"));
+  assert.throws(() =>
+    parseGeminiReport({ ...report, rows: report.rows.toReversed() }, date),
+  );
+  for (const bad of [
+    "javascript:alert(1)",
+    "https://user:pass@example.com",
+    "https://gemini.google.com/app/private",
+  ]) {
+    report.rows[5].bodyCitations = [{ url: bad }];
+    assert.throws(() => parseGeminiReport(report, date));
+  }
+});
 import { recorded } from "../src/lib/analytics/growth/model.ts";
 const directReport = {
   date: "2026-12-31",

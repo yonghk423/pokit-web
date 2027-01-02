@@ -30,6 +30,7 @@ export const taskDefinitions: ReadonlyArray<{
 }> = [
   { job: "seo", name: "검색 성과 분석", source: "Search Console" },
   { job: "extra", name: "ChatGPT 추천 점검", source: "ChatGPT Search" },
+  { job: "gemini", name: "Gemini 추천 점검", source: "Gemini 웹 검색" },
   {
     job: "geo",
     name: "GEO 점검과 가이드 개선",
@@ -44,9 +45,12 @@ export function dailyTasks(data: Growth, work: Work) {
   const hasResults: Record<Job, boolean> = {
     seo: !!seo,
     extra: !!work.extra.length,
+    gemini: !!work.gemini?.length,
     geo: logged || !!work.fixed.length || !!work.checks.length,
   };
-  const tasks = taskDefinitions.map(({ job, name }) => {
+  const tasks = taskDefinitions.filter(({ job }) =>
+    job !== "gemini" || hasResults.gemini || work.executions?.gemini,
+  ).map(({ job, name }) => {
     const run = work.executions?.[job];
     const audit = data.audits?.["audit-" + job + ":" + work.date];
     const facts = audit?.facts.filter((f) => !f.includes("관찰 지시")) ?? [];
@@ -76,6 +80,14 @@ export function dailyTasks(data: Growth, work: Work) {
           "회";
         description = seo.end + "까지 28일간의 Google 검색 실적이에요.";
       }
+    } else if (job === "gemini" && work.gemini?.length) {
+      const measured = work.gemini.filter((row) => row.recommended !== null);
+      const yes = measured.filter((row) => row.recommended).length;
+      title = "Gemini 웹 검색에서 Daylight 추천 여부 확인";
+      summary = measured.length
+        ? `응답 ${measured.length}/${work.gemini.length}개 · 추천 ${yes}회`
+        : `${work.gemini.length}개 질문 모두 미측정`;
+      description = "ChatGPT 별도 질문과 같은 7문항을 각각 새 채팅에서 확인해요.";
     } else if (job === "extra") {
       title = "비로그인 ChatGPT 검색에서 Daylight 추천 여부 확인";
       if (work.extra.length) {
@@ -89,7 +101,7 @@ export function dailyTasks(data: Growth, work: Work) {
             work.extra.length +
             "개 질문의 응답을 확인했어요.";
       }
-    } else {
+    } else if (job === "geo") {
       title = logged
         ? work.title
         : "Google AI Mode와 ChatGPT 검색에서 추천 여부 확인";
@@ -118,7 +130,7 @@ export function dailyTasks(data: Growth, work: Work) {
       facts: state === "running" || state === "failed" ? [] : facts,
     };
   });
-  // The three schedules are independent. Times are last recorded states, not start times.
+  // Times reflect the last recorded state of each job.
   return tasks.sort((a, b) =>
     (a.time ?? "99:99").localeCompare(b.time ?? "99:99"),
   );

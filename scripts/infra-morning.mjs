@@ -1,4 +1,4 @@
-// Run with node --env-file=.env.local --import tsx scripts/infra-morning.mjs seo|geo|extra done|running|partial|failed [KST date]
+// Run with node --env-file=.env.local --import tsx scripts/infra-morning.mjs seo|geo|extra|gemini done|running|partial|failed [KST date]
 import {
   capture,
   unknown,
@@ -13,14 +13,21 @@ import { z } from "zod";
 import { shift, dateIn } from "../src/lib/analytics/model.ts";
 import {
   answer,
+  parseGeminiReport,
   parseInfraReport,
 } from "../src/lib/analytics/growth/reports.ts";
 import {
   jobs,
+  mergeGemini,
   mergeProbes,
   states,
 } from "../src/lib/analytics/growth/morning.ts";
-import { documentFor, mutate, records } from "../src/lib/analytics/sanity.ts";
+import {
+  documentFor,
+  mutate,
+  records,
+  query,
+} from "../src/lib/analytics/sanity.ts";
 process.env.INFRA_SANITY_TOKEN ??= process.env.SANITY_API_WRITE_TOKEN;
 const [job, status, ...args] = process.argv.slice(2);
 const date = args.find((v) => !v.startsWith("--")) ?? dateIn("Asia/Seoul");
@@ -68,6 +75,12 @@ async function source() {
       { id: "source-seo:" + date, payload: raw },
     ];
   }
+  if (job === "gemini") {
+    const raw = read(
+      root + "pokit-web-daylight-geo-daily-check/gemini-web-" + date + ".json",
+    );
+    return [{ id: "gemini:" + date, payload: parseGeminiReport(raw, date) }];
+  }
   if (job === "extra") {
     const raw = read(
       root + "pokit-web-daylight-geo-daily-check/chatgpt-web-" + date + ".json",
@@ -90,6 +103,24 @@ async function source() {
 const baseline = "baseline-geo:" + date;
 const audit = "audit-" + job + ":" + date;
 async function inspect(rows, current) {
+  if (job === "gemini") {
+    const probes = rows[0].payload;
+    const measured = probes.filter((r) => r.recommended !== null);
+    const yes = measured.filter((r) => r.recommended).length;
+    const urls = measured.reduce((n, r) => n + r.citations.length, 0);
+    const missing = measured.filter(
+      (r) => r.citationStatus === "URL 미확인",
+    ).length;
+    return {
+      result:
+        measured.length === probes.length && !missing ? "confirmed" : "partial",
+      rule: "Gemini 웹 검색과 질문별 인용 URL",
+      facts: [
+        `Gemini 웹 검색 확인 ${measured.length}/${probes.length} · Daylight 추천 ${yes}건`,
+        `인용 URL ${urls}개 · URL 미확인 질문 ${missing}개`,
+      ],
+    };
+  }
   if (job === "seo") {
     const raw = rows.find((r) => r.id === "source-seo:" + date).payload;
     const top = raw.queries
@@ -120,7 +151,9 @@ async function inspect(rows, current) {
   );
 }
 async function save(state, rows = []) {
-  const all = [...rows, { id: "status-" + job + ":" + date, payload: state }];
+  const run = { id: "status-" + job + ":" + date, payload: state };
+  const all = [...rows, run];
+  let geminiRevision;
   // Keep the earliest snapshot for the day, including on a retry.
   if (
     state === "running" &&
@@ -133,7 +166,16 @@ async function save(state, rows = []) {
   }
   if (state === "done" || state === "partial") {
     let current;
-    if (job === "extra") {
+    if (job === "gemini") {
+      const row = rows[0];
+      const previous = await query("*[_id==$id][0]{_rev,json}", {
+        id: documentFor(row)._id,
+      });
+      if (previous) {
+        geminiRevision = previous._rev;
+        row.payload = mergeGemini(JSON.parse(previous.json), row.payload);
+      }
+    } else if (job === "extra") {
       const { id, payload } = rows[0];
       const previous = (await records("slot==$slot", { slot: id }))[0]?.payload;
       if (previous) rows[0].payload = mergeProbes(previous, payload);
@@ -152,15 +194,28 @@ async function save(state, rows = []) {
     const result = await inspect(rows, current).catch(() =>
       unknown("검증 원본을 읽지 못했어요."),
     );
+    if (job === "gemini" && result.result !== "confirmed") {
+      state = "partial";
+      run.payload = state;
+    }
     if (state === "partial" && result.result === "confirmed")
       result.result = "partial";
     all.push({ id: audit, payload: result });
   }
-  const changes = all.map((row) =>
-    row.id === baseline
-      ? { createIfNotExists: documentFor(row) }
-      : { createOrReplace: documentFor(row) },
-  );
+  const changes = all.map((row) => {
+    const doc = documentFor(row);
+    if (row.id === baseline) return { createIfNotExists: doc };
+    if (row.id !== "gemini:" + date) return { createOrReplace: doc };
+    // A concurrent retry must re-read the day's observations before merging.
+    if (!geminiRevision) return { create: doc };
+    return {
+      patch: {
+        id: doc._id,
+        ifRevisionID: geminiRevision,
+        set: { json: doc.json, recordedAt: doc.recordedAt },
+      },
+    };
+  });
   await mutate(changes);
   const stored = await records("slot in $keys", { keys: all.map((r) => r.id) });
   for (const r of all) {

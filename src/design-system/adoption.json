@@ -13,7 +13,7 @@
     "DisplayHeading": 3,
     "LanguageSwitcher": 3,
     "PillButton": 97,
-    "PillLink": 18,
+    "PillLink": 19,
     "RelatedArticles": 1,
     "SectionHeading": 2,
     "SiteFooter": 1,
@@ -21,8 +21,8 @@
     "WellnessNewsDigest": 2
   },
   "files": 54,
-  "instances": 166,
-  "controls": 116,
+  "instances": 167,
+  "controls": 117,
   "duplicates": 22,
   "colors": 281,
   "contrastFailures": 0

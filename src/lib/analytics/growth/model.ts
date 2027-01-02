@@ -1,13 +1,20 @@
 import { shift } from "../model";
 export type Answer = boolean | null;
 export type Probe = { question: string; google: Answer; chat: Answer };
+export type GeminiProbe = {
+  question: string;
+  recommended: Answer;
+  citations: string[];
+  citationStatus: "확인" | "출처 없음" | "URL 미확인" | "미측정";
+  reason?: string;
+};
 export type Milestone = {
   date: string;
   title: string;
   summary: string;
   slug?: string;
 };
-export type Job = "seo" | "geo" | "extra";
+export type Job = "seo" | "geo" | "extra" | "gemini";
 export type Execution = {
   state: "done" | "partial" | "failed" | "running";
   time?: string;
@@ -28,6 +35,7 @@ export type Work = {
   guides: string[];
   fixed: Probe[];
   extra: Probe[];
+  gemini?: GeminiProbe[];
   checks: Probe[];
   facts: string[];
 };

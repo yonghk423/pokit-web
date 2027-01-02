@@ -86,7 +86,9 @@ function Metrics({ prev, now }: { prev: Count | null; now: Count | null }) {
     </div>
   );
 }
-type ComparisonControl = { showDay: (date: string, guide?: string) => void };
+type ComparisonControl = {
+  showDay: (date: string, guide?: string, showGemini?: boolean) => void;
+};
 export default function GrowthPanel({
   admin,
   active,
@@ -147,7 +149,7 @@ export default function GrowthPanel({
     <Activity mode={active ? "visible" : "hidden"}>
       <DailyWorkflow
         data={data}
-        onCompare={(day, guide) => control.current?.showDay(day, guide)}
+        onCompare={(...args) => control.current?.showDay(...args)}
         busy={refreshing}
         error={error}
         refresh={refresh}
@@ -192,6 +194,7 @@ function Panel({
   const calendar = dayRange(start, finish);
   const [month, zoom] = useState("recent");
   const comparison = useRef<HTMLElement>(null);
+  const geminiDetails = useRef<HTMLDetailsElement>(null);
   // Keep the latest work visible while Search Console is still finalizing dates.
   const recent = shift(end < last.date ? end : last.date, 1 - period);
   const inView = (d: string) =>
@@ -241,13 +244,22 @@ function Panel({
     comparison.current?.scrollIntoView({ block: "start" });
   }
   useImperativeHandle(ref, () => ({
-    showDay(day, guide) {
-      openComparison(day);
+    showDay(day, guide, showGemini) {
       change(guide ?? "site");
+      if (!showGemini) return openComparison(day);
+      select(day);
+      // Wait for the selected day's question list to mount.
+      requestAnimationFrame(() => {
+        const details = geminiDetails.current;
+        if (!details) return;
+        details.open = true;
+        details.focus({ preventScroll: true });
+        details.scrollIntoView({ block: "start" });
+      });
     },
   }));
   const health = data.health;
-  const audits = ["geo", "extra", "seo"]
+  const audits = ["geo", "extra", "gemini", "seo"]
     .flatMap((job) => data.audits?.["audit-" + job + ":" + date]?.facts ?? [])
     .filter((f) => !f.includes("관찰 지시"));
   return (
@@ -614,14 +626,14 @@ function Panel({
               })}
               <h3>질문별 추천 결과 · {date}</h3>
               <small>
-                추천 건수 / 확인한 답변 수 · 고정 6문항과 브랜드 질문이 포함된
-                별도 7문항은 따로 집계해요.
+                고정 6문항과 서비스별 별도 7문항을 따로 집계해요. 미측정은
+                추천율에서 제외해요.
               </small>
               {[w.fixed, w.extra, w.checks].map((rows, i) =>
                 rows.length ? (
                   <details key={i} open={i === 0}>
                     <summary>
-                      {["고정 질문", "별도 질문", "기타 관찰"][i]}
+                      {["고정 질문", "ChatGPT 별도 질문", "기타 관찰"][i]}
                     </summary>
                     {rows.map((r, j) => (
                       <div className={s.probe} key={j}>
@@ -639,7 +651,53 @@ function Panel({
                   </details>
                 ) : null,
               )}
-              {!w.fixed.length && !w.extra.length && (
+              {!!w.gemini?.length && (
+                <details
+                  key={w.date}
+                  ref={geminiDetails}
+                  tabIndex={-1}
+                  open
+                >
+                  <summary>
+                    Gemini 웹 검색 · {w.gemini.length}문항 · {w.date}
+                  </summary>
+                  {w.gemini.map((row) => (
+                    <div className={s.probe} key={row.question}>
+                      <span>{row.question}</span>
+                      <b className={row.recommended ? s.green : undefined}>
+                        {row.recommended == null
+                          ? "미측정"
+                          : row.recommended
+                            ? "Daylight 추천"
+                            : "미추천"}
+                      </b>
+                      <div className={s.citations}>
+                        {row.citations.map((url) => (
+                          <PillLink
+                            key={url}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            prefetch={false}
+                          >
+                            {url}
+                          </PillLink>
+                        ))}
+                        {row.citationStatus !== "확인" && (
+                          <small>
+                            {row.reason ??
+                              (row.citationStatus === "URL 미확인" &&
+                              row.citations.length
+                                ? "일부 URL 미확인"
+                                : row.citationStatus)}
+                          </small>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </details>
+              )}
+              {!w.fixed.length && !w.extra.length && !w.gemini?.length && (
                 <p>이날은 고정 질문 비교 기록이 없어요.</p>
               )}
             </>
