@@ -145,7 +145,7 @@ export default async function LibraryPage({ params }: Props) {
         )}
       />
       <LibraryExperience
-        cafeEnabled={process.env.NODE_ENV === "development" || process.env.VERCEL_ENV === "production"}
+        cafeEnabled={process.env.NODE_ENV === "development" || (process.env.POKIT_CLOUD_RUN ?? process.env.VERCEL_ENV) === "production"}
         messages={messages}
         hero={
           <section className={cn(monoContainer, "library-hero")}>

@@ -6,7 +6,7 @@ import { audience, issuer, realtimeUrl, topic } from "@/lib/village-live.mjs";
 export function liveConfig(req: Request) {
   const key = process.env.VILLAGE_OBSERVER_KEY;
   const apikey = process.env.VILLAGE_SUPABASE_PUBLISHABLE_KEY?.trim();
-  if (process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV !== "production" ||
+  if (process.env.NODE_ENV !== "production" || (process.env.POKIT_CLOUD_RUN ?? process.env.VERCEL_ENV) !== "production" ||
       req.headers.get("host") !== "www.pokitstory.com" ||
       !apikey?.startsWith("sb_publishable_") || !key || !/^[a-f0-9]{64}$/.test(key)) return;
   return { apikey, secret: Buffer.from(key, "hex") };

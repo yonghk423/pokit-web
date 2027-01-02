@@ -13,7 +13,7 @@ export const metadata = {
 export default async function Page() {
   if (
     process.env.NODE_ENV !== "development" &&
-    process.env.VERCEL_ENV !== "production"
+    (process.env.POKIT_CLOUD_RUN ?? process.env.VERCEL_ENV) !== "production"
   )
     notFound();
   // Language changes inside an open WebView must not reload the feed.

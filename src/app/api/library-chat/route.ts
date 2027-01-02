@@ -1,3 +1,4 @@
+import { clientAddress } from "@/lib/client-address";
 import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -50,7 +51,7 @@ async function relay(req: NextRequest, token: string, data?: z.infer<typeof mess
       createHmac("sha256", service).update("daylight-chat:relay:v1").digest("hex"));
   if (!key || key.length < 32 || !url) return fail(503);
   const digest = (value: string) => createHmac("sha256", key).update(value).digest("hex");
-  const ip = req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const ip = clientAddress(req) || "local";
   try {
     const res = await fetch(url + "/chat", {
       method: "POST",

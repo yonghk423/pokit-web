@@ -15,6 +15,7 @@ if (process.env.NODE_ENV === "production" && localCatalog) {
 }
 
 const nextConfig: NextConfig = {
+  ...(process.env.BUILD_CLOUD_RUN === '1' ? { output: 'standalone' as const } : {}),
   // next-i18next/server imports next/root-params even when we pass lng explicitly.
   experimental: { rootParams: true },
   allowedDevOrigins: ["172.29.75.150"],
@@ -31,6 +32,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/:path*', has: [{ type: 'host', value: 'pokitstory[.]com' }], destination: 'https://www.pokitstory.com/:path*', permanent: true },
       { source: "/:locale(ko|en|ja|zh-TW)/web", destination: "/:locale/yourday-web", permanent: true },
       { source: "/web", destination: "/yourday-web", permanent: true },
       {
